@@ -1,0 +1,35 @@
+# mtp_bench: rebuild from a clean checkout of the public commit.
+# Built with engine/build.sh, as published in engine/README.md:
+# the rocket-userspace submodule at its pinned commit, then the C
+# and C++ pieces, then the Rust engine. Sources were copied in
+# clean (git archive of the commit and of the pinned submodule);
+# no build objects from earlier work were reused.
+#
+# source            this repository commit the engine source came from
+# rocket_userspace  submodule commit (engine/third_party/rocket-userspace),
+#                   from git ls-tree HEAD, checked out with
+#                   git submodule update --init
+# sha256            sha256 of the mtp_bench binary just built
+# machine           readelf -h of the binary
+#
+# The build ran in an aarch64 Linux container; the Rust crates were
+# downloaded during it, no cargo cache was reused. It is not a
+# measurement: the binary has not been run on the board, and it is
+# not the binary behind the numbers in the README. Physical
+# measurement on the RK3588 is a separate step.
+source=c81cc3fae20a0800482373a0d09306a9f62a12b5
+rocket_userspace=12254e48d965abe50b643109f14f9e0f318eeac6
+sha256=b107f3490e5e52feb133d20f9c7ad8bc85477dfc55b68de2389bcb30af5c2101
+machine=AArch64 (ELF64)
+cc=GNU C 16.1.1 20260430
+clangxx=clang 22.1.6
+rustc=1.95.0
+cargo=1.95.0
+cmake=4.3.3
+#
+# rocket_archive_* are attributes of the reproducible git tar of the
+# pinned rocket-userspace commit: git archive --format=tar piped to
+# shasum -a 256 and to wc -c, computed locally from the materialized
+# submodule. They are figures of that local archive, not network traffic.
+rocket_archive_sha256=1163c755cf01280b47f9901da8dbab9695fc75e6eb9c35dc14017631a67485ba
+rocket_archive_bytes=16230400

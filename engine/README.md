@@ -46,8 +46,11 @@ engine. The result is `mtp_bench`, a cargo example
 
 I checked that this builds from a clean checkout in an Arch Linux ARM
 container without network access, with the crates already downloaded.
-I have not rebuilt and re-measured it on the board from this
-repository, so the binary it produces is not the one behind my numbers.
+I also rebuilt it from a clean checkout of this repository's public
+commit in an aarch64 Linux container; the source commit, the pinned
+rocket-userspace commit and the sha256 of the binary are recorded in
+`results/engine-build.txt`. I have not run that binary on the board,
+so the numbers I measured are still not from this build.
 
 To run it you need a kernel with all 18 patches in `kernel/patches/`:
 the engine uses the extended submit uAPI (patches 10 and 11) and the

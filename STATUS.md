@@ -5,9 +5,9 @@
 - Applying the 18 patches to the plain `v7.4-rc4` tag is recorded in
   `results/kernel-series.txt`; the patches are in `kernel/patches/`.
 - The engine source is in `engine/` and builds from this repository
-  with `engine/build.sh`.
-- The kernel base and NPU branch commits, and the distance from the
-  `v7.4-rc4` tag, are recorded in `results/kernel-base.txt`.
+  with `engine/build.sh`; the clean rebuild is recorded in
+  `results/engine-build.txt` (not run on the board yet).
+- Kernel base and NPU branch commits: `results/kernel-base.txt`.
 
 ## In progress
 

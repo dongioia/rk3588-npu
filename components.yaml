@@ -1,7 +1,9 @@
 # Components of the stack, pinned by commit.
 # Source: inventory of 2026-12-11. The kernel commits are full hashes I
 # verified against the kernel tree; the others are prefixes as the
-# inventory gives them. Fields I have not checked yet say "unverified".
+# inventory gives them, except the rocket-userspace pin, which is the
+# full hash verified on the materialized submodule. Fields I have not
+# checked yet say "unverified".
 
 kernel:
   base:
@@ -31,8 +33,14 @@ engine:
       license: AGPL-3.0-only         # plus third-party notices in the tree
   dependencies:
     - repository: gregordinary/rocket-userspace
-      commit: 12254e48d965             # submodule in engine/third_party
+      url: https://github.com/gregordinary/rocket-userspace.git
+      commit: 12254e48d965abe50b643109f14f9e0f318eeac6   # full hash; submodule in engine/third_party
       license: MIT
+      # Attributes of the reproducible git tar of this commit, computed
+      # locally with git archive --format=tar from the materialized
+      # submodule, no download: they describe that tar, not network traffic.
+      archive_sha256: 1163c755cf01280b47f9901da8dbab9695fc75e6eb9c35dc14017631a67485ba
+      archive_bytes: 16230400
 
 model:
   repository: happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588

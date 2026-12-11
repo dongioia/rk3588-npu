@@ -32,6 +32,9 @@ detail is unimportant.
   output only.
 - `results/kernel-series.txt`: the recorded result of applying the patch
   series to the plain `v7.4-rc4` tag. Raw output only.
+- `results/engine-build.txt`: the clean engine rebuild from this
+  repository: source commit, pinned rocket-userspace commit, and the
+  sha256 of the binary. Raw output only.
 - `docs/guide/kernel-source.md`: how to apply the patches yourself from
   two checkouts, and the base they need.
 - `packaging/`: empty for now. It will hold packages.
