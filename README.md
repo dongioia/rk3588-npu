@@ -1,42 +1,37 @@
 # rk3588-npu
 
-Qui tengo il lavoro per far girare un modello linguistico sulla NPU del
-RK3588 con un kernel mainline e il driver `rocket`, cioè senza il kernel
-del produttore. Provo su una Rock 5B+.
+This is where I keep my work on running a language model on the RK3588
+NPU with a mainline kernel and the `rocket` driver, so without the
+vendor kernel. I test on a Rock 5B+.
 
-Il codice sta altrove. Kernel, motore, modello e Mesa hanno ciascuno il
-proprio repository, o lo avranno. Questo serve a tenerli insieme: dice a
-che punto sono, quali commit vanno usati l'uno con l'altro, e raccoglie
-le misure. Le guide d'installazione arriveranno qui.
+## Where it stands
 
-## A che punto è
+Not ready for daily use. The model runs today, but only by hand.
 
-Non è pronto per l'uso quotidiano. Oggi il modello gira, ma a mano.
-
-| Pezzo | Stato |
+| Part | State |
 |---|---|
-| Kernel | Un ramo di 17 commit sopra la base 7.4. Non l'ho ancora pubblicato e manca una guida. |
-| Motore | Prefill e decode vanno sulla NPU. Deriva dal lavoro di happyme531 (AGPL-3.0) e non è ancora un repository a sé. |
-| Modello | Un Qwen 4B quantizzato W4A8, pubblico, Apache-2.0. |
-| Servizio | Non c'è. Per ora un lanciatore ricarica il modello a ogni richiesta. |
-| Mesa | `rocket` con teflon per le reti convoluzionali int8. È un filone separato: l'LLM non passa da lì. |
+| Kernel | A branch of 17 commits on top of a 7.4 base. Not published yet, and there is no guide. |
+| Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). The source is not in this repository yet. |
+| Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
+| Service | There isn't one. For now a launcher reloads the model on every request. |
+| Mesa | `rocket` with teflon for int8 convolutional networks. A separate track: the LLM does not go through it. |
 
-I repository e i commit esatti sono in `components.yaml`. Dove un campo
-dice «da verificare» è perché non l'ho ancora controllato, non perché
-sia un dettaglio.
+The exact repositories and commits are in `components.yaml`. Where a
+field says "unverified" I have not checked it yet. It does not mean the
+detail is unimportant.
 
-## Dove guardare
+## Where to look
 
-- `STATUS.md`: che cosa è fatto e che cosa viene dopo.
-- `components.yaml`: componenti, commit e licenze.
-- `docs/decisions/`: le scelte di fondo, una per file.
-- `results/`, `docs/guide/` e `packaging/`: vuote per ora. Ci andranno
-  misure, guide d'installazione e pacchetti.
+- `STATUS.md`: what is done and what comes next.
+- `components.yaml`: components, commits and licenses.
+- `docs/decisions/`: the basic choices, one per file.
+- `results/`, `docs/guide/` and `packaging/`: empty for now. They will
+  hold measurements, install guides and packages.
 
-## Licenze
+## Licenses
 
-Quello che sta in questo repository è sotto licenza MIT (`LICENSE`).
+What lives in this repository is under the MIT license (`LICENSE`).
 
-I componenti no: ognuno tiene la sua, e sono diverse fra loro. GPL-2.0
-il kernel, AGPL-3.0 il motore, Apache-2.0 il modello, MIT Mesa. Prima
-di riusare qualcosa conviene guardare `components.yaml`.
+The components are not: each keeps its own, and they differ. GPL-2.0
+for the kernel, AGPL-3.0 for the engine, Apache-2.0 for the model, MIT
+for Mesa. Check `components.yaml` before reusing anything.

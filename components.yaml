@@ -1,52 +1,52 @@
-# Componenti dello stack, agganciati per commit.
-# Fonte: inventario dell'11/12/2026. I commit sono prefissi come li dà
-# l'inventario; i campi ignoti valgono "da verificare".
+# Components of the stack, pinned by commit.
+# Source: inventory of 2026-12-11. Commits are prefixes as the inventory
+# gives them; fields I have not checked yet say "unverified".
 
 kernel:
   base:
-    repository: da verificare        # ramo 7.4-beryllium, solo locale
-    ramo: 7.4-beryllium
-    commit: de58dc5fc7ef0            # v7.4-rc4 più 42
-    licenza: GPL-2.0
+    repository: unverified           # branch 7.4-beryllium, local only
+    branch: 7.4-beryllium
+    commit: de58dc5fc7ef0            # v7.4-rc4 plus 42
+    license: GPL-2.0
   npu:
-    repository: da verificare        # ramo non ancora su un remoto
-    ramo: 7.4-npu-n4k-s104p
-    commit: 2b4535655f526            # 17 commit sopra la base
-    licenza: GPL-2.0
-    note: serve una uAPI fuori albero; autori originali da conservare
+    repository: unverified           # branch not on a remote yet
+    branch: 7.4-npu-n4k-s104p
+    commit: 2b4535655f526            # 17 commits on top of the base
+    license: GPL-2.0
+    notes: needs an out-of-tree uAPI; original authors must be kept
 
-motore:
-  nome: G1
-  repository: da verificare          # oggi non è un repository
-  commit: da verificare
-  licenza: AGPL-3.0-or-later
-  deriva_da:
+engine:
+  name: G1
+  repository: unverified             # not a repository today
+  commit: unverified
+  license: AGPL-3.0-or-later
+  derived_from:
     - repository: happyme531/open_rknpu2_lm_infer
       commit: e1331947c00d
-      licenza: AGPL-3.0
+      license: AGPL-3.0
     - repository: happyme531/rknpu2_matmul_open
       commit: 20b682d5666c
-      licenza: AGPL-3.0              # più licenze aggiuntive nei nuclei
-  dipendenze:
+      license: AGPL-3.0              # plus additional licenses in the kernels
+  dependencies:
     - repository: gregordinary/rocket-userspace
-      commit: da verificare
-      licenza: MIT
+      commit: unverified
+      license: MIT
 
-modello:
+model:
   repository: happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588
-  revisione: 1c568f0f4945
-  licenza: Apache-2.0
-  formato: safetensors (compressed-tensors)
-  convertitore: non disponibile
+  revision: 1c568f0f4945
+  license: Apache-2.0
+  format: safetensors (compressed-tensors)
+  converter: not available
 
 mesa:
-  repository: da verificare          # filone separato, fuori dal percorso dell'LLM
-  ramo: npu-minimal
-  commit: da verificare
-  licenza: MIT
-  note: richiesta di fusione 44390 a monte, tre commit, non fusa
+  repository: unverified             # separate track, outside the LLM path
+  branch: npu-minimal
+  commit: unverified
+  license: MIT
+  notes: upstream merge request 44390, three commits, not merged
 
-servizio:
-  repository: da verificare          # non esiste ancora (tappa T2)
-  commit: da verificare
-  licenza: da verificare
+service:
+  repository: unverified             # does not exist yet
+  commit: unverified
+  license: unverified

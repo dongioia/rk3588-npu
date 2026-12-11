@@ -1,21 +1,21 @@
-# Stato
+# Status
 
-## Fatto
+## Done
 
-Il repository esiste e dice quali componenti vanno insieme
+The repository exists and says which components go together
 (`components.yaml`).
 
-## In corso
+## In progress
 
-Niente.
+Nothing.
 
-## Prossimo
+## Next
 
-Portare il motore in un repository suo, con una licenza dichiarata e
-una guida per compilarlo.
+Bring the kernel patches and the engine source in, each with its
+license and build instructions.
 
-## Dopo
+## Later
 
-Un servizio che tenga il modello caricato sulla NPU, lo cambi su
-richiesta e ripieghi sulla CPU se la NPU manca. Poi la guida
-d'installazione dal kernel in su.
+A service that keeps the model loaded on the NPU, swaps it on request
+and falls back to the CPU when the NPU is missing. Then the install
+guide, from the kernel up.
