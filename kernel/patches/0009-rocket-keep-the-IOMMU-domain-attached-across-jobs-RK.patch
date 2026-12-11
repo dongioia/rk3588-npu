@@ -1,7 +1,7 @@
 From 159a619c2dd09bf5ebbb8c9b11c2a61cc0bce3a7 Mon Sep 17 00:00:00 2001
 From: gregordinary <33880035+gregordinary@users.noreply.github.com>
 Date: Tue, 30 Jun 2026 12:00:00 +0000
-Subject: [PATCH 09/16] rocket: keep the IOMMU domain attached across jobs (RK3588 dispatch-floor A/B)
+Subject: [PATCH 09/18] rocket: keep the IOMMU domain attached across jobs (RK3588 dispatch-floor A/B)
 
 Backport of "[RFC PATCH v4 5/9] accel: rocket: Keep the IOMMU domain attached
 across jobs" (Midgy BALON, linux-rockchip 2026-06-13) onto our in-tree

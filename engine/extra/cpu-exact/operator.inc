@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#include "/cpu-exact/quattro.inc"
+#include "../cpu-exact/quattro.inc"
 static thread_local bool is_target=false;
 static bool gqa_check=false;
 static uint64_t gqa_calls[8]{};

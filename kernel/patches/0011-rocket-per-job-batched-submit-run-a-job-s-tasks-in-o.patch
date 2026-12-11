@@ -1,7 +1,7 @@
 From 6ce3fc10e66a5469b6f9b6128fc4e7b18e1f98c4 Mon Sep 17 00:00:00 2001
 From: gregordinary <33880035+gregordinary@users.noreply.github.com>
 Date: Tue, 14 Jul 2026 12:00:00 +0000
-Subject: [PATCH 11/16] rocket: per-job batched submit -- run a job's tasks in one HW kick (RK3588 dispatch-floor)
+Subject: [PATCH 11/18] rocket: per-job batched submit -- run a job's tasks in one HW kick (RK3588 dispatch-floor)
 
 Stock rocket submits one NPU task per HW kick: rocket_job_hw_submit() programs a
 single task's regcmd into PC_DATA_ADDR, sets PC_TASK_CON.TASK_NUMBER(1), and the

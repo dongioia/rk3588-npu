@@ -1,7 +1,7 @@
 From 29e17d6e3a1a72d8cfdb6d4a8de3d28755a58375 Mon Sep 17 00:00:00 2001
 From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
 Date: Thu, 26 Nov 2026 14:13:42 +0000
-Subject: [PATCH 15/16] accel/rocket: verify the SCMI clock before releasing PM refs
+Subject: [PATCH 15/18] accel/rocket: verify the SCMI clock before releasing PM refs
 
 Use an OPP clock callback so a mismatched or unavailable rate readback prevents down-voltage. Hold the cores and module across failed transitions until recovery proves the boot rate again. Refuse forced suspend on an unverified park, block new target updates before shutdown, and do not allow a sysfs unbind to bypass the module pin on the fixed RK3588 cores.
 ---

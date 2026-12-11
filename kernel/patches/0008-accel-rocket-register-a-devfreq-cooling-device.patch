@@ -1,7 +1,7 @@
 From e21deda56a35a5190ec30ce65dcebd77cb8df3b6 Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:13 +0200
-Subject: [PATCH 08/16] accel/rocket: register a devfreq cooling device
+Subject: [PATCH 08/18] accel/rocket: register a devfreq cooling device
 
 With devfreq driving the NPU clock, a thermal zone can now throttle the NPU
 by capping that clock. Register the cooling device so a devicetree can bind

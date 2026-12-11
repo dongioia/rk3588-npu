@@ -3,7 +3,8 @@
 ## Done
 
 - The kernel patch series is in `kernel/patches/`.
-- The engine source is in `engine/`, as a snapshot of what I last built.
+- The engine source is in `engine/` and builds from this repository
+  with `engine/build.sh`.
 
 ## In progress
 
@@ -11,9 +12,8 @@ Nothing.
 
 ## Next
 
-Make the engine build from this repository alone: fix the absolute
-include paths, add the `librocketnpu` source it links against, and add
-the kernel side of the two extra driver ioctls it uses.
+Rebuild the kernel and the engine from this repository on the board and
+measure again, so the numbers refer to what is published here.
 
 ## Later
 

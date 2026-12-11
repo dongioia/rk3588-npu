@@ -3,7 +3,7 @@
 #include "rk_npu_trace.h"
 #include <stdexcept>
 #include <cstring>
-#include "/out/final.hpp"
+#include "../../../extra/final.hpp"
 #include <algorithm>
 #ifdef _OPENMP
 #include <omp.h>

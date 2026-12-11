@@ -1,7 +1,7 @@
 From 49fbb96ba9f4380c2ef9de68acb36ace2364a395 Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:10 +0200
-Subject: [PATCH 02/16] arm64: dts: rockchip: rk3588: add an OPP table for the NPU
+Subject: [PATCH 02/18] arm64: dts: rockchip: rk3588: add an OPP table for the NPU
 
 The NPU compute clock is driven by the firmware, which only accepts one of
 the rates in its own PVTPLL table: 300, 400, 500, 600, 700, 800, 900 and

@@ -9,7 +9,7 @@ kernel:
     commit: de58dc5fc7ef0            # v7.4-rc4 plus 42
     license: GPL-2.0
   npu:
-    patches: kernel/patches          # 16 patches plus one board-debug patch
+    patches: kernel/patches          # 18 patches plus one board-debug patch
     branch: 7.4-npu-n4k-s104p
     commit: 2b4535655f526            # local branch the patches were exported from
     license: GPL-2.0
@@ -28,7 +28,7 @@ engine:
       license: AGPL-3.0-only         # plus third-party notices in the tree
   dependencies:
     - repository: gregordinary/rocket-userspace
-      commit: unverified
+      commit: 12254e48d965             # submodule in engine/third_party
       license: MIT
 
 model:

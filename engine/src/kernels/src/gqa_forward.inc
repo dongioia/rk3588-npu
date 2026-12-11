@@ -6,7 +6,7 @@
 #include <sched.h>
 #endif
 #include <sys/ioctl.h>
-#include "/out/rocket_pin_core.h"
+#include "../../../extra/rocket_pin_core.h"
 namespace sequence { void set_gqa_scope(bool); }
 namespace {
 struct GqaScope {
@@ -92,7 +92,7 @@ void independent_gqa(const rk_npu_attention_f16_cache& c, const uint16_t* q,
 }
 
 #include "gqa_fast_cpu.inc"
-#include "/cpu-exact/operator.inc"
+#include "../../../extra/cpu-exact/operator.inc"
 
 // S01 writes this stage marker immediately after the second CPU prefill.
 bool v10_check_this_call(int rows,int start){

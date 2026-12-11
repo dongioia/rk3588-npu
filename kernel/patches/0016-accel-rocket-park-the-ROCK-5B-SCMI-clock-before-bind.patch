@@ -1,7 +1,7 @@
 From 80d3057275faab8352897d926ae04b0caa398d0b Mon Sep 17 00:00:00 2001
 From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
 Date: Thu, 26 Nov 2026 14:33:51 +0000
-Subject: [PATCH 16/16] accel/rocket: park the ROCK 5B+ SCMI clock before binding
+Subject: [PATCH 16/18] accel/rocket: park the ROCK 5B+ SCMI clock before binding
 
 A headless 7.4 boot left the shared clock at 750 MHz with no Rocket driver bound. Platform probe can power a core domain before Rocket can check the rate, and clock defaults do not reliably propagate rate-set failures.
 

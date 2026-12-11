@@ -1,0 +1,3 @@
+[submodule "engine/third_party/rocket-userspace"]
+	path = engine/third_party/rocket-userspace
+	url = https://github.com/gregordinary/rocket-userspace.git

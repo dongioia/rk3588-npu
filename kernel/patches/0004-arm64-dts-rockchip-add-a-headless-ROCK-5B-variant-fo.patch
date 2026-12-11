@@ -1,7 +1,7 @@
 From d7f404ac31ff9cde3902a1e5cefbdf13abcb11da Mon Sep 17 00:00:00 2001
 From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
 Date: Thu, 26 Nov 2026 13:44:00 +0000
-Subject: [PATCH 04/16] arm64: dts: rockchip: add a headless ROCK 5B+ variant for NPU testing
+Subject: [PATCH 04/18] arm64: dts: rockchip: add a headless ROCK 5B+ variant for NPU testing
 
 Keep the board DTS intact and disable only the display subsystem, the
 VOP and its IOMMU. This is a separate DTS for booting the board

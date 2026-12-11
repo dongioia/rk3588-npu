@@ -1,7 +1,7 @@
 From 8f0f28cf46f80f8f335d5a4a28d7d64a0e372792 Mon Sep 17 00:00:00 2001
 From: gregordinary <33880035+gregordinary@users.noreply.github.com>
 Date: Fri, 31 Jul 2026 08:00:00 +0000
-Subject: [PATCH 14/16] rocket: reset the NPU before detaching its IOMMU domain
+Subject: [PATCH 14/18] rocket: reset the NPU before detaching its IOMMU domain
 
 rocket_reset() detaches the core's IOMMU group and only then asserts the
 core's resets.  It is entered because the core is wedged -- the one

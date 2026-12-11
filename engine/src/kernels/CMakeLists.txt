@@ -448,13 +448,12 @@ endif()
 get_target_property(v812_static_sources rk_npu_matmul_static SOURCES)
 list(REMOVE_ITEM v812_static_sources src/rk_npu_device_vendor.cpp)
 set_property(TARGET rk_npu_matmul_static PROPERTY SOURCES ${v812_static_sources})
+set(rocket_extra "${CMAKE_CURRENT_SOURCE_DIR}/../../extra")
 target_sources(rk_npu_matmul_static PRIVATE
   src/gqa_bridge.cpp src/rocket_linux.cpp
-  /e/T2-ESEC-V6-20261119-r1/cp61-rocket-submit/rocket_submit.cpp
-  /e/T2-ESEC-V6-20261119-r1/cp64-r-iova-zero/rk_npu_device_ops_contract.cpp
-  /e/T2-ESEC-V6-20261119-r1/cp40-rocket-contract/checkout/src/rk_npu_bo_ledger.cpp)
+  ${rocket_extra}/rocket/rocket_submit.cpp
+  ${rocket_extra}/rocket/rk_npu_device_ops_contract.cpp
+  ${rocket_extra}/rocket/rk_npu_bo_ledger.cpp)
 target_include_directories(rk_npu_matmul_static PRIVATE
-  src /e/T2-ESEC-V6-20261119-r1/cp61-rocket-submit /e/T2-ESEC-V6-20261119-r1/cp62-rocket-linux
-  /e/T2-ESEC-V6-20261119-r1/cp40-rocket-contract/checkout/src /e/V8-10
-  /e/T0-v4-20261116-r1/uapi/batched /usr/include/libdrm)
+  src ${rocket_extra}/rocket ${rocket_extra}/uapi /usr/include/libdrm)
 

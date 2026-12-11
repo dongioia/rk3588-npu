@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rocket_linux.hpp"
 #include "call_profile.hpp"
-#include "/out/rocket_wait_bo.h"
+#include "../../../extra/rocket_wait_bo.h"
 #include <sched.h>
 #include <cstdio>
 #include <cstdlib>

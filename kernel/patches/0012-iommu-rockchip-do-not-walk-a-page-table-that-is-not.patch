@@ -1,7 +1,7 @@
 From 1a6d052bb448fa5d09e14214551bf76dce701b50 Mon Sep 17 00:00:00 2001
 From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
 Date: Fri, 18 Sep 2026 15:45:58 +0000
-Subject: [PATCH 12/16] iommu/rockchip: do not walk a page table that is not there
+Subject: [PATCH 12/18] iommu/rockchip: do not walk a page table that is not there
 
 The interrupt handler walks the page table to print what the faulting IOVA maps to,
 and it can run while the MMU is being torn down: rk_iommu_disable() zeroes

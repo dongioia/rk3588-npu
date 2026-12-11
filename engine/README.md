@@ -19,32 +19,39 @@ Upstream targets the vendor `rknpu` driver. What I added is a `rocket`
 backend (transport, bridge and stages, mostly under
 `src/kernels/rocket_t1/` and `src/kernels/src/`), a W4 plan, the MTP
 path, prompt lookup, buffer handling, attention and GDN on the CPU, a
-causal convolution and a 4x4 W8 gate. The files in `extra/` are extra
-inputs to the build that live outside the two source trees.
+causal convolution and a 4x4 W8 gate. `extra/` holds the parts of my
+work that sit outside the two source trees: the driver glue in
+`extra/rocket/`, the uAPI header, and a few files the build links in.
 
-Upstream's own documents, scripts and notices are left as they are,
-including the ones that describe how upstream works.
+Upstream's scripts and notices are left as they are. I left out
+upstream's documentation written in Chinese, so some links in the two
+upstream READMEs under `src/` point to files that are not here. They
+are in the upstream repositories.
 
 ## Building
 
-It does not build out of the box yet. What I know is in the way:
+On an aarch64 Linux host with cc, clang++, cmake, ninja, cargo and
+binutils:
 
-- Some sources include headers by absolute path, because I build in a
-  container with fixed mount points: `extra/` is mounted at `/out` and
-  `extra/cpu-exact/` at `/cpu-exact`. Until I fix the includes you need
-  the same layout.
-- It links against `librocketnpu`, from gregordinary's
-  `rocket-userspace` (MIT), with INT4 packing changes. That source is
-  not in this repository yet.
-- It needs the uAPI from kernel patches 10 and 11 in `kernel/patches/`.
-  `extra/rocket_pin_core.h` and `extra/rocket_wait_bo.h` describe two
-  more driver ioctls, core pinning and a private status wait. Their
-  kernel side is not in the patch series yet.
-- `extra/gqa-ledger.c` is mounted as `/src-ledger.c` in my build.
+```
+git submodule update --init
+engine/build.sh
+```
 
-The binary I measure is `mtp_bench`, a cargo example
-(`src/engine/tests/tools/mtp_bench.rs`), built with clang++ for the C++
-parts and `cargo rustc --release --example mtp_bench`.
+The script builds `librocketnpu` from the `rocket-userspace` submodule
+(gregordinary, MIT, pinned to the commit I use) against the uAPI header
+in `extra/uapi/`, then the C and C++ pieces in `extra/`, then the Rust
+engine. The result is `mtp_bench`, a cargo example
+(`src/engine/tests/tools/mtp_bench.rs`) and the binary I measure.
+
+I checked that this builds from a clean checkout in an Arch Linux ARM
+container without network access, with the crates already downloaded.
+I have not rebuilt and re-measured it on the board from this
+repository, so the binary it produces is not the one behind my numbers.
+
+To run it you need a kernel with all 18 patches in `kernel/patches/`:
+the engine uses the extended submit uAPI (patches 10 and 11) and the
+two private ioctls (17 and 18).
 
 ## License
 

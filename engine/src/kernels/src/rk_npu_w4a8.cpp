@@ -26,7 +26,7 @@ extern "C" void r05_w4_host(double* out) {
 #include <memory>
 #include <vector>
 
-#include "/out/final.hpp"
+#include "../../../extra/final.hpp"
 namespace rknpu2_matmul_open::detail {
 int r05_consume_pair(void*,const I4Plan&,const int16_t*,const int16_t*);
 }

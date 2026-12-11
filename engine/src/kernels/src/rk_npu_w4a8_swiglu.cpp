@@ -1,4 +1,4 @@
-#include "/out/views.hpp"
+#include "../../../extra/views.hpp"
 #include "rk_npu_w4a8_cpu.h"
 #include "rk_npu_swiglu_fp32_neon.h"
 #include <algorithm>

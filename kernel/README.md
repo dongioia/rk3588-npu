@@ -1,6 +1,6 @@
 # Kernel patches
 
-The 16 patches in `patches/` are what I run on top of my 7.4 kernel to
+The 18 patches in `patches/` are what I run on top of my 7.4 kernel to
 get the NPU working well enough for an LLM: frequency scaling and
 thermal handling for the `rocket` driver, an IOMMU domain that stays
 attached between jobs, an extensible submit ioctl with batched jobs,
@@ -16,6 +16,7 @@ rest.
 | 10, 11 | gregordinary | His extensible uAPI and batched submit; never sent to a list |
 | 12, 13 | me | IOMMU page-table guard, register dump on job timeout |
 | 04, 15, 16 | me | Headless DTS for the ROCK 5B+, SCMI clock verification and parking |
+| 17, 18 | me | Two private test ioctls the engine uses: pin a file to one core, wait on a buffer |
 
 Seven of their patches (05, 06, 07, 09, 10, 11, 14) are not what the
 authors signed: I changed them to fit 7.4. A bracketed note at the end
@@ -38,6 +39,10 @@ git am kernel/patches/00*.patch
 - Patches 10 and 11 change the driver's uAPI in a way that upstream has
   not seen or agreed to. The engine in this repository depends on it.
   Anything built against mainline `rocket` will not match.
+- Patches 17 and 18 add private ioctls for testing. They are not a
+  uAPI proposal either. With patch 17, do not unbind an NPU core while
+  a pinned file is open: the next submit after a rebind uses freed
+  memory.
 - Patches 04, 15 and 16 are written for the ROCK 5B+ and its clock
   setup. I have not tested them on any other board.
 - `patches/board-debug/` holds one large patch with local EFI, VOP2,

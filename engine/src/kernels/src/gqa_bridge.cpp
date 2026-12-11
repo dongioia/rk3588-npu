@@ -1,8 +1,8 @@
-#include "/out/views.hpp"
-#include "/out/final.hpp"
+#include "../../../extra/views.hpp"
+#include "../../../extra/final.hpp"
 #include <optional>
 #include <sys/ioctl.h>
-#include "/out/rocket_pin_core.h"
+#include "../../../extra/rocket_pin_core.h"
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Private CP59-to-Rocket boundary for the frozen G1 linear recipes.
 #include "sequence.hpp"
