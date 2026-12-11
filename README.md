@@ -35,6 +35,8 @@ sia un dettaglio.
 
 ## Licenze
 
-Ogni componente tiene la sua, e sono diverse fra loro: GPL-2.0 il
-kernel, AGPL-3.0 il motore, Apache-2.0 il modello, MIT Mesa. Prima di
-riusare qualcosa conviene guardare `components.yaml`.
+Quello che sta in questo repository è sotto licenza MIT (`LICENSE`).
+
+I componenti no: ognuno tiene la sua, e sono diverse fra loro. GPL-2.0
+il kernel, AGPL-3.0 il motore, Apache-2.0 il modello, MIT Mesa. Prima
+di riusare qualcosa conviene guardare `components.yaml`.
