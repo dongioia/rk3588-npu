@@ -1,17 +1,20 @@
 # Components of the stack, pinned by commit.
-# Source: inventory of 2026-12-11. Commits are prefixes as the inventory
-# gives them; fields I have not checked yet say "unverified".
+# Source: inventory of 2026-12-11. The kernel commits are full hashes I
+# verified against the kernel tree; the others are prefixes as the
+# inventory gives them. Fields I have not checked yet say "unverified".
 
 kernel:
   base:
     repository: unverified           # branch 7.4-beryllium, local only
     branch: 7.4-beryllium
-    commit: de58dc5fc7ef0            # v7.4-rc4 plus 42
+    commit: de58dc5fc7ef0b1fd9d98c809d852cb5dfc8237f
+    base_tag: v7.4-rc4               # commit b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f
+    commits_from_tag: 42             # rev-list --count v7.4-rc4..7.4-beryllium
     license: GPL-2.0
   npu:
     patches: kernel/patches          # 18 patches plus one board-debug patch
     branch: 7.4-npu-n4k-s104p
-    commit: 2b4535655f526            # local branch the patches were exported from
+    commit: 2b4535655f52662826231caa32b743c60d89b8f3
     license: GPL-2.0
     notes: needs an out-of-tree uAPI; original authors must be kept
 

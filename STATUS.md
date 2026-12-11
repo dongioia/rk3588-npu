@@ -5,10 +5,17 @@
 - The kernel patch series is in `kernel/patches/`.
 - The engine source is in `engine/` and builds from this repository
   with `engine/build.sh`.
+- The kernel base and NPU branch commits are verified full hashes; the
+  raw output is in `results/kernel-base.txt`.
 
 ## In progress
 
 Nothing.
+
+## Blocked
+
+- The license choice.
+- The coding agent source.
 
 ## Next
 

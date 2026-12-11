@@ -27,8 +27,10 @@ detail is unimportant.
 - `kernel/`: the kernel patches and what they apply to.
 - `engine/`: the engine source and how to build it.
 - `docs/decisions/`: the basic choices, one per file.
-- `results/`, `docs/guide/` and `packaging/`: empty for now. They will
-  hold measurements, install guides and packages.
+- `results/kernel-base.txt`: the verified kernel base and NPU branch
+  commits, and the distance from the `v7.4-rc4` tag. Raw output only.
+- `docs/guide/` and `packaging/`: empty for now. They will hold
+  install guides and packages.
 
 ## Licenses
 
