@@ -1,0 +1,12 @@
+# Kernel patch series: result of applying the 18 patches of
+# kernel/patches/ to the v7.4-rc4 tag.
+# The pin is the base_tag commit recorded in results/kernel-base.txt.
+# The local base recorded there (branch 7.4-beryllium) is 42 commits
+# further along; this result is against the plain tag, not against it.
+#
+# pin     base commit the series applies to (the v7.4-rc4 tag)
+# applied patches that applied, of the 18 published
+# tree    git tree object after the whole series
+pin=b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f
+applied=18
+tree=e4fb13924f1d768c4736117bd1b5ed33966814c1

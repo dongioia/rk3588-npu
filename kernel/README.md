@@ -26,14 +26,21 @@ tags are left as they wrote them.
 
 ## What they apply to
 
-My base is `v7.4-rc4` (commit
-`b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f`) plus 42 commits of my own
-on branch `7.4-beryllium` (`de58dc5fc7ef0b1fd9d98c809d852cb5dfc8237f`),
-which I have not published yet. I verified the commits, the distance
-from the tag and the ancestry against the kernel tree; the raw output
-is in `results/kernel-base.txt` at the root of this repository. I have
-not tried the series on a plain `v7.4-rc4`, so expect to fix a conflict
-or two.
+Two different things, recorded separately.
+
+The recorded application result is in `results/kernel-series.txt`: the
+18 patches applied to the plain `v7.4-rc4` tag, commit
+`b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f`. That is the base the
+series needs; it does not include my own base.
+
+My base is the same tag plus 42 commits of my own on branch
+`7.4-beryllium` (`de58dc5fc7ef0b1fd9d98c809d852cb5dfc8237f`), which I
+have not published. The tag commit, my base commit and the distance
+from the tag are recorded in `results/kernel-base.txt` at the root of
+this repository. The kernel the measurements were taken on was my base
+with the series on top, plus the board-debug patch below.
+
+From a clean checkout at the tag:
 
 ```
 git am kernel/patches/00*.patch

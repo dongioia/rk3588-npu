@@ -10,7 +10,7 @@ Not ready for daily use. The model runs today, but only by hand.
 
 | Part | State |
 |---|---|
-| Kernel | 18 patches on top of a 7.4 base, in `kernel/patches/`. No build guide yet. |
+| Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. No build guide yet. |
 | Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). Source in `engine/`, with a build script. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
 | Service | There isn't one. For now a launcher reloads the model on every request. |
@@ -27,10 +27,14 @@ detail is unimportant.
 - `kernel/`: the kernel patches and what they apply to.
 - `engine/`: the engine source and how to build it.
 - `docs/decisions/`: the basic choices, one per file.
-- `results/kernel-base.txt`: the verified kernel base and NPU branch
-  commits, and the distance from the `v7.4-rc4` tag. Raw output only.
-- `docs/guide/` and `packaging/`: empty for now. They will hold
-  install guides and packages.
+- `results/kernel-base.txt`: the `v7.4-rc4` tag commit, the kernel base
+  commit, the NPU branch commit, and the distance from the tag. Raw
+  output only.
+- `results/kernel-series.txt`: the recorded result of applying the patch
+  series to the plain `v7.4-rc4` tag. Raw output only.
+- `docs/guide/kernel-source.md`: how to apply the patches yourself from
+  two checkouts, and the base they need.
+- `packaging/`: empty for now. It will hold packages.
 
 ## Licenses
 

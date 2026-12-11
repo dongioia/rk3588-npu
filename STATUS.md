@@ -2,11 +2,12 @@
 
 ## Done
 
-- The kernel patch series is in `kernel/patches/`.
+- Applying the 18 patches to the plain `v7.4-rc4` tag is recorded in
+  `results/kernel-series.txt`; the patches are in `kernel/patches/`.
 - The engine source is in `engine/` and builds from this repository
   with `engine/build.sh`.
-- The kernel base and NPU branch commits are verified full hashes; the
-  raw output is in `results/kernel-base.txt`.
+- The kernel base and NPU branch commits, and the distance from the
+  `v7.4-rc4` tag, are recorded in `results/kernel-base.txt`.
 
 ## In progress
 
