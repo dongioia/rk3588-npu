@@ -64,7 +64,9 @@ is in `docs/guide/kernel-build.md`.
 - Patches 17 and 18 add private ioctls for testing. They are not a
   uAPI proposal either. With patch 17, do not unbind an NPU core while
   a pinned file is open: the next submit after a rebind uses freed
-  memory.
+  memory. The static lifetime review of that problem, the invariant a
+  fix must keep and the acceptance criteria are in
+  `results/kernel-lifetime-review.txt`.
 - Patches 04, 15 and 16 are written for the ROCK 5B+ and its clock
   setup. I have not tested them on any other board.
 - `patches/board-debug/` holds one large patch with local EFI, VOP2,

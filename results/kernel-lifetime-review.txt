@@ -1,0 +1,11 @@
+# Static review of patch 17 (accel/rocket: ioctl pinning a file to one core).
+# Sources: patch diff and commit message; results/kernel-series.txt
+# (v7.4-rc4, pin b6a9fa34ce41, tree e4fb13924f1d).
+# Static only; the diff is the only evidence.
+
+patch_sha256=1ed58916d5f354499cf01882df258a35b7d0411e7d7e8c9579faa387dd514eb5
+owner=struct rocket_file_priv (one per open file) owns pinned_sched, a borrowed pointer to &core->sched, and sched_frozen; the scheduler stays owned by struct rocket_core in rdev->cores[]
+reference_acquired=rocket_ioctl_pin_core stores priv->pinned_sched = &core->sched under rdev->sched_lock and narrows the entity's scheduler list to it; no counted reference is taken
+reference_released=no release or unpin path appears in the diff; a second pin is refused -EBUSY; the pin's fate at file release is not shown
+teardown=the isolated patch does not establish the actual lifetime of the pinned reference in the full tree
+fix_acceptance=acceptable only if the pinned reference stays valid for the whole duration of its use
