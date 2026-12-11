@@ -1,0 +1,44 @@
+# Kernel configuration for the Rock 5B+ (RK3588): the reproducible
+# fragment and the record of its verification.
+#
+# The configuration was measured on the running board (/proc/config.gz),
+# kernel release checked before reading. Normalization:
+# CONFIG_LOCALVERSION="-npu-repo" (empty in the measured config),
+# CONFIG_LOCALVERSION_AUTO left not set; no other private or
+# non-portable data was present.
+# The fragment is scripts/diffconfig -m between the tree arm64 defconfig
+# and the measured config after olddefconfig; it is
+# kernel/config/rock-5b-plus.fragment (4846 lines).
+# Verification: defconfig base + fragment in an empty output directory,
+# then olddefconfig (ARCH=arm64, LOCALVERSION= empty in the make
+# environment). The rebuilt .config is byte-identical (sha256) to the
+# measured config after olddefconfig.
+# Toolchain: gcc (GCC) 16.1.1 20260430, GNU Make 4.4.1, aarch64 host.
+#
+# measured_raw_sha256     sha256 of the raw measured configuration file
+# tree                    git tree object the fragment applies to
+#                         (results/kernel-series.txt)
+# config_sha256           sha256 of the rebuilt .config
+# release                 make -s kernelrelease of the rebuilt config
+# CONFIG_DRM_ACCEL_ROCKET NPU accel driver, as measured on the board
+measured_raw_sha256=4656dfaeb1520c5335fcde470c320e5e12ed7d63ef36f4bb1cb661456ac4dabf
+tree=e4fb13924f1d768c4736117bd1b5ed33966814c1
+config_sha256=af13901258315fbd012e592982b3c59ca119856a80ea6ceb19b7214ecac43476
+release=7.4.0-rc4-npu-repo
+# NPU
+CONFIG_DRM_ACCEL=y
+CONFIG_DRM_ACCEL_ROCKET=m
+# boot
+CONFIG_ARCH_ROCKCHIP=y
+CONFIG_EFI=y
+CONFIG_EFI_STUB=y
+CONFIG_EFI_PARTITION=y
+CONFIG_CMDLINE=""
+# storage
+CONFIG_MMC=y
+CONFIG_MMC_SDHCI=y
+CONFIG_MMC_SDHCI_OF_DWCMSHC=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_BLK_DEV_NVME=y
+CONFIG_NVME_CORE=y
+CONFIG_USB_STORAGE=y
