@@ -1,0 +1,22 @@
+# Standalone checkout build products and local caches.
+/build*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/DartConfiguration.tcl
+/Testing/
+/Makefile
+/compile_commands.json
+*.o
+*.a
+*.so
+*.so.*
+*.log
+/.cache/
+/tests/results/
+/docs/evidence/
+/third_party/perfetto-v58.2/
+
+# Local experiments and diagnostic probes.
+/experiments/

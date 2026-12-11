@@ -1,0 +1,329 @@
+#pragma once
+#include "rk_npu_attention_f16.h"
+#if __has_include("s02_attention_cache.hpp")
+#include "s02_attention_cache.hpp"
+#define RK_NPU_S02_ATTENTION 1
+#endif
+#include "rk_npu_internal.h"
+#include "rk_npu_half_bits.h"
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <cstdlib>
+#include <memory>
+#include <stdexcept>
+#include <tuple>
+#include <vector>
+
+namespace rknpu2_matmul_open::attention {
+using Clock=std::chrono::steady_clock;
+using Task=detail::RegisterTask;
+// DPU 0x403c / RDMA 0x5014 have a hard 8192-channel limit. Use a smaller
+// QK tile: an otherwise-correct native FP16 N=8192 task can leave a following
+// INT8 task timing out; N=4096 passes the mixed-precision board regression.
+// This is a measured safe recipe, not a claim about the undocumented cause.
+// QK output channels are KV positions, independently of the PV K tile.
+constexpr int QK_CHANNEL_TILE=4096;
+struct Error {int code;};
+inline void check(int rc){if(rc)throw Error{rc};}
+inline double elapsed(Clock::time_point a,Clock::time_point b){return std::chrono::duration<double,std::micro>(b-a).count();}
+inline uint16_t half(float x){return bits::float_to_half(x);}
+inline float widen(uint16_t x){return bits::half_to_float(x);}
+int validate(const rk_npu_attention_f16_config& cfg);
+// MLA uses independent QK/V dimensions and optionally one shared latent KV.
+struct Shape {
+    int key_dim=128,value_dim=128,group=4;
+    bool shared_kv=false;
+    float scale=0.08838834764831844f;
+    bool balanced_heads=false;
+    int row_alignment=4;
+    int heads(const rk_npu_attention_f16_config& c,int index)const{
+        return balanced_heads?c.query_heads/c.kv_heads+(index<c.query_heads%c.kv_heads):group;
+    }
+    int first_head(const rk_npu_attention_f16_config& c,int index)const{
+        return balanced_heads?index*(c.query_heads/c.kv_heads)+std::min(index,c.query_heads%c.kv_heads):index*group;
+    }
+};
+Shape gqa_shape(const rk_npu_attention_f16_config& cfg);
+int query_engine(const rk_npu_attention_f16_config& cfg,const Shape& shape,
+    int capacity,int rows,int length,rk_npu_attention_f16_sizes& out);
+bool pipeline_policy()noexcept;
+int query_gqa(const rk_npu_attention_f16_config& cfg,int capacity,int rows,int length,
+    rk_npu_attention_f16_sizes& out,int& block_rows,bool pipeline);
+void add_timings(rk_npu_attention_f16_timings& sum,const rk_npu_attention_f16_timings& part);
+void validate_boolean_mask(const rk_npu_attention_f16_config& cfg,
+    const rk_npu_attention_f16_boolean_mask* mask,int rows,int length);
+inline uint32_t core_mask(const rk_npu_attention_f16_config& c){
+    uint32_t selected=c.core_mask?c.core_mask:1;
+    while(c.kv_heads>0 && __builtin_popcount(selected)>c.kv_heads)selected&=~(1u<<(31-__builtin_clz(selected)));
+    return selected;
+}
+inline float lut_value_limit(int kv_tile){return 32752.f/(kv_tile*1.001f);}
+inline bool lut_tasks_fit(const rk_npu_attention_f16_config& cfg,int physical_rows,
+    int span,int matmul_tasks,bool split){
+    const uint64_t extra=uint64_t(cfg.kv_heads)*
+        ceil_div(uint64_t(physical_rows)*span,uint64_t(4096))+
+        (split?__builtin_popcount(core_mask(cfg)):0);
+    return uint64_t(matmul_tasks)+extra<=4095;
+}
+inline uint64_t next_identity(){static std::atomic<uint64_t> serial{1};return serial.fetch_add(1);}
+struct Lease {
+    rk_npu_iommu_domain* domain;
+    explicit Lease(rk_npu_iommu_domain* d):domain(d){if(!d || !d->ctx)throw Error{RK_NPU_ERR_PARAM};detail::retain_domain(d);}
+    ~Lease(){detail::release_domain(domain);}
+};
+struct Lock {
+    std::atomic<bool>& busy;
+    explicit Lock(std::atomic<bool>& b):busy(b){bool no=false;if(!b.compare_exchange_strong(no,true))throw Error{RK_NPU_ERR_BUSY};}
+    ~Lock(){busy.store(false,std::memory_order_release);}
+};
+struct Buffer {
+    rk_npu_iommu_domain* domain=nullptr;
+    rk_npu_mem mem{};
+    Buffer()=default;
+    Buffer(const Buffer&)=delete;
+    Buffer& operator=(const Buffer&)=delete;
+    ~Buffer(){if(mem.handle)rk_npu_mem_free(domain->ctx,&mem);}
+    void swap(Buffer& other){std::swap(domain,other.domain);std::swap(mem,other.mem);}
+    void alloc(rk_npu_iommu_domain* d,uint64_t bytes,uint32_t flags=RK_NPU_MEM_DATA_DEFAULT){
+        if(mem.handle || !bytes)throw Error{RK_NPU_ERR_PARAM};domain=d;
+        check(rk_npu_mem_alloc(d,bytes,flags,&mem));
+    }
+    void ensure(rk_npu_iommu_domain* d,uint64_t bytes,uint32_t flags=RK_NPU_MEM_DATA_DEFAULT){
+        if(mem.size>=bytes)return;
+        Buffer next;next.alloc(d,bytes,flags);swap(next);
+    }
+    uint16_t* data(){return static_cast<uint16_t*>(mem.vaddr);}
+    const uint16_t* data()const{return static_cast<const uint16_t*>(mem.vaddr);}
+    void sync(rk_npu_sync_dir dir){check(rk_npu_mem_sync(domain->ctx,&mem,dir));}
+    void range(uint64_t offset,uint64_t bytes,rk_npu_sync_dir dir=RK_NPU_SYNC_TO_DEVICE){
+        if(!bytes)return;rk_npu_mem view{};check(rk_npu_mem_view(&mem,offset,bytes,&view));
+        check(rk_npu_mem_sync(domain->ctx,&view,dir));
+    }
+    void zero(){std::memset(mem.vaddr,0,mem.size);}
+};
+// Tail layout and ownership are independent of the shared native K/V. A
+// workspace slot may visit several layer caches with identical epoch values.
+struct Tail : Buffer {
+    int block=-1,length=0;
+    uint64_t epoch=~uint64_t(0),generation=0,owner=0;
+};
+// Native B has N16/K32 stripes: 16 channels x 32 tokens x FP16 = 1024
+// bytes. Merge adjacent channel groups to trade cache-clean bytes for ioctls.
+// The denominator occupies only the first 64-byte line of its N16 stripe.
+template<class F>void dirty_value_ranges(uint64_t base,int channels,int width,
+    int first,int end,int groups,F&& range,bool merge_denominator=false){
+    const int begin=first/32,last=ceil_div(end,32),count=channels/16;
+    if(merge_denominator && groups>=count){
+        range(base+uint64_t(begin)*1024,
+              uint64_t(count)*width*32+uint64_t(last-1-begin)*1024+64);
+        return;
+    }
+    for(int group=0;group<count;group+=groups){
+        const int merged=std::min(groups,count-group);
+        range(base+(uint64_t(group)*width*16+begin*512)*2,
+              (uint64_t(merged-1)*width*16+(last-begin)*512)*2);
+    }
+    for(int stripe=begin;stripe<last;++stripe)
+        range(base+(uint64_t(count)*width*16+stripe*512)*2,64);
+}
+struct DirtySyncPolicy {
+    int groups=0,after=-1;
+    int for_length(int length)const{return length>after?groups:0;}
+};
+DirtySyncPolicy experimental_dirty_sync_policy()noexcept;
+// V10 CPU decode experiment. The environment is fixed for the process.
+inline bool v10_gqa_fast_enabled(){
+    static const bool on=[](){const char* p=std::getenv("V10_GQA_FAST");return p && !std::strcmp(p,"1");}();
+    return on;
+}
+inline bool v10_gqa_fast_rows_enabled(){
+    static const bool on=[](){const char* p=std::getenv("V10_GQA_FAST_ROWS");return p && !std::strcmp(p,"1");}();
+    return on;
+}
+inline bool v10_gqa_check_enabled(){
+    static const bool on=[](){const char* p=std::getenv("V10_GQA_CHECK");return p && !std::strcmp(p,"1");}();
+    return on;
+}
+struct Cache {
+    Lease lease;
+    rk_npu_attention_f16_config cfg;
+    Shape shape;
+    // Read once at construction; zero preserves the verified full-range path.
+    DirtySyncPolicy dirty_sync=experimental_dirty_sync_policy();
+    bool lut_exp=[](){const char* p=std::getenv("RK_NPU_ATTN_LUT_EXP");return !p || !std::strcmp(p,"1");}();
+    std::vector<float> value_total,value_prefix;
+    std::vector<uint16_t> value_absmax_prefix;
+    uint64_t identity=next_identity();
+    std::atomic<bool> busy{false};
+    Buffer key,value;
+    std::vector<uint16_t> v10_key,v10_value;
+    std::vector<float> v10_scratch;
+    int v10_length=0;
+    void write_v10(int first,int count,const uint16_t* k,const uint16_t* v);
+    size_t v10_offset(int hi,int pos,int d)const{return (size_t(hi)*cfg.max_capacity+pos)*d;}
+    Tail tail;
+    int length=0,capacity=0,blocks=0;
+    bool poisoned=false,dirty_append=false;
+    uint64_t generation=0,epoch=0;
+    int dirty_first=0,dirty_count=0;
+    // Magnitude bits are ordered for finite FP16. Track V on updates so a
+    // stable run can bound each FP16 PV partial without rescanning the cache.
+    uint16_t value_absmax[32]{};
+#ifdef RK_NPU_S02_ATTENTION
+    std::unique_ptr<s02::AttentionCache> direct;
+    void setup_direct();
+    void write_direct(bool reset,int first,int count,const uint16_t* k,const uint16_t* v);
+    template<class F> void read_direct(F&& fn)const{
+        const int rc=direct->kv->read(nullptr,[&](const auto& layout,const auto& k,const auto& v){
+            fn(layout,[&](int h){auto x=layout.key(h);return k[x.slot]+x.offset;},
+                [&](int h,int b){auto x=layout.value(h,b,layout.tile);return v[x.slot]+x.offset;});
+        });
+        if(rc)throw Error{RK_NPU_ERR_SUBMIT};
+    }
+    void extend_direct(int first,int count,uint16_t* bounds,bool skip_full_bound)const;
+#endif
+    explicit Cache(rk_npu_iommu_domain* d,const rk_npu_attention_f16_config& c,Shape s={}
+#ifdef RK_NPU_S02_ATTENTION
+        ,bool gqa=false
+#endif
+        ):lease(d),cfg(c),shape(s){
+        lut_exp=lut_exp && c.flags==RK_NPU_ATTENTION_F16_STABLE_SOFTMAX;
+#ifdef RK_NPU_S02_ATTENTION
+        if(gqa)setup_direct();
+#endif
+        reserve(c.initial_capacity);
+    }
+    int h()const{return shape.shared_kv?1:cfg.kv_heads;}
+    int n()const{return shape.value_dim+32;}
+    size_t voffset(int hi,int block)const{return size_t(hi*blocks+block)*n()*cfg.kv_tile;}
+    void reserve(int requested);
+    void load(const uint16_t* k,const uint16_t* v,int count);
+    void append(const uint16_t* k,const uint16_t* v,int count,double* reserve_time=nullptr);
+    void truncate(int count);
+    void stage_tail(int span,Tail* scratch=nullptr);
+    void write(int position,const uint16_t* k,const uint16_t* v,int source_stride,int source_position);
+    void add_value_sum(const uint16_t* v,int count,int first);
+    void add_value_bound(const uint16_t* v,int count,int first);
+    // Prefix bounds for softmax mode selection; below the smallest switching
+    // threshold, the full-cache bound is also sufficient and avoids a scan.
+    void softmax_bounds(int count,uint16_t* out)const;
+    void extend_softmax_bounds(int first,int count,uint16_t* out)const;
+    const float* value_sum(int hi,int span)const{
+        return span>=length?value_total.data()+size_t(hi)*shape.value_dim:
+            value_prefix.data()+(size_t(span/32)*h()+hi)*shape.value_dim;
+    }
+    bool use_lut(const uint16_t* bounds=nullptr)const{
+        if(!lut_exp || cfg.flags!=RK_NPU_ATTENTION_F16_STABLE_SOFTMAX)return false;
+        const float limit=lut_value_limit(cfg.kv_tile);
+        for(int hi=0;hi<h();++hi)if(widen((bounds?bounds:value_absmax)[hi])>limit)return false;
+        return true;
+    }
+};
+struct Binding {size_t word;int kind,head,block;};
+struct Graph {
+    rk_npu_iommu_domain* domain;
+    rk_npu_attention_f16_config cfg;
+    Shape shape;
+    int rows,m,span,blocks,full,tail_length,tasks=0,matmul_tasks=0;
+    uint32_t task_start[3]{},task_count[3]{}; // Logical selected-core order.
+    uint32_t stage_start[3][3]{},stage_count[3][3]{};
+    Buffer q,score,mask,partial,regs,descriptors,exponent;
+    bool lut=false;
+    bool lut_split=false;
+    uint32_t lut_flags=RKNPU_JOB_PC;
+    std::vector<uint8_t> active;
+    std::vector<float> sum;
+    std::vector<float> softmax_scratch;
+    std::vector<Binding> bindings;
+    uint16_t value_absmax[32]{};
+    Cache* bound=nullptr;
+    uint64_t bound_generation=~uint64_t(0),bound_tail_generation=~uint64_t(0);
+    uint64_t bound_identity=0,bound_tail_address=0;
+    int mask_start=-1;
+    rk_npu_attention_f16_boolean_mask saved_mask{};
+#ifdef RK_NPU_S02_ATTENTION
+    struct Direct {
+        std::array<rocket_t1::Bo*,3> q{},score{},partial{};
+        std::array<int,32> local_head{};
+        std::array<unsigned,32> slot{};
+        std::array<uint16_t*,32> score_view{};
+        std::array<const uint16_t*,32> partial_view{};
+        std::unique_ptr<rocket_t1::AttentionStages> stages;
+        uint64_t uses=0,id=next_identity();
+    };
+    std::unique_ptr<Direct> direct;
+    void prepare_direct(Cache& cache);
+    void run_direct(Cache& cache,const uint16_t* query,int start,float* output,uint64_t deadline);
+    void pack_q_head(const uint16_t* query,uint16_t* dst,int hi,int stride,int offset);
+    uint16_t* score_head(int h){return direct?direct->score_view[h]:score.data()+size_t(h)*span*m;}
+#endif
+    bool can_lut(const Cache& cache,const uint16_t* bounds=nullptr)const{
+        // Long contexts can exceed the descriptor limit after adding DPU
+        // exponent tasks. Keep the existing CPU path for those geometries.
+        return cfg.flags==RK_NPU_ATTENTION_F16_STABLE_SOFTMAX && cache.use_lut(bounds) &&
+            lut_tasks_fit(cfg,m,span,matmul_tasks,lut_split);
+    }
+    explicit Graph(rk_npu_iommu_domain* d,const rk_npu_attention_f16_config& c,int qr,int s,Cache& cache,Shape shape,Graph* reuse=nullptr,const uint16_t* bounds=nullptr,Tail* scratch=nullptr);
+    void bind(Cache& cache,const uint16_t* bounds=nullptr,Tail* scratch=nullptr);
+    void update_mask(int start,const rk_npu_attention_f16_boolean_mask* boolean,int length);
+    void pack_q(const uint16_t* query,int tensor_rows=0,int tensor_offset=0);
+    double submit(int stage=0);
+    void sync_scores(rk_npu_sync_dir direction);
+    void process_scores(int start,const rk_npu_attention_f16_boolean_mask* mask,int length);
+    double submit_pv(int start);
+    void sync_output();
+    void stable_softmax(int start,const rk_npu_attention_f16_boolean_mask* mask,int length);
+#ifdef RK_NPU_S02_ATTENTION
+    void stable_softmax_range(int,const rk_npu_attention_f16_boolean_mask*,int,int,int,int);
+    void finish_range(void*,int,int,bool,int,int,bool);
+#endif
+    void center_scores(int start,const rk_npu_attention_f16_boolean_mask* mask,int length);
+    void finish(void* output,int tensor_rows=0,int tensor_offset=0,bool half_output=false);
+};
+class Pipeline;
+struct Workspace {
+    Lease lease;
+    rk_npu_attention_f16_config cfg;
+    Shape shape;
+    std::atomic<bool> busy{false};
+    std::unique_ptr<Graph> graph;
+    // Destroy/join the worker before releasing the primary graph or domain.
+    std::unique_ptr<Pipeline> pipeline;
+    const bool pipeline_enabled;
+    bool poisoned=false;
+    bool full_causal_prefill=false; // MLA query chunks reuse one valid-KV graph.
+    Workspace(rk_npu_iommu_domain* d,const rk_npu_attention_f16_config& c,Shape s={});
+    ~Workspace();
+    void geometry(Cache& cache,int rows,int start,rk_npu_attention_f16_timings& t,int query_end=0,Tail* scratch=nullptr);
+    rk_npu_attention_f16_timings run(Cache& cache,const uint16_t* q,int rows,int start,void* output,
+        const rk_npu_attention_f16_boolean_mask* mask,int tensor_rows=0,int tensor_offset=0,bool half_output=false);
+    rk_npu_attention_f16_timings run_gqa(Cache& cache,const uint16_t* q,int rows,int start,void* output,
+        const rk_npu_attention_f16_boolean_mask* mask,bool half_output=false);
+    void prepare_gqa(Cache& cache,int rows,int start);
+    int causal_rows(const Cache& cache,int rows,int start)const;
+    void prepare_pipeline(Cache& cache,int rows,int start,int block_rows);
+    rk_npu_attention_f16_timings run_pipeline(Cache& cache,const uint16_t* query,int rows,int start,
+        void* output,const rk_npu_attention_f16_boolean_mask* mask,bool half_output,int block_rows);
+};
+inline void context(rk_npu_ctx* ctx,rk_npu_iommu_domain* d){if(!ctx || ctx!=d->ctx)throw Error{RK_NPU_ERR_PARAM};}
+inline void compatible(const Workspace& w,const Cache& c){
+    if(w.lease.domain->ctx!=c.lease.domain->ctx)throw Error{RK_NPU_ERR_PARAM};
+    if(w.lease.domain->id!=c.lease.domain->id)throw Error{RK_NPU_ERR_DOMAIN};
+    const bool shared=w.shape.shared_kv && c.shape.shared_kv;
+    if(w.cfg.query_heads!=c.cfg.query_heads || (!shared && w.cfg.kv_heads!=c.cfg.kv_heads) ||
+       w.cfg.head_dim!=c.cfg.head_dim || w.cfg.kv_tile!=c.cfg.kv_tile ||
+       c.cfg.max_capacity>w.cfg.max_capacity ||
+       w.shape.key_dim!=c.shape.key_dim || w.shape.value_dim!=c.shape.value_dim ||
+       (!shared && w.shape.group!=c.shape.group) || w.shape.shared_kv!=c.shape.shared_kv ||
+       w.shape.scale!=c.shape.scale)throw Error{RK_NPU_ERR_PARAM};
+}
+} // namespace
+struct rk_npu_attention_f16_cache : rknpu2_matmul_open::attention::Cache {
+    using Cache::Cache;
+};
+struct rk_npu_attention_f16_workspace : rknpu2_matmul_open::attention::Workspace {
+    using Workspace::Workspace;
+};

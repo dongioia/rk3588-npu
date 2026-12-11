@@ -1,0 +1,1541 @@
+From 2b4535655f52662826231caa32b743c60d89b8f3 Mon Sep 17 00:00:00 2001
+From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
+Date: Tue, 1 Dec 2026 06:01:46 +0000
+Subject: [PATCH] rk3588: local EFI, VOP2, IOMMU and MMC changes carried on the test kernel
+
+These are local changes I carry on the test kernel for my ROCK 5B+, on
+top of the NPU series: EFI init, VOP2, the Rockchip IOMMU driver and
+dw_mmc, the last with debugfs instrumentation. They are not meant for
+upstream and have not been reviewed. They are here only so the kernel I
+measured can be rebuilt as it was.
+---
+ drivers/firmware/efi/efi-init.c              |  11 +
+ drivers/gpu/drm/rockchip/rockchip_drm_vop2.c |  36 +-
+ drivers/iommu/rockchip-iommu.c               | 509 ++++++++++++++++++-
+ drivers/mmc/host/dw_mmc-rockchip.c           |  30 +-
+ drivers/mmc/host/dw_mmc.c                    | 366 ++++++++++++-
+ drivers/mmc/host/dw_mmc.h                    |  48 ++
+ 6 files changed, 965 insertions(+), 35 deletions(-)
+
+diff --git a/drivers/firmware/efi/efi-init.c b/drivers/firmware/efi/efi-init.c
+index 9f09b0d2daa0b..854e98ce67e0b 100644
+--- a/drivers/firmware/efi/efi-init.c
++++ b/drivers/firmware/efi/efi-init.c
+@@ -68,23 +68,34 @@ EXPORT_SYMBOL_GPL(sysfb_primary_display);
+ static void __init init_primary_display(void)
+ {
+ 	struct sysfb_display_info *dpy;
++	const struct screen_info *si;
+ 
+ 	if (primary_display_table != EFI_INVALID_TABLE_ADDR) {
+ 		dpy = early_memremap(primary_display_table, sizeof(*dpy));
+ 		if (!dpy) {
+ 			pr_err("Could not map primary_display config table\n");
++			pr_info("k74-i3d-gop present=0 reason=unreadable\n");
+ 			return;
+ 		}
+ 		sysfb_primary_display = *dpy;
+ 		memset(dpy, 0, sizeof(*dpy));
+ 		early_memunmap(dpy, sizeof(*dpy));
+ 
++		/* I3D runs before the live OF tree exists. */
++		si = &sysfb_primary_display.screen;
++		pr_info("k74-i3d-gop type=%#x base=%#llx size=%#x width=%u height=%u pitch=%u bpp=%u\n",
++			si->orig_video_isVGA, __screen_info_lfb_base(si),
++			si->lfb_size, si->lfb_width, si->lfb_height,
++			si->lfb_linelength, si->lfb_depth);
++
+ 		if (memblock_is_map_memory(sysfb_primary_display.screen.lfb_base))
+ 			memblock_mark_nomap(sysfb_primary_display.screen.lfb_base,
+ 					    sysfb_primary_display.screen.lfb_size);
+ 
+ 		if (IS_ENABLED(CONFIG_EFI_EARLYCON))
+ 			efi_earlycon_reprobe();
++	} else {
++		pr_info("k74-i3d-gop present=0 reason=no-efi-table\n");
+ 	}
+ }
+ 
+diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+index 433bf6437a5de..8d9764770981b 100644
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+@@ -40,6 +40,15 @@
+ #include "rockchip_drm_vop2.h"
+ #include "rockchip_rgb.h"
+ 
++#if IS_ENABLED(CONFIG_ROCKCHIP_IOMMU)
++int rockchip_iommu_vop_boot_ready(struct device *dev);
++#else
++static inline int rockchip_iommu_vop_boot_ready(struct device *dev)
++{
++	return -EOPNOTSUPP;
++}
++#endif
++
+ /*
+  * VOP2 architecture
+  *
+@@ -871,17 +880,17 @@ static void vop2_core_clks_disable_unprepare(struct vop2 *vop2)
+ 	clk_disable_unprepare(vop2->hclk);
+ }
+ 
+-static void vop2_reset_assert_deassert(struct vop2 *vop2, struct reset_control *rstc)
++static int vop2_reset_assert_deassert(struct vop2 *vop2, struct reset_control *rstc)
+ {
+ 	int ret;
+ 
+ 	if (!rstc)
+-		return;
++		return -ENODEV;
+ 
+ 	ret = reset_control_assert(rstc);
+ 	if (ret < 0) {
+ 		drm_warn(vop2->drm, "failed to assert reset: %d\n", ret);
+-		return;
++		return ret;
+ 	}
+ 
+ 	udelay(10);
+@@ -889,6 +898,8 @@ static void vop2_reset_assert_deassert(struct vop2 *vop2, struct reset_control *
+ 	ret = reset_control_deassert(rstc);
+ 	if (ret < 0)
+ 		drm_err(vop2->drm, "failed to deassert reset: %d\n", ret);
++
++	return ret;
+ }
+ 
+ static void rk3588_vop2_power_domain_enable_all(struct vop2 *vop2)
+@@ -3410,6 +3421,13 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+ 	if (!vop2_data)
+ 		return -ENODEV;
+ 
++	if (of_machine_is_compatible("radxa,rock-5b-plus") &&
++	    !strcmp(dev_name(dev), "fdd90000.vop")) {
++		ret = rockchip_iommu_vop_boot_ready(dev);
++		if (ret)
++			return dev_err_probe(dev, ret, "VOP boot takeover incomplete\n");
++	}
++
+ 	/* Allocate vop2 struct and its vop2_win array */
+ 	alloc_size = struct_size(vop2, win, vop2_data->win_size);
+ 	vop2 = devm_kzalloc(dev, alloc_size, GFP_KERNEL);
+@@ -3515,7 +3533,17 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+ 		return dev_err_probe(drm->dev, PTR_ERR(vop2->axi_rst),
+ 				     "failed to get axi reset\n");
+ 
+-	vop2_reset_assert_deassert(vop2, vop2->axi_rst);
++	if (of_machine_is_compatible("radxa,rock-5b-plus") &&
++	    !strcmp(dev_name(dev), "fdd90000.vop")) {
++		u64 begin_ns = ktime_get_ns();
++		int reset_ret = vop2_reset_assert_deassert(vop2, vop2->axi_rst);
++		u64 end_ns = ktime_get_ns();
++
++		dev_info(dev, "k74-i3d-axi-reset phase=bind begin_ns=%llu end_ns=%llu present=%d ret=%d\n",
++			 begin_ns, end_ns, !!vop2->axi_rst, reset_ret);
++	} else {
++		vop2_reset_assert_deassert(vop2, vop2->axi_rst);
++	}
+ 
+ 	vop2->irq = platform_get_irq(pdev, 0);
+ 	if (vop2->irq < 0)
+diff --git a/drivers/iommu/rockchip-iommu.c b/drivers/iommu/rockchip-iommu.c
+index 4a60f490ea0d9..2e80a1ed2475f 100644
+--- a/drivers/iommu/rockchip-iommu.c
++++ b/drivers/iommu/rockchip-iommu.c
+@@ -6,6 +6,7 @@
+  *			Daniel Kurtz <djkurtz@chromium.org>
+  */
+ 
++#include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/compiler.h>
+ #include <linux/delay.h>
+@@ -20,6 +21,7 @@
+ #include <linux/mm.h>
+ #include <linux/init.h>
+ #include <linux/of.h>
++#include <linux/of_address.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+@@ -28,6 +30,9 @@
+ #include <linux/string_choices.h>
+ 
+ #include "iommu-pages.h"
++#include "iommu-priv.h"
++
++int rockchip_iommu_vop_boot_ready(struct device *dev);
+ 
+ /** MMU register offsets */
+ #define RK_MMU_DTE_ADDR		0x00	/* Directory table address */
+@@ -106,6 +111,8 @@ struct rk_iommu_domain {
+ 
+ struct rk_iommu {
+ 	struct device *dev;
++	void __iomem *k74_i3d_vop;
++	int k74_i4_boot_result; /* 0: not attempted; 1: complete; negative: stop */
+ 	void __iomem **bases;
+ 	int num_mmu;
+ 	int num_irq;
+@@ -406,8 +413,326 @@ static bool rk_iommu_is_reset_done(struct rk_iommu *iommu)
+ 	return done;
+ }
+ 
+-static int rk_iommu_enable_stall(struct rk_iommu *iommu)
++/* Offline I3 diagnostic: only the two-bank RK3588 VOP, once per phase. */
++struct k74_vop_sample {
++	u32 status, iova, dte, raw, mask, irq;
++};
++
++static bool k74_vop_target(struct rk_iommu *iommu)
++{
++	return iommu->num_mmu == 2 &&
++	       !strcmp(dev_name(iommu->dev), "fdd97e00.iommu");
++}
++
++
++/* I3D: instrument the ROCK 5B+ VOP only. The consumer's DT must confirm
++ * the two shared clocks and the same power domain before the supplier may
++ * sample VOP registers in its existing, clock-enabled resume path.
++ */
++static bool k74_i3d_same_link(struct device_node *a, const char *ap, int ai,
++			     struct device_node *b, const char *bp, int bi,
++			     const char *cells)
++{
++	struct of_phandle_args x, y;
++	bool same = false;
++
++	if (ai < 0 || bi < 0 || of_parse_phandle_with_args(a, ap, cells, ai, &x))
++		return false;
++	if (!of_parse_phandle_with_args(b, bp, cells, bi, &y)) {
++		same = x.np == y.np && x.args_count == y.args_count &&
++		       !memcmp(x.args, y.args, x.args_count * sizeof(x.args[0]));
++		of_node_put(y.np);
++	}
++	of_node_put(x.np);
++	return same;
++}
++
++static void k74_i3d_map(struct rk_iommu *iommu, struct device *consumer)
++{
++	struct device_node *vop = consumer->of_node, *mmu = iommu->dev->of_node;
++	struct resource res;
++	void __iomem *base;
++
++	if (iommu->k74_i3d_vop || !k74_vop_target(iommu) || !vop || !mmu ||
++	    !of_machine_is_compatible("radxa,rock-5b-plus") ||
++	    !of_device_is_compatible(vop, "rockchip,rk3588-vop") ||
++	    of_address_to_resource(vop, 0, &res) || res.start != 0xfdd90000 ||
++	    resource_size(&res) != 0x4200 || !iommu->dev->pm_domain ||
++	    iommu->num_clocks < 2 ||
++	    !k74_i3d_same_link(vop, "power-domains", 0, mmu, "power-domains", 0,
++			       "#power-domain-cells") ||
++	    !k74_i3d_same_link(vop, "clocks",
++		    of_property_match_string(vop, "clock-names", "aclk"), mmu, "clocks",
++		    of_property_match_string(mmu, "clock-names", "aclk"), "#clock-cells") ||
++	    !k74_i3d_same_link(vop, "clocks",
++		    of_property_match_string(vop, "clock-names", "hclk"), mmu, "clocks",
++		    of_property_match_string(mmu, "clock-names", "iface"), "#clock-cells"))
++		return;
++
++	/* No region claim, clock change, or MMIO access at map time. */
++	base = devm_ioremap(iommu->dev, res.start, resource_size(&res));
++	if (base)
++		WRITE_ONCE(iommu->k74_i3d_vop, base);
++}
++
++struct k74_i3d_win {
++	u32 ctrl, rid, axi, y, uv, vir, act, afbc;
++	u8 vp, index, sub;
++	bool cluster;
++};
++
++struct k74_i3d_snapshot {
++	const char *result;
++	u64 time_ns;
++	u32 version, pd, route, standby;
++	unsigned int n;
++	struct k74_i3d_win win[24];
++};
++
++static void k74_i3d_sample(struct rk_iommu *iommu, const char *origin,
++			   struct k74_i3d_snapshot *s)
++{
++	void __iomem *base = READ_ONCE(iommu->k74_i3d_vop), *win, *reg;
++	struct k74_i3d_win *row;
++	unsigned int i, j;
++	u32 ctrl, axi, rid;
++
++	s->time_ns = ktime_get_ns();
++	s->result = "no-bound-vop-mapping";
++	if (!base)
++		return;
++	s->result = "not-genpd-resume";
++	if (strcmp(origin, "rk_iommu_resume") || !iommu->dev->pm_domain ||
++	    READ_ONCE(iommu->dev->power.runtime_status) != RPM_RESUMING)
++		return;
++
++	/* Shared HCLK/ACLK are already enabled by rk_iommu_enable(). */
++	s->version = readl(base + 0x004);
++	s->result = "version-mismatch";
++	if (s->version != 0x40176786)
++		return;
++
++	/* Rockchip RK3588 TRM Part 2: SYS_CTRL_STATUS0 has the live power
++	 * state (1 = down); ESMART1/2/3 share bit 15. Do not probe a down
++	 * subdomain. AHB controls and VP registers are in the VOP domain.
++	 */
++	s->pd = readl(base + 0x060);
++	s->route = readl(base + 0x608);
++	for (i = 0; i < 4; i++)
++		if (readl(base + 0xc00 + 0x100 * i) & BIT(31))
++			s->standby |= BIT(i);
++
++	for (i = 0; i < 4; i++) {
++		if (i && (s->pd & BIT(15)))
++			continue;
++		win = base + 0x1800 + 0x200 * i;
++		axi = readl(win + 0x08);
++		rid = readl(win + 0x04);
++		for (j = 0; j < 4; j++) {
++			reg = win + 0x10 + 0x30 * j;
++			ctrl = readl(reg);
++			if (!(ctrl & BIT(0)))
++				continue;
++			row = &s->win[s->n++];
++			row->index = i;
++			row->sub = j;
++			row->vp = (s->route >> (24 + 2 * i)) & 3;
++			row->ctrl = ctrl;
++			row->rid = rid;
++			row->axi = axi;
++			row->y = readl(reg + 0x04);
++			row->uv = readl(reg + 0x08);
++			row->vir = readl(reg + 0x0c);
++			row->act = readl(reg + 0x10);
++		}
++	}
++
++	for (i = 0; i < 4; i++) {
++		if (s->pd & BIT(8 + i))
++			continue;
++		win = base + 0x1000 + 0x200 * i;
++		axi = readl(win + 0x100);
++		for (j = 0; j < 2; j++) {
++			reg = win + 0x80 * j;
++			ctrl = readl(reg);
++			if (!(ctrl & BIT(0)))
++				continue;
++			row = &s->win[s->n++];
++			row->cluster = true;
++			row->index = i;
++			row->sub = j;
++			row->vp = (s->route >> (16 + 2 * i)) & 3;
++			row->ctrl = ctrl;
++			row->rid = readl(reg + 0x08);
++			row->axi = axi;
++			row->y = readl(reg + 0x10);
++			row->uv = readl(reg + 0x14);
++			row->vir = readl(reg + 0x18);
++			row->act = readl(reg + 0x20);
++			row->afbc = readl(reg + 0x58);
++		}
++	}
++	s->result = "sampled";
++}
++
++static void k74_i3d_log(struct rk_iommu *iommu, const char *origin,
++			const struct k74_i3d_snapshot *s)
++{
++	const struct k74_i3d_win *w;
++	unsigned int i;
++
++	dev_info(iommu->dev,
++		 "k74-i3d-window phase=pre-enable result=%s time_ns=%llu origin=%s version=%#x pd=%#x route=%#x standby=%#x enabled=%u\n",
++		 s->result, s->time_ns, origin, s->version, s->pd, s->route,
++		 s->standby, s->n);
++	for (i = 0; i < s->n; i++) {
++		w = &s->win[i];
++		dev_info(iommu->dev,
++			 "k74-i3d-window type=%s index=%u sub=%u vp=%u ctrl=%#x axi=%#x rid=%#x y=%#x uv=%#x vir=%#x act=%#x afbc=%#x\n",
++			 w->cluster ? "cluster" : "esmart", w->index, w->sub,
++			 w->vp, w->ctrl, w->axi, w->rid, w->y, w->uv, w->vir,
++			 w->act, w->afbc);
++	}
++}
++
++/* RK3588 VOP2 SYS_CTRL, POST2 and Esmart2 (TRM Part 2, ch. 7). */
++#define K74_I4_CFG_DONE		0x0000
++#define K74_I4_WIN_CFG_DONE	0x000c
++#define K74_I4_WB_CTRL		0x0040
++#define K74_I4_VP2_HOLD_CLEAR	0x00c4
++#define K74_I4_VP2_RAW		0x00cc
++#define K74_I4_VP2_DSP_CTRL	0x0e00
++#define K74_I4_ESMART2_CTRL	0x1c10
++#define K74_I4_CFG_PENDING	(GENMASK(7, 0) | BIT(14))
++#define K74_I4_CFG_GLOBAL_EN	BIT(15)
++#define K74_I4_HOLD		BIT(6)
++#define K74_I4_STANDBY		BIT(31)
++
++struct k74_i4_drain {
++	const char *phase;
++	u32 cfg_last;
++	u32 raw_last;
++};
++
++static int k74_i4_banks_idle(struct rk_iommu *iommu)
++{
++	const u32 idle = RK_MMU_STATUS_IDLE | RK_MMU_STATUS_REPLAY_BUFFER_EMPTY;
++	const u32 mask = idle | RK_MMU_STATUS_PAGING_ENABLED |
++			 RK_MMU_STATUS_PAGE_FAULT_ACTIVE | RK_MMU_STATUS_STALL_ACTIVE;
++	unsigned int i;
++
++	for (i = 0; i < iommu->num_mmu; i++)
++		if ((rk_iommu_read(iommu->bases[i], RK_MMU_STATUS) & mask) != idle)
++			return -EBUSY;
++	return 0;
++}
++
++/* Runs in the supplier's sleepable genpd resume with shared ACL/HCLK
++ * on, before the consumer driver can own scanout. Recognize only the
++ * firmware topology observed here, or an already disabled VOP.
++ */
++static int k74_i4_quiesce(struct rk_iommu *iommu,
++			 const struct k74_i3d_snapshot *s, struct k74_i4_drain *drain)
++{
++	const struct k74_i3d_win *w = &s->win[0];
++	void __iomem *base = READ_ONCE(iommu->k74_i3d_vop);
++	u32 cfg, val;
++	int ret;
++
++	if (strcmp(s->result, "sampled") || iommu->dev->power.irq_safe)
++		return -EOPNOTSUPP;
++	ret = k74_i4_banks_idle(iommu);
++	if (ret)
++		return ret;
++	cfg = readl(base + K74_I4_CFG_DONE);
++	if ((cfg & K74_I4_CFG_PENDING) || (readl(base + K74_I4_WIN_CFG_DONE) & 0xff) ||
++	    (readl(base + K74_I4_WB_CTRL) & BIT(0)))
++		return -EBUSY;
++	if (s->standby == 0xf && !s->n) {
++		drain->phase = "already-standby";
++		return 0;
++	}
++	if (s->standby != 0xb || s->n != 1 || w->cluster || w->index != 2 || w->sub ||
++	    w->vp != 2 || w->ctrl != BIT(0) || !(w->axi & BIT(1)) ||
++	    FIELD_GET(GENMASK(8, 4), w->rid) != 0xc || w->uv ||
++	    !(cfg & K74_I4_CFG_GLOBAL_EN))
++		return -EOPNOTSUPP;
++
++	/* Retire the inherited region on a VP2 frame boundary so a later
++	 * modeset cannot reenable that address when it leaves standby.
++	 * Do not change routing, addresses, clocks, resets or IRQ masks.
++	 */
++	val = readl(base + K74_I4_ESMART2_CTRL);
++	if (val != w->ctrl)
++		return -EBUSY;
++	writel(val & ~BIT(0), base + K74_I4_ESMART2_CTRL);
++	/* GLB_CFG_DONE_EN is not write-masked; preserve it in the VP2 commit. */
++	writel(K74_I4_CFG_GLOBAL_EN | BIT(18) | BIT(2), base + K74_I4_CFG_DONE);
++	drain->phase = "cfg-done";
++	ret = readl_poll_timeout(base + K74_I4_CFG_DONE, val, !(val & BIT(2)), 50, 50000);
++	drain->cfg_last = val;
++	if (ret)
++		return ret;
++	drain->phase = "region-readback";
++	if (readl(base + K74_I4_ESMART2_CTRL) & BIT(0))
++		return -EIO;
++
++	/* Clear only the stale VOP hold latch, once. The raw status works
++	 * before the DRM IRQ handler is installed, with its mask intact.
++	 */
++	writel((K74_I4_HOLD << 16) | K74_I4_HOLD, base + K74_I4_VP2_HOLD_CLEAR);
++	drain->phase = "hold-clear";
++	drain->raw_last = readl(base + K74_I4_VP2_RAW);
++	if (drain->raw_last & K74_I4_HOLD)
++		return -EIO;
++	drain->phase = "standby-precheck";
++	val = readl(base + K74_I4_VP2_DSP_CTRL);
++	if (val & K74_I4_STANDBY)
++		return -EBUSY;
++	writel(val | K74_I4_STANDBY, base + K74_I4_VP2_DSP_CTRL);
++	drain->phase = "hold";
++	ret = readl_poll_timeout(base + K74_I4_VP2_RAW, val, val & K74_I4_HOLD, 50, 50000);
++	drain->raw_last = val;
++	if (ret)
++		return ret;
++	drain->phase = "standby-readback";
++	if (!(readl(base + K74_I4_VP2_DSP_CTRL) & K74_I4_STANDBY))
++		return -EIO;
++	drain->phase = "banks-idle";
++	return k74_i4_banks_idle(iommu);
++}
++
++static void k74_vop_read(void __iomem *base, u32 status,
++			 struct k74_vop_sample *sample)
+ {
++	sample->status = status;
++	sample->iova = rk_iommu_read(base, RK_MMU_PAGE_FAULT_ADDR);
++	sample->dte = rk_iommu_read(base, RK_MMU_DTE_ADDR);
++	sample->raw = rk_iommu_read(base, RK_MMU_INT_RAWSTAT);
++	sample->mask = rk_iommu_read(base, RK_MMU_INT_MASK);
++	sample->irq = rk_iommu_read(base, RK_MMU_INT_STATUS);
++}
++
++static void k74_vop_log(struct rk_iommu *iommu, const char *phase, int bank,
++			const struct k74_vop_sample *sample)
++{
++	dev_info(iommu->dev,
++		 "k74-i3-vop phase=%s bank=%d status=%#x iova=%#x dte=%#x raw=%#x mask=%#x irq=%#x\n",
++		 phase, bank, sample->status, sample->iova, sample->dte,
++		 sample->raw, sample->mask, sample->irq);
++}
++
++static int rk_iommu_enable_stall(struct rk_iommu *iommu, const char *path,
++				 const char *origin, struct device *consumer,
++				 int pm_get, int clk_ret)
++{
++	u32 before[2] = {}, after_ack[2] = {}, timeout[2] = {};
++	bool after_ack_valid = false;
++	int pm_status = -1;
++	bool trace_vop = k74_vop_target(iommu);
++	static atomic_t suspend_seen = ATOMIC_INIT(0);
++	struct k74_vop_sample entry[2], post_ack[2], failed[2];
++	bool detail, identity = false;
+ 	int ret, i;
+ 	bool val;
+ 
+@@ -418,6 +743,16 @@ static int rk_iommu_enable_stall(struct rk_iommu *iommu)
+ 	if (!rk_iommu_is_paging_enabled(iommu))
+ 		return 0;
+ 
++	detail = trace_vop && !clk_ret && !strcmp(origin, "rk_iommu_suspend") &&
++		 !atomic_cmpxchg(&suspend_seen, 0, 1);
++	if (detail)
++		identity = READ_ONCE(iommu->domain) == &rk_identity_domain;
++
++#ifdef CONFIG_PM
++	if (trace_vop)
++		pm_status = READ_ONCE(iommu->dev->power.runtime_status);
++#endif
++
+ 	/*
+ 	 * Boot firmware can leave a bank in PAGE_FAULT_ACTIVE with no handler
+ 	 * (PAGE_FAULT_ACTIVE & !STALL_ACTIVE & IDLE).  Such a bank ignores
+@@ -425,21 +760,69 @@ static int rk_iommu_enable_stall(struct rk_iommu *iommu)
+ 	 * below.  Acknowledge any stale fault first so every bank starts clean.
+ 	 */
+ 	for (i = 0; i < iommu->num_mmu; i++) {
+-		if (rk_iommu_read(iommu->bases[i], RK_MMU_STATUS) &
+-		    RK_MMU_STATUS_PAGE_FAULT_ACTIVE)
++		u32 status = rk_iommu_read(iommu->bases[i], RK_MMU_STATUS);
++
++		if (trace_vop)
++			before[i] = status;
++		if (detail)
++			k74_vop_read(iommu->bases[i], status, &entry[i]);
++		if (status & RK_MMU_STATUS_PAGE_FAULT_ACTIVE)
+ 			writel(RK_MMU_CMD_PAGE_FAULT_DONE,
+ 			       iommu->bases[i] + RK_MMU_COMMAND);
+ 	}
+ 
++	/* CP33: read both banks before CMD_ENABLE_STALL, without a print or wait. */
++	if (trace_vop && !clk_ret) {
++		for (i = 0; i < 2; i++)
++			after_ack[i] = rk_iommu_read(iommu->bases[i], RK_MMU_STATUS);
++		if (detail)
++			for (i = 0; i < 2; i++)
++				k74_vop_read(iommu->bases[i], after_ack[i], &post_ack[i]);
++		after_ack_valid = true;
++	}
++
+ 	rk_iommu_command(iommu, RK_MMU_CMD_ENABLE_STALL);
+ 
+ 	ret = readx_poll_timeout(rk_iommu_is_stall_active, iommu, val,
+ 				 val, RK_MMU_POLL_PERIOD_US,
+ 				 RK_MMU_POLL_TIMEOUT_US);
+ 	if (ret)
+-		for (i = 0; i < iommu->num_mmu; i++)
++		for (i = 0; i < iommu->num_mmu; i++) {
++			u32 status = rk_iommu_read(iommu->bases[i], RK_MMU_STATUS);
++
++			if (trace_vop)
++				timeout[i] = status;
++			if (detail)
++				k74_vop_read(iommu->bases[i], status, &failed[i]);
+ 			dev_err(iommu->dev, "Enable stall request timed out, status: %#08x\n",
+-				rk_iommu_read(iommu->bases[i], RK_MMU_STATUS));
++				status);
++		}
++
++	if (trace_vop && ret)
++		dev_info(iommu->dev,
++			 "k74-i2-vop origin=%s path=%s consumer=%s pm_get=%d pm_status=%d clk_ret=%d ret=%d entry=%#x/%#x pre_cmd_valid=%d pre_cmd=%#x/%#x timeout_valid=%d timeout=%#x/%#x\n",
++			 origin, path, consumer ? dev_name(consumer) : "-", pm_get,
++			 pm_status, clk_ret, ret, before[0], before[1],
++			 after_ack_valid, after_ack[0], after_ack[1], !!ret,
++			 timeout[0], timeout[1]);
++	else if (trace_vop)
++		dev_info(iommu->dev,
++			 "k74-i2-vop origin=%s path=%s consumer=%s pm_get=%d pm_status=%d clk_ret=%d ret=%d entry=%#x/%#x pre_cmd_valid=%d pre_cmd=%#x/%#x\n",
++			 origin, path, consumer ? dev_name(consumer) : "-", pm_get,
++			 pm_status, clk_ret, ret, before[0], before[1],
++			 after_ack_valid, after_ack[0], after_ack[1]);
++
++	if (detail) {
++		dev_info(iommu->dev,
++			 "k74-i3-vop suspend identity=%d pm_status=%d stall_ret=%d\n",
++			 identity, pm_status, ret);
++		for (i = 0; i < 2; i++) {
++			k74_vop_log(iommu, "suspend-entry", i, &entry[i]);
++			k74_vop_log(iommu, "suspend-post-ack", i, &post_ack[i]);
++			if (ret)
++				k74_vop_log(iommu, "suspend-timeout", i, &failed[i]);
++		}
++	}
+ 
+ 	return ret;
+ }
+@@ -947,13 +1330,15 @@ static struct rk_iommu *rk_iommu_from_dev(struct device *dev)
+ }
+ 
+ /* Must be called with iommu powered on and attached */
+-static void rk_iommu_disable(struct rk_iommu *iommu)
++static void rk_iommu_disable(struct rk_iommu *iommu, const char *origin,
++			     struct device *consumer, int pm_get)
+ {
+-	int i;
++	int clk_ret, i;
+ 
+ 	/* Ignore error while disabling, just keep going */
+-	WARN_ON(clk_bulk_enable(iommu->num_clocks, iommu->clocks));
+-	rk_iommu_enable_stall(iommu);
++	clk_ret = clk_bulk_enable(iommu->num_clocks, iommu->clocks);
++	WARN_ON(clk_ret);
++	rk_iommu_enable_stall(iommu, __func__, origin, consumer, pm_get, clk_ret);
+ 	rk_iommu_disable_paging(iommu);
+ 	for (i = 0; i < iommu->num_mmu; i++) {
+ 		rk_iommu_write(iommu->bases[i], RK_MMU_INT_MASK, 0);
+@@ -964,18 +1349,56 @@ static void rk_iommu_disable(struct rk_iommu *iommu)
+ }
+ 
+ /* Must be called with iommu powered on and attached */
+-static int rk_iommu_enable(struct rk_iommu *iommu)
++static int rk_iommu_enable(struct rk_iommu *iommu, const char *origin,
++			    struct device *consumer, int pm_get)
+ {
+ 	struct iommu_domain *domain = iommu->domain;
+ 	struct rk_iommu_domain *rk_domain = to_rk_domain(domain);
+-	int ret, i;
+-	u32 auto_gate;
++	static atomic_t enable_seen = ATOMIC_INIT(0);
++	struct k74_i3d_snapshot snap = {};
++	struct k74_i4_drain drain = { .phase = "precheck" };
++	struct k74_vop_sample first[2];
++	bool detail, takeover;
++	int ret, i, drain_ret = 0;
++	u32 auto_gate, expected_dte = 0;
++	u64 begin_ns = 0, drain_end_ns = 0, drained_ns = 0, paging_ns = 0;
++	u32 post[2] = {};
++
++	takeover = k74_vop_target(iommu) &&
++		   of_machine_is_compatible("radxa,rock-5b-plus");
++	if (takeover) {
++		ret = smp_load_acquire(&iommu->k74_i4_boot_result);
++		if (ret < 0)
++			return ret;
++		takeover = !ret;
++	}
+ 
+ 	ret = clk_bulk_enable(iommu->num_clocks, iommu->clocks);
+ 	if (ret)
+ 		return ret;
+ 
+-	ret = rk_iommu_enable_stall(iommu);
++	detail = k74_vop_target(iommu) && !atomic_cmpxchg(&enable_seen, 0, 1);
++	if (detail || takeover) {
++		expected_dte = iommu->rk_ops->mk_dtentries(rk_domain->dt_dma);
++		k74_i3d_sample(iommu, origin, &snap);
++		for (i = 0; i < 2; i++) {
++			void __iomem *base = iommu->bases[i];
++
++			k74_vop_read(base, rk_iommu_read(base, RK_MMU_STATUS), &first[i]);
++		}
++	}
++
++	if (takeover) {
++		begin_ns = ktime_get_ns();
++		ret = k74_i4_quiesce(iommu, &snap, &drain);
++		drain_end_ns = ktime_get_ns();
++		drain_ret = ret;
++		if (ret)
++			goto out_disable_clocks;
++		drained_ns = drain_end_ns;
++	}
++
++	ret = rk_iommu_enable_stall(iommu, __func__, origin, consumer, pm_get, ret);
+ 	if (ret)
+ 		goto out_disable_clocks;
+ 
+@@ -1000,7 +1423,39 @@ static int rk_iommu_enable(struct rk_iommu *iommu)
+ out_disable_stall:
+ 	rk_iommu_disable_stall(iommu);
+ out_disable_clocks:
++	if (takeover) {
++		if (drained_ns) {
++			paging_ns = ktime_get_ns();
++			for (i = 0; i < 2; i++) {
++				post[i] = rk_iommu_read(iommu->bases[i], RK_MMU_STATUS);
++				if (!ret && (post[i] & (RK_MMU_STATUS_PAGING_ENABLED |
++						       RK_MMU_STATUS_PAGE_FAULT_ACTIVE)) !=
++					    RK_MMU_STATUS_PAGING_ENABLED)
++					ret = -EIO;
++			}
++		}
++		smp_store_release(&iommu->k74_i4_boot_result, ret ?: 1);
++		dev_info(iommu->dev,
++			 "k74-i4r-drain phase=%s cfg_last=%#x raw_last=%#x elapsed_ns=%llu ret=%d\n",
++			 drain.phase, drain.cfg_last, drain.raw_last, drain_end_ns - begin_ns, drain_ret);
++		dev_info(iommu->dev,
++			 "k74-i4-takeover origin=%s snapshot=%s standby=%#x windows=%u begin_ns=%llu drained_ns=%llu ret=%d\n",
++			 origin, snap.result, snap.standby, snap.n, begin_ns, drained_ns, drain_ret);
++		dev_info(iommu->dev,
++			 "k74-i4-paging sample_ns=%llu bank0=%#x bank1=%#x ret=%d\n",
++			 paging_ns, post[0], post[1], ret);
++		if (ret)
++			dev_err(iommu->dev, "VOP boot takeover failed: %d\n", ret);
++	}
+ 	clk_bulk_disable(iommu->num_clocks, iommu->clocks);
++	if (detail) {
++		dev_info(iommu->dev,
++			 "k74-i3-vop first-enable origin=%s domain_type=%#x expected_dte=%#x reset_disabled=%d ret=%d\n",
++			 origin, domain->type, expected_dte, iommu->reset_disabled, ret);
++		for (i = 0; i < 2; i++)
++			k74_vop_log(iommu, "pre-enable", i, &first[i]);
++		k74_i3d_log(iommu, origin, &snap);
++	}
+ 	return ret;
+ }
+ 
+@@ -1034,7 +1489,7 @@ static int rk_iommu_identity_attach(struct iommu_domain *identity_domain,
+ 	ret = pm_runtime_get_if_in_use(iommu->dev);
+ 	WARN_ON_ONCE(ret < 0);
+ 	if (ret > 0) {
+-		rk_iommu_disable(iommu);
++		rk_iommu_disable(iommu, __func__, dev, ret);
+ 		pm_runtime_put(iommu->dev);
+ 	}
+ 
+@@ -1089,7 +1544,7 @@ static int rk_iommu_attach_device(struct iommu_domain *domain,
+ 	if (!ret || WARN_ON_ONCE(ret < 0))
+ 		return 0;
+ 
+-	ret = rk_iommu_enable(iommu);
++	ret = rk_iommu_enable(iommu, __func__, dev, ret);
+ 	if (ret) {
+ 		/*
+ 		 * Note rk_iommu_identity_attach() might fail before physically
+@@ -1193,6 +1648,7 @@ static struct iommu_device *rk_iommu_probe_device(struct device *dev)
+ 
+ 	iommu = rk_iommu_from_dev(dev);
+ 
++	k74_i3d_map(iommu, dev);
+ 	data->link = device_link_add(dev, iommu->dev,
+ 				     DL_FLAG_STATELESS | DL_FLAG_PM_RUNTIME);
+ 
+@@ -1242,6 +1698,25 @@ static const struct iommu_ops rk_iommu_ops = {
+ 	}
+ };
+ 
++/* Probe-time supplier preactivation ignores its return code. Do not let
++ * DRM reset or take ownership of a VOP whose handoff did not complete.
++ */
++int rockchip_iommu_vop_boot_ready(struct device *dev)
++{
++	struct rk_iommudata *data;
++	int status;
++
++	if (iommu_fwspec_ops(dev_iommu_fwspec_get(dev)) != &rk_iommu_ops)
++		return -ENODEV;
++	data = dev_iommu_priv_get(dev);
++	if (!data || !data->link || !k74_vop_target(data->iommu) ||
++	    !READ_ONCE(data->iommu->k74_i3d_vop))
++		return -ENODEV;
++	status = smp_load_acquire(&data->iommu->k74_i4_boot_result);
++	return status == 1 ? 0 : (status ?: -EAGAIN);
++}
++EXPORT_SYMBOL_GPL(rockchip_iommu_vop_boot_ready);
++
+ static int rk_iommu_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -1362,7 +1837,7 @@ static int __maybe_unused rk_iommu_suspend(struct device *dev)
+ 	if (iommu->domain == &rk_identity_domain)
+ 		return 0;
+ 
+-	rk_iommu_disable(iommu);
++	rk_iommu_disable(iommu, __func__, NULL, -1);
+ 	return 0;
+ }
+ 
+@@ -1373,7 +1848,7 @@ static int __maybe_unused rk_iommu_resume(struct device *dev)
+ 	if (iommu->domain == &rk_identity_domain)
+ 		return 0;
+ 
+-	return rk_iommu_enable(iommu);
++	return rk_iommu_enable(iommu, __func__, NULL, -1);
+ }
+ 
+ static const struct dev_pm_ops rk_iommu_pm_ops = {
+diff --git a/drivers/mmc/host/dw_mmc-rockchip.c b/drivers/mmc/host/dw_mmc-rockchip.c
+index ffb9387bb8df6..7b770bf77c37f 100644
+--- a/drivers/mmc/host/dw_mmc-rockchip.c
++++ b/drivers/mmc/host/dw_mmc-rockchip.c
+@@ -310,6 +310,7 @@ static int dw_mci_rk3288_execute_tuning(struct dw_mci *host, u32 opcode)
+ 	int longest_range = -1;
+ 	int middle_phase;
+ 	int phase;
++	struct i4mt_log *log;
+ 
+ 	if (IS_ERR(priv->sample_clk)) {
+ 		dev_err(host->dev, "Tuning clock (sample_clk) not defined.\n");
+@@ -320,14 +321,27 @@ static int dw_mci_rk3288_execute_tuning(struct dw_mci *host, u32 opcode)
+ 	if (!ranges)
+ 		return -ENOMEM;
+ 
++	log = i4mt_alloc(host, opcode, priv->num_phases);
+ 	/* Try each phase and extract good ranges */
+ 	for (i = 0; i < priv->num_phases; ) {
+-		rockchip_mmc_set_phase(host, true,
+-				       TUNING_ITERATION_TO_PHASE(
+-						i,
+-						priv->num_phases));
+-
+-		v = !mmc_send_tuning_timeout(mmc, opcode, NULL, 5);
++		struct i4mt_attempt *a = log ? &log->attempt[log->count++] : NULL;
++		int requested = TUNING_ITERATION_TO_PHASE(i, priv->num_phases);
++		int phase_ret, tune_ret;
++
++		phase_ret = rockchip_mmc_set_phase(host, true, requested);
++		if (a) {
++			a->iteration = i;
++			a->phase_req = requested;
++			a->phase_rc = phase_ret;
++			a->phase_actual = rockchip_mmc_get_phase(host, true);
++			i4mt_select_attempt(host, a);
++		}
++		tune_ret = mmc_send_tuning_timeout(mmc, opcode, NULL, 5);
++		if (a) {
++			i4mt_select_attempt(host, NULL);
++			a->tune_ret = tune_ret;
++		}
++		v = !tune_ret;
+ 
+ 		if (i == 0)
+ 			first_v = v;
+@@ -415,6 +429,10 @@ static int dw_mci_rk3288_execute_tuning(struct dw_mci *host, u32 opcode)
+ 	rockchip_mmc_set_phase(host, true, phase);
+ 
+ free:
++	if (log) {
++		log->ret = ret;
++		smp_store_release(&host->i4mt_log, log);
++	}
+ 	kfree(ranges);
+ 	return ret;
+ }
+diff --git a/drivers/mmc/host/dw_mmc.c b/drivers/mmc/host/dw_mmc.c
+index ff0b25d287a94..09ccb2c3d908e 100644
+--- a/drivers/mmc/host/dw_mmc.c
++++ b/drivers/mmc/host/dw_mmc.c
+@@ -29,6 +29,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/regulator/consumer.h>
++#include <linux/slab.h>
+ 
+ #include "dw_mmc.h"
+ 
+@@ -51,6 +52,265 @@
+ /* Extra watch rounds granted while the completion IRQ is merely late. */
+ #define DW_MCI_WD_INFLIGHT_GRACE_MS	10
+ 
++/* I4MT: one bounded first-pass CMD19 witness on the Rock 5B+ SD host. */
++static void i4mt_free(void *p)
++{
++	kvfree(p);
++}
++
++struct i4mt_log *i4mt_alloc(struct dw_mci *host, u32 opcode, unsigned int count)
++{
++	struct i4mt_log *log;
++
++	if (opcode != MMC_SEND_TUNING_BLOCK || strcmp(dev_name(host->dev), "fe2c0000.mmc") ||
++	    READ_ONCE(host->i4mt_log) || !count || count > 360)
++		return NULL;
++	log = kvzalloc(struct_size(log, attempt, count), GFP_KERNEL);
++	if (!log)
++		return NULL;
++	if (devm_add_action_or_reset(host->dev, i4mt_free, log))
++		return NULL;
++	log->capacity = count;
++	return log;
++}
++
++void i4mt_select_attempt(struct dw_mci *host, struct i4mt_attempt *a)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&host->irq_lock, flags);
++	WRITE_ONCE(host->i4mt_current, a);
++	spin_unlock_irqrestore(&host->irq_lock, flags);
++}
++
++static struct i4mt_event *i4mt_event(struct dw_mci *host, enum i4mt_kind kind)
++{
++	struct i4mt_attempt *a = host->i4mt_current;
++	struct i4mt_event *e;
++
++	lockdep_assert_held(&host->irq_lock);
++	if (!a || !a->started || a->done || a->mrq != READ_ONCE(host->mrq))
++		return NULL;
++	if (a->nr == ARRAY_SIZE(a->event)) {
++		a->lost++;
++		return NULL;
++	}
++	e = &a->event[a->nr++];
++	e->kind = kind;
++	e->state = READ_ONCE(host->state);
++	e->watch = host->wd_events;
++	e->pending = READ_ONCE(host->pending_events);
++	e->generation = a->generation;
++	e->ns = ktime_get_ns();
++	return e;
++}
++
++static void i4mt_timer(struct dw_mci *host, enum i4mt_kind kind)
++{
++	struct i4mt_attempt *a = host->i4mt_current;
++	struct i4mt_event *e;
++
++	if (a && a->started && !a->done && kind != I4MT_SKIP)
++		a->generation++;
++	e = i4mt_event(host, kind);
++	if (e && kind != I4MT_SKIP) {
++		e->deadline = hrtimer_get_expires(&host->wd_timer);
++		e->driver_deadline = host->wd_deadline_ns;
++	}
++}
++
++static void i4mx_snapshot(struct dw_mci *host, struct i4mt_event *e,
++			  bool preack_idsts, u32 idsts)
++{
++	const struct i4mt_attempt *a = host->i4mt_current;
++	const struct mmc_command *cmd = READ_ONCE(host->cmd);
++
++	lockdep_assert_held(&host->irq_lock);
++	e->cmd_slot = cmd == a->mrq->cmd ? 1 : cmd == &host->stop_abort ? 2 : 0;
++	e->cmd_status = READ_ONCE(host->cmd_status);
++	e->data_status = READ_ONCE(host->data_status);
++	e->status = mci_readl(host, STATUS);
++	e->host_bytes = mci_readl(host, TBBCNT);
++	if (host->use_dma == TRANS_MODE_IDMAC) {
++		e->idsts_valid = 1;
++		e->idsts = preack_idsts ? idsts : host->dma_64bit_address ?
++			mci_readl(host, IDSTS64) : mci_readl(host, IDSTS);
++	}
++}
++
++static void i4mx_record(struct dw_mci *host, enum i4mt_kind kind, u32 aux)
++{
++	struct i4mt_event *e = i4mt_event(host, kind);
++
++	if (!e)
++		return;
++	e->aux = aux;
++	if (kind == I4MT_OTHER_CMD)
++		e->opcode = aux;
++	e->raw = mci_readl(host, RINTSTS);
++	e->card_bytes = mci_readl(host, TCBCNT);
++	e->regs = true;
++	i4mx_snapshot(host, e, kind == I4MX_IDMAC, aux);
++}
++
++static void i4mx_trace(struct dw_mci *host, enum i4mt_kind kind, u32 aux)
++{
++	unsigned long flags;
++
++	if (likely(!READ_ONCE(host->i4mt_current)))
++		return;
++	spin_lock_irqsave(&host->irq_lock, flags);
++	i4mx_record(host, kind, aux);
++	spin_unlock_irqrestore(&host->irq_lock, flags);
++}
++
++/* Publish at the same producer sites; the trace is before the publication.
++ * PIO invoked from DTO is already under irq_lock.
++ */
++static void i4mx_xfer(struct dw_mci *host, enum i4mt_kind kind, bool locked)
++{
++	if (locked)
++		i4mx_record(host, kind, 0);
++	else
++		i4mx_trace(host, kind, 0);
++	set_bit(EVENT_XFER_COMPLETE, &host->pending_events);
++}
++
++static void i4mx_prepare(struct dw_mci *host, struct mmc_command *cmd)
++{
++	struct i4mt_attempt *a;
++	unsigned long flags;
++
++	if (likely(!READ_ONCE(host->i4mt_current)) ||
++	    cmd->opcode != MMC_SEND_TUNING_BLOCK || !cmd->data ||
++	    !(cmd->data->flags & MMC_DATA_READ) || cmd != host->mrq->cmd)
++		return;
++	lockdep_assert_held(&host->lock);
++	spin_lock_irqsave(&host->irq_lock, flags);
++	a = host->i4mt_current;
++	if (a && !a->started) {
++		a->mrq = host->mrq;
++		a->opcode = cmd->opcode;
++		a->started = true;
++	}
++	spin_unlock_irqrestore(&host->irq_lock, flags);
++}
++
++static void i4mt_status(struct dw_mci *host, enum i4mt_kind kind,
++			u32 masked, u64 entry)
++{
++	struct i4mt_event *e = i4mt_event(host, kind);
++
++	if (!e)
++		return;
++	e->entry = entry;
++	if (kind == I4MT_EXPIRE && !host->wd_events)
++		return;
++	if (kind == I4MT_EXPIRE) {
++		e->deadline = hrtimer_get_expires(&host->wd_timer);
++		e->driver_deadline = host->wd_deadline_ns;
++	}
++	/* Same live access paths as the driver's MINTSTS/RINTSTS handling.
++	 * TCBCNT is read-only (card-side byte count), not the FIFO aperture.
++	 */
++	e->masked = masked;
++	e->raw = mci_readl(host, RINTSTS);
++	e->mask = mci_readl(host, INTMASK);
++	e->card_bytes = mci_readl(host, TCBCNT);
++	e->regs = true;
++	i4mx_snapshot(host, e, false, 0);
++}
++
++static void i4mt_start(struct dw_mci *host, struct mmc_command *cmd)
++{
++	struct i4mt_attempt *a;
++	unsigned long flags;
++
++	if (likely(!READ_ONCE(host->i4mt_current)))
++		return;
++	lockdep_assert_held(&host->lock);
++	spin_lock_irqsave(&host->irq_lock, flags);
++	a = host->i4mt_current;
++	if (!a || a->done || !a->started || a->mrq != host->mrq)
++		goto unlock;
++	if (cmd != a->mrq->cmd) {
++		i4mx_record(host, I4MT_OTHER_CMD, cmd->opcode);
++	} else {
++		a->bytes_expected = cmd->data->blocks * cmd->data->blksz;
++		a->tmout = mci_readl(host, TMOUT);
++		a->clkdiv = mci_readl(host, CLKDIV);
++		a->actual_clock = host->mmc->actual_clock;
++		a->bus_hz = host->bus_hz;
++		a->start_ns = ktime_get_ns();
++	}
++unlock:
++	spin_unlock_irqrestore(&host->irq_lock, flags);
++}
++
++static void i4mt_done(struct dw_mci *host, struct mmc_request *mrq)
++{
++	struct i4mt_attempt *a;
++	unsigned long flags;
++
++	if (likely(!READ_ONCE(host->i4mt_current)))
++		return;
++	lockdep_assert_held(&host->lock);
++	spin_lock_irqsave(&host->irq_lock, flags);
++	a = host->i4mt_current;
++	if (a && a->started && !a->done && a->mrq == mrq && mrq->data) {
++		a->cmd_err = mrq->cmd->error;
++		a->data_err = mrq->data->error;
++		a->bytes_done = mrq->data->bytes_xfered;
++		a->done_ns = ktime_get_ns();
++		a->done = true;
++		a->mrq = NULL;
++	}
++	spin_unlock_irqrestore(&host->irq_lock, flags);
++}
++
++#if defined(CONFIG_DEBUG_FS)
++static int i4mt_show(struct seq_file *s, void *unused)
++{
++	struct dw_mci *host = s->private;
++	const struct i4mt_log *log = smp_load_acquire(&host->i4mt_log);
++	static const char * const name[] = { "arm", "skip", "expire", "rearm",
++		"irq-cerr", "irq-derr", "irq-dto", "irq-cdone", "other-cmd",
++		"select", "idmac-preack", "xfer-dma", "xfer-pio", "xfer-stop",
++		"xfer-take", "dma-stop-pre", "stop-written", "data-wait", "cmd-result" };
++	unsigned int i, j;
++
++	if (!log) {
++		seq_puts(s, "s104p-v1 complete=0\n");
++		return 0;
++	}
++	seq_printf(s, "s104p-v1 complete=1 host=%s count=%u scan_ret=%d normal_idmac=%u\n",
++		   dev_name(host->dev), log->count, log->ret,
++		   READ_ONCE(host->s104p_normal_idmac));
++	for (i = 0; i < log->count; i++) {
++		const struct i4mt_attempt *a = &log->attempt[i];
++
++		seq_printf(s, "try id=%u iteration=%u phase_req=%d phase_actual=%d phase_rc=%d opcode=%u start=%llu done=%llu tuning_rc=%d cmd_err=%d data_err=%d bytes=%u expected=%u tmout=%#x clkdiv=%#x rate=%u bus_hz=%u events=%u lost=%u\n",
++			   i + 1, a->iteration, a->phase_req, a->phase_actual, a->phase_rc,
++			   a->opcode, a->start_ns, a->done_ns, a->tune_ret,
++			   a->cmd_err, a->data_err, a->bytes_done, a->bytes_expected,
++			   a->tmout, a->clkdiv, a->actual_clock, a->bus_hz, a->nr, a->lost);
++		for (j = 0; j < a->nr; j++) {
++			const struct i4mt_event *e = &a->event[j];
++
++			seq_printf(s, "event id=%u kind=%s generation=%u ns=%llu entry=%llu deadline=%llu driver_deadline=%llu watch=%#lx state=%u pending=%#lx regs=%u mintsts=%#x rintsts=%#x intmask=%#x card_bytes=%u opcode=%u aux=%#x idsts_valid=%u idsts=%#x status=%#x host_bytes=%u cmd_slot=%u cmd_status=%#x data_status=%#x\n",
++				   i + 1, name[e->kind], e->generation, e->ns, e->entry,
++				   e->deadline, e->driver_deadline, e->watch, e->state,
++				   e->pending, e->regs, e->masked, e->raw, e->mask,
++				   e->card_bytes, e->opcode, e->aux, e->idsts_valid, e->idsts,
++				   e->status, e->host_bytes, e->cmd_slot, e->cmd_status,
++				   e->data_status);
++		}
++	}
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(i4mt);
++#endif
++
+ /*
+  * Central watchdog
+  * ================
+@@ -103,6 +363,7 @@ static void dw_mci_wd_arm(struct dw_mci *host, unsigned long ms,
+ 		 */
+ 		host->wd_events = 0;
+ 		hrtimer_try_to_cancel(&host->wd_timer);
++		i4mt_timer(host, I4MT_SKIP);
+ 		return;
+ 	}
+ 
+@@ -110,6 +371,7 @@ static void dw_mci_wd_arm(struct dw_mci *host, unsigned long ms,
+ 	host->wd_states = states;
+ 	host->wd_deadline_ns = ktime_get_ns() + (u64)ms * NSEC_PER_MSEC;
+ 	hrtimer_start(&host->wd_timer, ms_to_ktime(ms), HRTIMER_MODE_REL);
++	i4mt_timer(host, I4MT_ARM);
+ }
+ 
+ /* Called from hardirq context on watchdog expiry. */
+@@ -118,8 +380,11 @@ static enum hrtimer_restart dw_mci_watchdog_fn(struct hrtimer *t)
+ 	struct dw_mci *host = container_of(t, struct dw_mci, wd_timer);
+ 	unsigned long irqflags;
+ 	u32 pending;
++	u64 i4mt_entry = READ_ONCE(host->i4mt_current) ? ktime_get_ns() : 0;
+ 
+ 	spin_lock_irqsave(&host->irq_lock, irqflags);
++	if (!host->wd_events)
++		i4mt_status(host, I4MT_EXPIRE, 0, i4mt_entry);
+ 
+ 	/*
+ 	 * Last line of defense against a false timeout: when the completion
+@@ -133,6 +398,7 @@ static enum hrtimer_restart dw_mci_watchdog_fn(struct hrtimer *t)
+ 	 */
+ 	if (host->wd_events) {
+ 		pending = mci_readl(host, MINTSTS); /* read-only mask reg */
++		i4mt_status(host, I4MT_EXPIRE, pending, i4mt_entry);
+ 		if ((host->wd_events == DW_MCI_WD_CMD_EVENTS &&
+ 		     (pending & (DW_MCI_CMD_ERROR_FLAGS |
+ 				 SDMMC_INT_CMD_DONE))) ||
+@@ -144,6 +410,7 @@ static enum hrtimer_restart dw_mci_watchdog_fn(struct hrtimer *t)
+ 				 host->state, host->wd_events);
+ 			hrtimer_forward_now(&host->wd_timer,
+ 					    ms_to_ktime(DW_MCI_WD_INFLIGHT_GRACE_MS));
++			i4mt_timer(host, I4MT_REARM);
+ 			spin_unlock_irqrestore(&host->irq_lock, irqflags);
+ 			return HRTIMER_RESTART;
+ 		}
+@@ -152,6 +419,9 @@ static enum hrtimer_restart dw_mci_watchdog_fn(struct hrtimer *t)
+ 	if (host->wd_events == DW_MCI_WD_DATA_EVENTS) {
+ 		dev_warn(host->dev,
+ 			 "Data timeout, state %d\n", host->state);
++		if (!strcmp(dev_name(host->dev), "fe2c0000.mmc"))
++			dev_info(host->dev, "k74-i3d-mmc-dto opcode=%d state=%d\n",
++				 host->k74_i3d_dto_opcode, host->state);
+ 		host->data_status = SDMMC_INT_DRTO;
+ 		set_bit(EVENT_DATA_ERROR, &host->pending_events);
+ 		set_bit(EVENT_DATA_COMPLETE, &host->pending_events);
+@@ -295,6 +565,8 @@ static void dw_mci_init_debugfs(struct dw_mci *host)
+ 	if (!root)
+ 		return;
+ 
++	if (!strcmp(dev_name(host->dev), "fe2c0000.mmc"))
++		debugfs_create_file("k74_i4mt", 0400, root, host, &i4mt_fops);
+ 	debugfs_create_file("regs", 0400, root, host, &dw_mci_regs_fops);
+ 	debugfs_create_file("req", 0400, root, host, &dw_mci_req_fops);
+ 	debugfs_create_u32("state", 0400, root, &host->state);
+@@ -527,7 +799,10 @@ static void dw_mci_start_command(struct dw_mci *host,
+ 	wmb(); /* drain writebuffer */
+ 	dw_mci_wait_while_busy(host, cmd_flags);
+ 
++	i4mt_start(host, cmd);
+ 	mci_writel(host, CMD, cmd_flags | SDMMC_CMD_START);
++	if (cmd == &host->stop_abort)
++		i4mx_trace(host, I4MX_STOP_WRITTEN, cmd_flags);
+ 
+ 	/* response expected command only */
+ 	if (cmd_flags & SDMMC_CMD_RESP_EXP)
+@@ -545,12 +820,13 @@ static inline void send_stop_abort(struct dw_mci *host, struct mmc_data *data)
+ static void dw_mci_stop_dma(struct dw_mci *host)
+ {
+ 	if (host->using_dma) {
++		i4mx_trace(host, I4MX_DMA_STOP_PRE, 0);
+ 		host->dma_ops->stop(host);
+ 		host->dma_ops->cleanup(host);
+ 	}
+ 
+ 	/* Data transfer was stopped by the interrupt handler */
+-	set_bit(EVENT_XFER_COMPLETE, &host->pending_events);
++	i4mx_xfer(host, I4MX_XFER_STOP, false);
+ }
+ 
+ static void dw_mci_dma_cleanup(struct dw_mci *host)
+@@ -613,7 +889,7 @@ static void dw_mci_dmac_complete_dma(void *arg)
+ 	 * send the stop command or waiting for NBUSY in this case.
+ 	 */
+ 	if (data) {
+-		set_bit(EVENT_XFER_COMPLETE, &host->pending_events);
++		i4mx_xfer(host, I4MX_XFER_DMA, false);
+ 		queue_work(system_bh_wq, &host->bh_work);
+ 	}
+ }
+@@ -977,13 +1253,30 @@ static int dw_mci_pre_dma_transfer(struct dw_mci *host,
+ 	return sg_len;
+ }
+ 
++/* Isolated transfer-path experiment; do not switch the host DMA mode. */
++static bool s104p_target(struct dw_mci *host)
++{
++	return host->use_dma == TRANS_MODE_IDMAC &&
++	       !strcmp(dev_name(host->dev), "fe2c0000.mmc") &&
++	       of_device_is_compatible(host->dev->of_node, "rockchip,rk3588-dw-mshc");
++}
++
++static bool s104p_force_pio(struct dw_mci *host, const struct mmc_command *cmd,
++			   const struct mmc_data *data)
++{
++	return cmd && cmd->opcode == MMC_SEND_TUNING_BLOCK && data &&
++	       data->flags == MMC_DATA_READ && data->blocks == 1 &&
++	       data->blksz == 64 && host->mmc->ios.timing == MMC_TIMING_UHS_SDR104 &&
++	       host->mmc->ios.clock == 200000000 && s104p_target(host);
++}
++
+ static void dw_mci_pre_req(struct mmc_host *mmc,
+ 			   struct mmc_request *mrq)
+ {
+ 	struct dw_mci *host = mmc_priv(mmc);
+ 	struct mmc_data *data = mrq->data;
+ 
+-	if (!host->use_dma || !data)
++	if (!host->use_dma || !data || s104p_force_pio(host, mrq->cmd, data))
+ 		return;
+ 
+ 	/* This data might be unmapped at this time */
+@@ -1201,7 +1494,12 @@ static void dw_mci_submit_data(struct dw_mci *host, struct mmc_data *data)
+ 
+ 	dw_mci_ctrl_thld(host, data);
+ 
+-	if (dw_mci_submit_data_dma(host, data)) {
++	/* Leave any already-mapped request on the original path. */
++	host->s104p_idmac_selected = false;
++	host->using_dma = 0;
++	if ((data->host_cookie == COOKIE_UNMAPPED &&
++	     s104p_force_pio(host, host->mrq->cmd, data)) ||
++	    dw_mci_submit_data_dma(host, data)) {
+ 		if (host->data->flags & MMC_DATA_READ)
+ 			flags |= SG_MITER_TO_SG;
+ 		else
+@@ -1235,6 +1533,7 @@ static void dw_mci_submit_data(struct dw_mci *host, struct mmc_data *data)
+ 		else
+ 			mci_writel(host, FIFOTH, host->fifoth_val);
+ 		host->prev_blksz = 0;
++		i4mx_trace(host, I4MX_SELECT, TRANS_MODE_PIO);
+ 	} else {
+ 		/*
+ 		 * Keep the current block size.
+@@ -1242,6 +1541,8 @@ static void dw_mci_submit_data(struct dw_mci *host, struct mmc_data *data)
+ 		 * fifoth register next time.
+ 		 */
+ 		host->prev_blksz = data->blksz;
++		host->s104p_idmac_selected = host->use_dma == TRANS_MODE_IDMAC;
++		i4mx_trace(host, I4MX_SELECT, host->use_dma);
+ 	}
+ }
+ 
+@@ -1387,6 +1688,7 @@ static void dw_mci_start_request(struct dw_mci *host, struct mmc_command *cmd)
+ 		cmdflags |= SDMMC_CMD_INIT;
+ 
+ 	if (data) {
++		i4mx_prepare(host, cmd);
+ 		dw_mci_submit_data(host, data);
+ 		wmb(); /* drain writebuffer */
+ 	}
+@@ -1882,6 +2184,35 @@ static void dw_mci_stop_fault_timer(struct dw_mci *host)
+ }
+ #endif
+ 
++/* Sticky proof of a full, error-free block request on the IDMAC path. */
++static void s104p_normal_done(struct dw_mci *host, struct mmc_request *mrq)
++{
++	const struct mmc_data *data = mrq->data;
++	unsigned int witness;
++
++	if (!host->s104p_idmac_selected || !data || mrq->cmd->error ||
++	    (mrq->sbc && mrq->sbc->error) || (mrq->stop && mrq->stop->error) ||
++	    data->error || data->bytes_xfered != data->blocks * data->blksz ||
++	    !test_bit(EVENT_XFER_COMPLETE, &host->completed_events) ||
++	    !test_bit(EVENT_DATA_COMPLETE, &host->completed_events))
++		return;
++
++	switch (mrq->cmd->opcode) {
++	case MMC_READ_SINGLE_BLOCK:
++	case MMC_READ_MULTIPLE_BLOCK:
++		witness = BIT(0);
++		break;
++	case MMC_WRITE_BLOCK:
++	case MMC_WRITE_MULTIPLE_BLOCK:
++		witness = BIT(1);
++		break;
++	default:
++		return;
++	}
++	if (!(READ_ONCE(host->s104p_normal_idmac) & witness) && s104p_target(host))
++		WRITE_ONCE(host->s104p_normal_idmac, host->s104p_normal_idmac | witness);
++}
++
+ static void dw_mci_request_end(struct dw_mci *host, struct mmc_request *mrq)
+ 	__releases(&host->lock)
+ 	__acquires(&host->lock)
+@@ -1890,6 +2221,8 @@ static void dw_mci_request_end(struct dw_mci *host, struct mmc_request *mrq)
+ 
+ 	WARN_ON(host->cmd || host->data);
+ 
++	s104p_normal_done(host, mrq);
++	i4mt_done(host, mrq);
+ 	host->mrq = NULL;
+ 
+ 	if (host->state == STATE_SENDING_CMD11)
+@@ -1978,7 +2311,7 @@ static int dw_mci_data_complete(struct dw_mci *host, struct mmc_data *data)
+ 	return data->error;
+ }
+ 
+-static void dw_mci_set_drto(struct dw_mci *host)
++static void dw_mci_set_drto(struct dw_mci *host, const struct mmc_request *mrq)
+ {
+ 	const struct dw_mci_drv_data *drv_data = host->drv_data;
+ 	unsigned int drto_clks;
+@@ -2003,6 +2336,11 @@ static void dw_mci_set_drto(struct dw_mci *host)
+ 	drto_ms += 10;
+ 
+ 	spin_lock_irqsave(&host->irq_lock, irqflags);
++	/* The BH holds host->lock and passes its current request. The hard
++	 * IRQ reads only the opcode snapshot, not the request pointer.
++	 */
++	lockdep_assert_held(&host->lock);
++	host->k74_i3d_dto_opcode = mrq && mrq->cmd ? (int)mrq->cmd->opcode : -1;
+ 	dw_mci_wd_arm(host, drto_ms, BIT(EVENT_DATA_COMPLETE),
+ 		      DW_MCI_WD_DATA_EVENTS,
+ 		      BIT(STATE_SENDING_DATA) | BIT(STATE_DATA_BUSY));
+@@ -2062,6 +2400,7 @@ static void dw_mci_work_func(struct work_struct *t)
+ 			host->cmd = NULL;
+ 			set_bit(EVENT_CMD_COMPLETE, &host->completed_events);
+ 			err = dw_mci_command_complete(host, cmd);
++			i4mx_trace(host, I4MX_CMD_RESULT, err);
+ 			if (cmd == mrq->sbc && !err) {
+ 				dw_mci_start_request(host, mrq->cmd);
+ 				goto unlock;
+@@ -2135,10 +2474,11 @@ static void dw_mci_work_func(struct work_struct *t)
+ 				 * within the given time in reading data state.
+ 				 */
+ 				if (host->dir_status == MMC_DATA_READ)
+-					dw_mci_set_drto(host);
++					dw_mci_set_drto(host, mrq);
+ 				break;
+ 			}
+ 
++			i4mx_trace(host, I4MX_XFER_TAKE, state);
+ 			set_bit(EVENT_XFER_COMPLETE, &host->completed_events);
+ 
+ 			/*
+@@ -2169,13 +2509,16 @@ static void dw_mci_work_func(struct work_struct *t)
+ 
+ 		case STATE_DATA_BUSY:
+ 			if (!dw_mci_clear_pending_data_complete(host)) {
++				if (unlikely(READ_ONCE(host->i4mt_current)) &&
++				    test_bit(EVENT_DATA_ERROR, &host->pending_events))
++					i4mx_trace(host, I4MX_DATA_WAIT, state);
+ 				/*
+ 				 * If data error interrupt comes but data over
+ 				 * interrupt doesn't come within the given time.
+ 				 * in reading data state.
+ 				 */
+ 				if (host->dir_status == MMC_DATA_READ)
+-					dw_mci_set_drto(host);
++					dw_mci_set_drto(host, mrq);
+ 				break;
+ 			}
+ 
+@@ -2247,6 +2590,7 @@ static void dw_mci_work_func(struct work_struct *t)
+ 						&host->pending_events))
+ 				break;
+ 
++			i4mx_trace(host, I4MX_XFER_TAKE, state);
+ 			state = STATE_DATA_BUSY;
+ 			break;
+ 		}
+@@ -2697,7 +3041,7 @@ static void dw_mci_read_data_pio(struct dw_mci *host, bool dto)
+ 	sg_miter_stop(sg_miter);
+ 	host->sg = NULL;
+ 	smp_wmb(); /* drain writebuffer */
+-	set_bit(EVENT_XFER_COMPLETE, &host->pending_events);
++	i4mx_xfer(host, I4MX_XFER_PIO, dto);
+ }
+ 
+ static void dw_mci_write_data_pio(struct dw_mci *host)
+@@ -2796,6 +3140,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 
+ 		if (pending & DW_MCI_CMD_ERROR_FLAGS) {
+ 			spin_lock(&host->irq_lock);
++			i4mt_status(host, I4MT_IRQ_CERR, pending, 0);
+ 
+ 			dw_mci_wd_deliver(host, BIT(EVENT_CMD_COMPLETE));
+ 			mci_writel(host, RINTSTS, DW_MCI_CMD_ERROR_FLAGS);
+@@ -2808,6 +3153,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 
+ 		if (pending & DW_MCI_DATA_ERROR_FLAGS) {
+ 			spin_lock(&host->irq_lock);
++			i4mt_status(host, I4MT_IRQ_DERR, pending, 0);
+ 
+ 			if (host->quirks & DW_MMC_QUIRK_EXTENDED_TMOUT)
+ 				dw_mci_wd_deliver(host, DW_MCI_WD_DATA_EVENTS);
+@@ -2830,6 +3176,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 
+ 		if (pending & SDMMC_INT_DATA_OVER) {
+ 			spin_lock(&host->irq_lock);
++			i4mt_status(host, I4MT_IRQ_DTO, pending, 0);
+ 
+ 			dw_mci_wd_deliver(host, DW_MCI_WD_DATA_EVENTS);
+ 
+@@ -2861,6 +3208,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 
+ 		if (pending & SDMMC_INT_CMD_DONE) {
+ 			spin_lock(&host->irq_lock);
++			i4mt_status(host, I4MT_IRQ_CDONE, pending, 0);
+ 
+ 			mci_writel(host, RINTSTS, SDMMC_INT_CMD_DONE);
+ 			dw_mci_cmd_interrupt(host, pending);
+@@ -2889,6 +3237,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 	if (host->dma_64bit_address == 1) {
+ 		pending = mci_readl(host, IDSTS64);
+ 		if (pending & (SDMMC_IDMAC_INT_TI | SDMMC_IDMAC_INT_RI)) {
++			i4mx_trace(host, I4MX_IDMAC, pending);
+ 			mci_writel(host, IDSTS64, SDMMC_IDMAC_INT_TI |
+ 							SDMMC_IDMAC_INT_RI);
+ 			mci_writel(host, IDSTS64, SDMMC_IDMAC_INT_NI);
+@@ -2898,6 +3247,7 @@ static irqreturn_t dw_mci_interrupt(int irq, void *dev_id)
+ 	} else {
+ 		pending = mci_readl(host, IDSTS);
+ 		if (pending & (SDMMC_IDMAC_INT_TI | SDMMC_IDMAC_INT_RI)) {
++			i4mx_trace(host, I4MX_IDMAC, pending);
+ 			mci_writel(host, IDSTS, SDMMC_IDMAC_INT_TI |
+ 							SDMMC_IDMAC_INT_RI);
+ 			mci_writel(host, IDSTS, SDMMC_IDMAC_INT_NI);
+diff --git a/drivers/mmc/host/dw_mmc.h b/drivers/mmc/host/dw_mmc.h
+index 5c2a8d0e9fb4a..1cbe26d58c60b 100644
+--- a/drivers/mmc/host/dw_mmc.h
++++ b/drivers/mmc/host/dw_mmc.h
+@@ -21,6 +21,48 @@
+ 
+ extern const struct dev_pm_ops dw_mci_pmops;
+ 
++enum i4mt_kind {
++	I4MT_ARM, I4MT_SKIP, I4MT_EXPIRE, I4MT_REARM,
++	I4MT_IRQ_CERR, I4MT_IRQ_DERR, I4MT_IRQ_DTO, I4MT_IRQ_CDONE, I4MT_OTHER_CMD,
++	I4MX_SELECT, I4MX_IDMAC, I4MX_XFER_DMA, I4MX_XFER_PIO,
++	I4MX_XFER_STOP, I4MX_XFER_TAKE, I4MX_DMA_STOP_PRE,
++	I4MX_STOP_WRITTEN, I4MX_DATA_WAIT, I4MX_CMD_RESULT,
++};
++
++struct mmc_request;
++
++struct i4mt_event {
++	u64 ns, entry, deadline, driver_deadline;
++	unsigned long watch, pending;
++	u32 masked, raw, mask, card_bytes, opcode;
++	u32 idsts, status, host_bytes, aux, cmd_status, data_status;
++	u8 idsts_valid, cmd_slot;
++	u16 generation;
++	u8 kind, state;
++	bool regs;
++};
++
++struct i4mt_attempt {
++	const struct mmc_request *mrq;
++	u64 start_ns, done_ns;
++	u32 iteration, opcode, bytes_expected, bytes_done, tmout, clkdiv;
++	u32 actual_clock, bus_hz, nr, lost;
++	int phase_req, phase_actual, phase_rc, tune_ret, cmd_err, data_err;
++	u16 generation;
++	bool started, done;
++	struct i4mt_event event[32];
++};
++
++struct i4mt_log {
++	unsigned int count, capacity;
++	int ret;
++	struct i4mt_attempt attempt[];
++};
++
++struct dw_mci;
++struct i4mt_log *i4mt_alloc(struct dw_mci *host, u32 opcode, unsigned int count);
++void i4mt_select_attempt(struct dw_mci *host, struct i4mt_attempt *a);
++
+ enum dw_mci_state {
+ 	STATE_IDLE = 0,
+ 	STATE_SENDING_CMD,
+@@ -127,6 +169,7 @@ struct dw_mci_dma_slave {
+  *	time so that the state machine can synthesize an error.
+  * @wd_events: pending_events bits still awaited by the armed watch.
+  * @wd_states: host->state values for which the armed watch is valid.
++ * @k74_i3d_dto_opcode: diagnostic copy for the armed data leg, under irq_lock.
+  * @mmc: The mmc_host representing this dw_mci.
+  * @flags: Random state bits associated with the host.
+  * @ctype: Card type for this host.
+@@ -239,7 +282,12 @@ struct dw_mci {
+ 	struct hrtimer		wd_timer;
+ 	unsigned long		wd_events;
+ 	unsigned long		wd_states;
++	int			k74_i3d_dto_opcode;
+ 	u64			wd_deadline_ns;
++	unsigned int		s104p_normal_idmac; /* host lock; read via debugfs */
++	bool			s104p_idmac_selected;
++	struct i4mt_attempt	*i4mt_current; /* irq_lock */
++	struct i4mt_log		*i4mt_log; /* immutable once published */
+ 
+ #ifdef CONFIG_FAULT_INJECTION
+ 	struct fault_attr	fail_data_crc;
+-- 
+2.54.0
+

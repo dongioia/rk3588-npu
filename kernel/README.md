@@ -1,0 +1,50 @@
+# Kernel patches
+
+The 16 patches in `patches/` are what I run on top of my 7.4 kernel to
+get the NPU working well enough for an LLM: frequency scaling and
+thermal handling for the `rocket` driver, an IOMMU domain that stays
+attached between jobs, an extensible submit ioctl with batched jobs,
+and a few fixes and safety checks around the shared SCMI clock.
+
+Most of this is other people's work. I ported it to 7.4 and added the
+rest.
+
+| Patches | Author | Where it comes from |
+|---|---|---|
+| 01–03, 05–08 | Igor Paunovic | His DVFS series for `rocket`, v2 on the list, not merged |
+| 09, 14 | gregordinary | Backports of Midgy Balon's RFC patches |
+| 10, 11 | gregordinary | His extensible uAPI and batched submit; never sent to a list |
+| 12, 13 | me | IOMMU page-table guard, register dump on job timeout |
+| 04, 15, 16 | me | Headless DTS for the ROCK 5B+, SCMI clock verification and parking |
+
+Seven of their patches (05, 06, 07, 09, 10, 11, 14) are not what the
+authors signed: I changed them to fit 7.4. A bracketed note at the end
+of each commit message says what changed. If you want their originals,
+take them from the list or from their repositories. The authors' own
+tags are left as they wrote them.
+
+## What they apply to
+
+My base is `v7.4-rc4` plus 42 commits of my own that are not published
+yet. I have not tried the series on a plain `v7.4-rc4`, so expect to
+fix a conflict or two.
+
+```
+git am kernel/patches/00*.patch
+```
+
+## Things to know before using them
+
+- Patches 10 and 11 change the driver's uAPI in a way that upstream has
+  not seen or agreed to. The engine in this repository depends on it.
+  Anything built against mainline `rocket` will not match.
+- Patches 04, 15 and 16 are written for the ROCK 5B+ and its clock
+  setup. I have not tested them on any other board.
+- `patches/board-debug/` holds one large patch with local EFI, VOP2,
+  IOMMU and MMC changes, part of it debug instrumentation. It is not
+  part of the series and not meant for upstream. It is there because
+  the kernel I measured had it.
+
+## License
+
+GPL-2.0, like the kernel. Each file touched carries its own SPDX line.

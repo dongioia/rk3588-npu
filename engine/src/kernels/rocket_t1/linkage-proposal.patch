@@ -1,0 +1,10 @@
+--- a/src/kernels/CMakeLists.txt
++++ b/src/kernels/CMakeLists.txt
+@@ -450,6 +450,7 @@ list(REMOVE_ITEM v812_static_sources src/rk_npu_device_vendor.cpp)
+ set_property(TARGET rk_npu_matmul_static PROPERTY SOURCES ${v812_static_sources})
+ target_sources(rk_npu_matmul_static PRIVATE
+   src/gqa_bridge.cpp src/rocket_linux.cpp
++  rocket_t1/transport.cpp
+   /e/T2-ESEC-V6-20261119-r1/cp61-rocket-submit/rocket_submit.cpp
+   /e/T2-ESEC-V6-20261119-r1/cp64-r-iova-zero/rk_npu_device_ops_contract.cpp
+   /e/T2-ESEC-V6-20261119-r1/cp40-rocket-contract/checkout/src/rk_npu_bo_ledger.cpp)

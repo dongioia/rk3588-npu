@@ -2,8 +2,8 @@
 
 ## Done
 
-The repository exists and says which components go together
-(`components.yaml`).
+- The kernel patch series is in `kernel/patches/`.
+- The engine source is in `engine/`, as a snapshot of what I last built.
 
 ## In progress
 
@@ -11,8 +11,9 @@ Nothing.
 
 ## Next
 
-Bring the kernel patches and the engine source in, each with its
-license and build instructions.
+Make the engine build from this repository alone: fix the absolute
+include paths, add the `librocketnpu` source it links against, and add
+the kernel side of the two extra driver ioctls it uses.
 
 ## Later
 

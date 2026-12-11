@@ -10,8 +10,8 @@ Not ready for daily use. The model runs today, but only by hand.
 
 | Part | State |
 |---|---|
-| Kernel | A branch of 17 commits on top of a 7.4 base. Not published yet, and there is no guide. |
-| Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). The source is not in this repository yet. |
+| Kernel | 16 patches on top of a 7.4 base, in `kernel/patches/`. No build guide yet. |
+| Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). Source snapshot in `engine/`; it does not build out of the box yet. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
 | Service | There isn't one. For now a launcher reloads the model on every request. |
 | Mesa | `rocket` with teflon for int8 convolutional networks. A separate track: the LLM does not go through it. |
@@ -24,14 +24,15 @@ detail is unimportant.
 
 - `STATUS.md`: what is done and what comes next.
 - `components.yaml`: components, commits and licenses.
+- `kernel/`: the kernel patches and what they apply to.
+- `engine/`: the engine source and what it still needs to build.
 - `docs/decisions/`: the basic choices, one per file.
 - `results/`, `docs/guide/` and `packaging/`: empty for now. They will
   hold measurements, install guides and packages.
 
 ## Licenses
 
-What lives in this repository is under the MIT license (`LICENSE`).
-
-The components are not: each keeps its own, and they differ. GPL-2.0
-for the kernel, AGPL-3.0 for the engine, Apache-2.0 for the model, MIT
-for Mesa. Check `components.yaml` before reusing anything.
+The MIT license in `LICENSE` covers the documents at the top level.
+The components keep their own: GPL-2.0 for the kernel patches in
+`kernel/`, AGPL-3.0 for the engine in `engine/`, Apache-2.0 for the
+model, MIT for Mesa. Check `components.yaml` before reusing anything.
