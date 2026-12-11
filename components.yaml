@@ -1,0 +1,52 @@
+# Componenti dello stack, agganciati per commit.
+# Fonte: inventario dell'11/12/2026. I commit sono prefissi come li dà
+# l'inventario; i campi ignoti valgono "da verificare".
+
+kernel:
+  base:
+    repository: da verificare        # ramo 7.4-beryllium, solo locale
+    ramo: 7.4-beryllium
+    commit: de58dc5fc7ef0            # v7.4-rc4 più 42
+    licenza: GPL-2.0
+  npu:
+    repository: da verificare        # ramo non ancora su un remoto
+    ramo: 7.4-npu-n4k-s104p
+    commit: 2b4535655f526            # 17 commit sopra la base
+    licenza: GPL-2.0
+    note: serve una uAPI fuori albero; autori originali da conservare
+
+motore:
+  nome: G1
+  repository: da verificare          # oggi non è un repository
+  commit: da verificare
+  licenza: AGPL-3.0-or-later
+  deriva_da:
+    - repository: happyme531/open_rknpu2_lm_infer
+      commit: e1331947c00d
+      licenza: AGPL-3.0
+    - repository: happyme531/rknpu2_matmul_open
+      commit: 20b682d5666c
+      licenza: AGPL-3.0              # più licenze aggiuntive nei nuclei
+  dipendenze:
+    - repository: gregordinary/rocket-userspace
+      commit: da verificare
+      licenza: MIT
+
+modello:
+  repository: happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588
+  revisione: 1c568f0f4945
+  licenza: Apache-2.0
+  formato: safetensors (compressed-tensors)
+  convertitore: non disponibile
+
+mesa:
+  repository: da verificare          # filone separato, fuori dal percorso dell'LLM
+  ramo: npu-minimal
+  commit: da verificare
+  licenza: MIT
+  note: richiesta di fusione 44390 a monte, tre commit, non fusa
+
+servizio:
+  repository: da verificare          # non esiste ancora (tappa T2)
+  commit: da verificare
+  licenza: da verificare
