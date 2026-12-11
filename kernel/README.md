@@ -46,6 +46,16 @@ From a clean checkout at the tag:
 git am kernel/patches/00*.patch
 ```
 
+## Configuration
+
+The board's kernel configuration is `config/rock-5b-plus.fragment`: the
+difference between the tree arm64 defconfig and the config measured on
+the Rock 5B+, normalized as recorded in `results/kernel-config.txt` at
+the root of this repository. It applies to the recorded tree of
+`results/kernel-series.txt`. The verification record is
+`results/kernel-config.txt`, and how to reconstruct the configuration
+is in `docs/guide/kernel-build.md`.
+
 ## Things to know before using them
 
 - Patches 10 and 11 change the driver's uAPI in a way that upstream has

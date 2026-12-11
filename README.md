@@ -10,7 +10,7 @@ Not ready for daily use. The model runs today, but only by hand.
 
 | Part | State |
 |---|---|
-| Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. No build guide yet. |
+| Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. The board's kernel configuration is reconstructed from that tree and verified; see `results/kernel-config.txt` and `docs/guide/kernel-build.md`. |
 | Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). Source in `engine/`, with a build script. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
 | Service | There isn't one. For now a launcher reloads the model on every request. |
@@ -32,11 +32,16 @@ detail is unimportant.
   output only.
 - `results/kernel-series.txt`: the recorded result of applying the patch
   series to the plain `v7.4-rc4` tag. Raw output only.
+- `results/kernel-config.txt`: the Rock 5B+ kernel configuration record:
+  the fragment, the hashes of the measured and the reconstructed config,
+  and the release. Raw output only.
 - `results/engine-build.txt`: the clean engine rebuild from this
   repository: source commit, pinned rocket-userspace commit, and the
   sha256 of the binary. Raw output only.
 - `docs/guide/kernel-source.md`: how to apply the patches yourself from
   two checkouts, and the base they need.
+- `docs/guide/kernel-build.md`: how to reconstruct the verified kernel
+  configuration from the recorded tree.
 - `packaging/`: empty for now. It will hold packages.
 
 ## Licenses

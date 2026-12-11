@@ -51,3 +51,8 @@ Compare the result with the recorded tree:
 It must print `e4fb13924f1d768c4736117bd1b5ed33966814c1`, the `tree=`
 line of `results/kernel-series.txt`. If it differs, stop: what you
 produced is not the recorded result.
+
+## Configuration
+
+With the tree in place, `docs/guide/kernel-build.md` explains how to
+reconstruct the verified kernel configuration from it.
