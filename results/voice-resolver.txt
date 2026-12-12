@@ -1,0 +1,50 @@
+# Binary dependency resolution of onnx2tf for the dev container Python.
+# Recorded 2026-12-12. Method: a new temporary venv inside the already
+# running dev-server container (Arch Linux ARM, glibc 2.43, aarch64,
+# CPython 3.14.5), that venv's pip, official PyPI index only. Check
+# executed: a pip dry-run (primary), plus a metadata-only cross-check
+# of the PyPI file lists for the failing pins. Nothing installed, no
+# persistent download, no system or existing-environment change.
+# Limits: wheels only (--only-binary=:all:); the decisive run is pinned
+# to the current stable identified from the index after the resolver
+# backtracked through many versions; this says nothing about other
+# versions, source builds or conversions.
+
+onnx2tf_version=2.6.9
+onnx2tf_source=https://pypi.org/simple (official index; PyPI JSON API for the metadata cross-check)
+
+# --- Method (repeatable) ---
+# docker exec dev-server python3 -m venv /tmp/onnx2tf-resolver-venv
+# docker exec dev-server /tmp/onnx2tf-resolver-venv/bin/pip install \
+#   --isolated --dry-run --only-binary=:all: --no-cache-dir \
+#   --index-url https://pypi.org/simple "onnx2tf==2.6.9"
+# Single unpinned dry-run (same flags, bare `onnx2tf`): backtracked
+# through 100 index versions, 2.6.9 down to 1.28.8 (~16.6 MB of
+# .metadata files, all discarded), and exited 0; pip printed
+# "Would install onnx2tf-1.28.8" as the only selection. That is the
+# outcome of this single test: the PyPI JSON for 1.28.8 shows
+# requires_dist=None, so 1.28.8 declares no dependencies and its
+# selection is degenerate; the decisive run is the pinned one against
+# the current stable (2.6.9).
+
+resolution=blocked
+python=CPython 3.14.5 (/usr/bin/python3.14, the container's only interpreter; venv pip 26.1.1)
+platform=aarch64 Linux, Arch Linux ARM, glibc 2.43 (dev-server container)
+command=docker exec dev-server python3 -m venv /tmp/onnx2tf-resolver-venv && docker exec dev-server /tmp/onnx2tf-resolver-venv/bin/pip install --isolated --dry-run --only-binary=:all: --no-cache-dir --index-url https://pypi.org/simple "onnx2tf==2.6.9"
+evidence=pinned run exit 1: "ERROR: Could not find a version that satisfies the requirement numpy==2.2.6 (from onnx2tf) (from versions: 2.3.2, 2.3.3, 2.3.4, 2.3.5, 2.4.0rc1, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.5.0rc1, 2.5.0, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.5.5, 2.6.0rc1)" and "ERROR: No matching distribution found for numpy==2.2.6"; same command per pin over all 18 hard pins: 5 exit 1 (numpy==2.2.6, onnxoptimizer==0.4.2, ai-edge-litert==2.1.2, psutil==5.9.5, h5py==3.14.0), 13 exit 0
+next_test=a short verification of the KittenTTS 2 Pico CPU path (CPU inference of the pinned local copy, no converter), while the onnx2tf 2.6.9 binary route stays blocked
+
+# --- First obstacle (current stable 2.6.9, 18 hard pins, no version ranges) ---
+first_obstacle=numpy==2.2.6: the pinned release exists on PyPI but ships no cp314 wheel (54 wheels, python tags cp310..cp313/pp310; aarch64 manylinux wheels exist only up to cp313; an sdist is present)
+failed_pins=5 of 18: numpy==2.2.6 (max cp313), onnxoptimizer==0.4.2 (cp310..cp312; platforms x86_64/universal2/win only, no aarch64 at all), ai-edge-litert==2.1.2 (max cp313; no sdist on the index at this version), psutil==5.9.5 (cp27..cp38; platforms x86_64/i686/win only, no aarch64), h5py==3.14.0 (max cp313)
+resolved_pins=13 of 18 resolve binary-only for this environment, each verified with the same pip dry-run on the single pin: onnx==1.20.1, onnxruntime==1.26.0, opencv-python==4.13.0.92, onnxsim==0.6.5, onnxscript==0.6.2, sne4onnx==2.0.1, sng4onnx==2.0.1, protobuf==7.35.1, ml-dtypes==0.5.4, setuptools==81.0.0, flatbuffers==25.12.19, tqdm==4.67.1, pytest==9.0.2
+mechanism=numpy fails first in resolver order: onnx2tf 2.6.9 hard-pins numpy==2.2.6 while the oldest numpy with a cp314 wheel is 2.3.2 (pip's candidate list starts there); the resolved pins independently accept numpy 2.5.5, so the blocker is the pin, not the environment's numpy support
+
+# --- Nature of the failures ---
+network=ok (every PyPI request HTTP 200; first probe 1.8 s; no retries needed)
+tool_errors=none (both pip runs completed; exit codes 0 and 1 are resolver outcomes, not crashes)
+classification=proven incompatibility, not a network or tool error: for each failing pin the exact version exists on the index and the PyPI file lists show no wheel matching cp314/aarch64, or no aarch64 wheel at all for onnxoptimizer/psutil
+pip_behavior=yanked onnx2tf 2.4.0 ignored by the resolver; the 5 failing pins refused without a compatible wheel (see evidence)
+
+# --- Scope notes ---
+not_tested=other onnx2tf versions as usable selections (the unpinned run covers them only as resolver candidates), source builds, wheel-less alternatives for ai-edge-litert==2.1.2 (no sdist on PyPI at that version; other sources not consulted), and any conversion; none of these is declared impossible

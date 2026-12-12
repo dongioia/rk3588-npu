@@ -8,9 +8,9 @@
 - The engine builds: `results/engine-build.txt` (not run on board).
 - Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`.
 - Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
-- KittenTTS 2 Pico voice provenance, metadata only, no weights downloaded: `results/voice-source.txt`.
-- KittenTTS 2 Pico graph statically verified, local copy matches the pinned hash, no converter launched (conversion blocked): `results/voice-conversion.txt`.
+- KittenTTS 2 Pico voice provenance (metadata only, no weights) and static graph verification (local copy matches the pinned hash); no converter launched: `results/voice-source.txt`, `results/voice-conversion.txt`.
 - onnx2tf frontend availability in the dev container, read-only: absent from PATH and from the python3 3.14.5 module namespace; one interpreter candidate detected for an isolated environment (venv present, pip module absent); detection only, no conversion claim: `results/voice-frontend.txt`.
+- Binary dependency resolution of onnx2tf 2.6.9 for the container Python (CPython 3.14.5, aarch64): blocked; 5 of 18 hard pins have no cp314 wheel, first numpy==2.2.6; the single unpinned dry-run exits 0 with `Would install onnx2tf-1.28.8` only, and 1.28.8 declares no dependencies; nothing installed: `results/voice-resolver.txt`.
 - lxask source provenance at the pinned revision and interface review (JSON over a socket, local llama.cpp inference, not OpenAI-compatible; catalog aligned): `results/lxask-source.txt`, `results/lxask-interface.txt`.
 
 ## In progress
@@ -19,7 +19,7 @@ Nothing.
 
 ## Blocked
 
-- The license choice; the coding agent source; the TTS conversion: onnx2tf confirmed absent from the dev container; dependency resolution for an isolated environment is the next step (`results/voice-frontend.txt`).
+- The license choice; the coding agent source; the TTS conversion: onnx2tf 2.6.9 has no binary-only selection for the container's CPython 3.14.5; `results/voice-resolver.txt`.
 
 ## Next
 
