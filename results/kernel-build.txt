@@ -1,0 +1,109 @@
+# Kernel build record for the Rock 5B+ (RK3588): verification of the
+# arm64 artifacts of the recorded build. No new build was run for this
+# record: every value below was measured on the existing artifacts,
+# logs and job state. The expected tree, config digest and release were
+# read from results/kernel-config.txt and compared programmatically,
+# not transcribed from messages.
+#
+# The build ran under private paths; they appear below only as
+# variables:
+#   KERNEL_SRC   kernel source tree (the recorded tree)
+#   OUT          build output directory (make O=)
+#   JOB          job directory: logs, dtc command files, manifest
+#   STAGING      modules_install destination (INSTALL_MOD_PATH)
+#
+# tree                    git tree object of the source tree
+# release                 kernel.release of the build output
+# config_sha256           sha256 of the .config (recorded and build copy)
+# image_sha256            sha256 of arch/arm64/boot/Image
+# dtb_sha256              sha256 of the NPU DTB
+# modules_manifest_sha256 sha256 of $JOB/modules-manifest.sha256
+tree=e4fb13924f1d768c4736117bd1b5ed33966814c1
+release=7.4.0-rc4-npu-repo
+config_sha256=af13901258315fbd012e592982b3c59ca119856a80ea6ceb19b7214ecac43476
+image_sha256=c2d406b7e1a6ce642c7c31b33162227aecd0fd3e9aacca93b68d8e10ee901cd8
+dtb_sha256=73609a99abb985f6395c291fc30429e41c7606c2a6eb2dc6dea2442963ba76ed
+modules_manifest_sha256=87f5a5a7916d07418ff1b8843a194132ee5bf0da117a80139079dc2ce9b86174
+modules_count=3547
+modules_compressed_count=0
+#
+# The digests identify the observed build. They are not a claim that a
+# rebuild reproduces them byte for byte; no rebuild was run for this
+# record. Nothing below is a claim about booting or measuring.
+
+Source tree ($KERNEL_SRC):
+  HEAD c0ae6953d153318a2bfc72a703061ef9934f5fd9; its tree object
+  e4fb13924f1d768c4736117bd1b5ed33966814c1 equals the tree recorded in
+  results/kernel-config.txt; working tree clean (0 porcelain lines).
+
+Configuration and release:
+  The sha256 of the config copy kept from the verification run and of
+  the build copy $OUT/.config are both equal to the config digest
+  recorded in results/kernel-config.txt (key line above).
+  $OUT/include/config/kernel.release reads 7.4.0-rc4-npu-repo, equal to
+  the recorded release. The suffix comes from
+  CONFIG_LOCALVERSION="-npu-repo" in the verified config; the make
+  environment passes LOCALVERSION= empty, as recorded there.
+  $STAGING/lib/modules/ contains exactly one release directory,
+  7.4.0-rc4-npu-repo, the same release as the build output. The Image
+  banner reports the same release with gcc 16.1.1 20260430 and GNU ld
+  2.46.0 (builder hostname elided).
+
+DTB:
+  The NPU DTB is not a make target in this tree. The job extracted the
+  cpp+dtc command line from a V=1 build of the sibling base target
+  ($JOB/dtb-base-v1.log -> $JOB/dtc-command-base.txt) and re-applied it
+  to rk3588-rock-5b-plus-npu.dts with only the names substituted
+  ($JOB/dtc-command-npu.txt), run from the build output directory
+  ($OUT). Effective command, local paths as variables, flags unchanged:
+
+    cd "$OUT"
+    gcc -E -Wp,-MMD,arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.d.pre.tmp -nostdinc -I "$KERNEL_SRC"/scripts/dtc/include-prefixes -undef -D__DTS__ -x assembler-with-cpp -o arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.dts.tmp "$KERNEL_SRC"/arch/arm64/boot/dts/rockchip/rk3588-rock-5b-plus-npu.dts ; ./scripts/dtc/dtc -o arch/arm64/boot/dts/rockchip/rk3588-rock-5b-plus-npu.dtb -b 0 -i"$KERNEL_SRC"/arch/arm64/boot/dts/rockchip/ -i"$KERNEL_SRC"/scripts/dtc/include-prefixes -Wno-unique_unit_address -Wno-unit_address_vs_reg -Wno-avoid_unnecessary_addr_size -Wno-alias_paths -Wno-interrupt_map -Wno-simple_bus_reg   -@ -d arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.d.dtc.tmp arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.dts.tmp ; cat arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.d.pre.tmp arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.d.dtc.tmp > arch/arm64/boot/dts/rockchip/.rk3588-rock-5b-plus-npu.dtb.d
+
+  Logs: $JOB/dtb-base-v1.log ends with the V=1 cpp+dtc line and a clean
+  make exit; $JOB/dtb-npu.log is empty because cpp and dtc are silent on
+  success; the job console recorded the same NPU DTB digest in both
+  attempts, equal to the digest of the current file (key line above).
+  The first run failed its own node check (a faulty awk matcher in the
+  check itself); the check was fixed and the job re-run, where it
+  passed: the decompiled NPU DTB has status="disabled" on
+  display_subsystem, vop and vop_mmu ($JOB/test-node-disabled.sh), and
+  the diff against the base decompilation is 10 lines: exactly three
+  status okay->disabled changes ($JOB/dtb-diff.txt). The base DTB digest
+  recorded by the job
+  (c8951c091e6e1effd280da81290d883a95a1f7c1094b2892456e9b6045e9a2d0)
+  equals the digest of the current base DTB file.
+
+Image and modules (effective portable recipe; no new build was run):
+  make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 LOCALVERSION= -j8 Image modules
+  make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 LOCALVERSION= modules_install INSTALL_MOD_PATH="$STAGING"
+  $JOB/build-image-modules.log ends with the BTF step and a clean make
+  exit; $JOB/modules-install.log ends with DEPMOD of
+  $STAGING/lib/modules/7.4.0-rc4-npu-repo. The job console records
+  step:build end and step:modules_install end. Artifacts present:
+  Image 53869056 bytes, NPU DTB 197675 bytes, base DTB 197643 bytes.
+
+Manifest (generated during this verification, kept in the job):
+  The job died before writing $JOB/modules-manifest.sha256, so it was
+  produced now from the existing staging tree:
+    cd "$STAGING" && find lib/modules -type f \( -name '*.ko' -o -name '*.ko.*' \) -print | LC_ALL=C sort | xargs -r -d '\n' sha256sum > "$JOB"/modules-manifest.sha256
+  3547 module files, all plain .ko (0 compressed), paths relative to
+  the staging root in C order. The manifest digest is on the key line
+  above; it is stable across repeated reads.
+
+Toolchain (measured in the build container):
+  gcc (GCC) 16.1.1 20260430
+  GNU ld (GNU Binutils) 2.46.0
+  GNU Make 4.4.1
+  gcc and Make match the toolchain recorded in results/kernel-config.txt.
+
+Job state:
+  $JOB/state.txt: start 2026-12-11T23:56:35Z; the run reached the
+  final checks and stopped at "release-mismatch:got=7.4.0-rc4-npu-repo
+  want=7.4.0-***": the recipe's hardcoded expectation is inconsistent
+  with the recorded configuration. The expected values in
+  results/kernel-config.txt (release 7.4.0-rc4-npu-repo and the config
+  digest on the key line above) match every measured artifact, and
+  build and modules_install had completed before the failure. The
+  recipe's success summary $JOB/artifacts.txt was therefore never
+  written; this file carries the measured values instead.

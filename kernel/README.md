@@ -52,9 +52,11 @@ The board's kernel configuration is `config/rock-5b-plus.fragment`: the
 difference between the tree arm64 defconfig and the config measured on
 the Rock 5B+, normalized as recorded in `results/kernel-config.txt` at
 the root of this repository. It applies to the recorded tree of
-`results/kernel-series.txt`. The verification record is
-`results/kernel-config.txt`, and how to reconstruct the configuration
-is in `docs/guide/kernel-build.md`.
+`results/kernel-series.txt`. The configuration record is
+`results/kernel-config.txt`, and the record of the build from that tree,
+covering the Image, the NPU DTB and the modules with their digests, is
+`results/kernel-build.txt`. `docs/guide/kernel-build.md` covers both:
+reconstructing the configuration and building the artifacts.
 
 ## Things to know before using them
 

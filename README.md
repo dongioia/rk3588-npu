@@ -10,7 +10,7 @@ Not ready for daily use. The model runs today, but only by hand.
 
 | Part | State |
 |---|---|
-| Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. The board's kernel configuration is reconstructed from that tree and verified; see `results/kernel-config.txt` and `docs/guide/kernel-build.md`. |
+| Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. The board's kernel configuration is reconstructed from that tree and verified, and the Image, the NPU DTB and the modules built from it are recorded; see `results/kernel-config.txt`, `results/kernel-build.txt` and `docs/guide/kernel-build.md`. |
 | Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). Source in `engine/`, with a build script. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
 | Service | There isn't one. For now a launcher reloads the model on every request. |
@@ -35,13 +35,17 @@ detail is unimportant.
 - `results/kernel-config.txt`: the Rock 5B+ kernel configuration record:
   the fragment, the hashes of the measured and the reconstructed config,
   and the release. Raw output only.
+- `results/kernel-build.txt`: the kernel build record: tree, release,
+  the digests of the config, of the Image, of the NPU DTB and of the
+  module manifest, the module count and the toolchain. Raw output only.
 - `results/engine-build.txt`: the clean engine rebuild from this
   repository: source commit, pinned rocket-userspace commit, and the
   sha256 of the binary. Raw output only.
 - `docs/guide/kernel-source.md`: how to apply the patches yourself from
   two checkouts, and the base they need.
 - `docs/guide/kernel-build.md`: how to reconstruct the verified kernel
-  configuration from the recorded tree.
+  configuration from the recorded tree and build the Image, the NPU DTB
+  and the modules from it.
 - `packaging/`: empty for now. It will hold packages.
 
 ## Licenses
