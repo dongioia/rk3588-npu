@@ -1,0 +1,76 @@
+# Provenance record for the KittenTTS 2 Pico voice entry, prepared for the
+# first feasibility check. Recorded 2026-12-12 from the authors' official
+# indices only: GitHub repository metadata for the source, Hugging Face API
+# metadata for the model repository. No archive or weight file was downloaded;
+# no conversion, synthesis or execution was performed. Sizes and hashes below
+# are exactly as attributed by the authors' indices (git objects and LFS
+# pointers); nothing here has been verified against downloaded content.
+
+# --- Source repository (code) ---
+source_repo=https://github.com/KittenML/KittenTTS
+source_branch=main
+source_commit=364849a60c7584da5c4b3bd612df88551076876c
+source_commit_date=2026-12-11T21:06:22Z
+source_license=Apache-2.0
+source_license_source=GitHub API license field for KittenML/KittenTTS and the LICENSE file at source_commit; the README License section states the code is Apache-2.0 and that model licenses are separate
+source_immutable_url=https://github.com/KittenML/KittenTTS/tree/364849a60c7584da5c4b3bd612df88551076876c
+
+# --- Model repository (weights index) ---
+model_repo=https://huggingface.co/KittenML/kitten-tts-2-pico
+model_revision=a5632deac7d92f6178db814d933eba746a97f2dc
+model_revision_date=2026-11-18T20:11:58Z
+model_immutable_url=https://huggingface.co/KittenML/kitten-tts-2-pico/tree/a5632deac7d92f6178db814d933eba746a97f2dc
+model_license=Apache-2.0
+model_license_source=model card frontmatter (license: apache-2.0) and License section ("Apache-2.0 (the models, voice packs and the bundled G2P files)"), plus the Hugging Face API license tag, all at model_revision
+license_note=The source README states the models are licensed separately and links KittenTTS 2 to the Stellon Labs Community License hosted in the sibling repository KittenML/kitten-tts-2 (the 1.7B model, LICENSE.md there); this pico repository's own card states Apache-2.0 for its contents. Check the scope before any redistribution.
+
+# --- Selected variant ---
+variant=kitten-tts-2-pico
+language=en
+language_choice_note=One language only, "en": the authors' index ships the en-US G2P assets (g2p/cmu_misaki_us.json and g2p/g2p_bart_en_us/), so "en" is the language with a complete front-end asset set in this revision. The index holds 8 languages (en, de, es, fr, hi, it, pt, ru).
+weight_format=int8 ONNX, the model card default ("backend=onnx ... runs the int8 one by default"); int4 ONNX and fp32 safetensors also exist per language
+
+# --- The ONNX graph ---
+onnx_path=kitten_tts_2_pico_en.onnx
+onnx_bytes=7953526
+onnx_sha256=1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
+onnx_git_blob=29c0f176069bdac229c67fba197db74a199f86d8 (LFS pointer blob in the author's git index)
+onnx_storage=Git LFS, per .gitattributes at model_revision (*.onnx filter=lfs); the byte count and sha256 above are the LFS pointer's values, attributed by the author's index
+onnx_format=ONNX graph with int8 weights (model card library_name: onnx)
+onnx_immutable_url=https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/kitten_tts_2_pico_en.onnx
+
+# --- Other files in the same index, en set, as listed by the API at model_revision ---
+config.json | git blob d0b9b7f6fd723322cb2ad53e5f25949f746e4d59 | 20304 bytes
+vocab.json | git blob d480c3e5f5ad4408ac3ddcf6e118feed69e8be3d | 1313 bytes
+voices_en.npz | LFS sha256 48496124eef320b70ccf741d871e401889597d5e14e15e6b2116bdc6100f1a0c | pointer blob 7fcdc2870de328db73f651c43e46ba64739ee0a1 | 2089952 bytes
+g2p/cmu_misaki_us.json | git blob d7e24d3f5bd6647a5c0598b33265fc898b5007b7 | 3418388 bytes
+g2p/g2p_bart_en_us/model.safetensors | LFS sha256 dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5 | pointer blob b48ab3699ffc71560b23a93bcc643e3b4a406bfb | 3011692 bytes
+g2p/g2p_bart_en_us/config.json | git blob f6f03c4cb8deed1f2ff51ca861b83514854e324e | 1257 bytes
+g2p/g2p_bart_en_us/generation_config.json | git blob c0710cf2fbcc9bf0e8bf71de6b0a032b6ee2df6e | 191 bytes
+g2p/g2p_bart_en_us/README.md | git blob 7b95401dc46245ac339fc25059d4a56d90b4cde5 | 31 bytes
+
+# The model card says "Only the files the selected backend and weight format
+# need are downloaded" but does not enumerate the minimum set; determining it
+# is part of the feasibility check. This record covers only
+# kitten_tts_2_pico_en.onnx at model_revision; no other language or weight
+# format is claimed.
+
+# --- Metadata endpoints queried (read-only, 2026-12-12) ---
+https://api.github.com/repos/KittenML/KittenTTS
+https://api.github.com/repos/KittenML/KittenTTS/commits?per_page=1
+https://raw.githubusercontent.com/KittenML/KittenTTS/364849a60c7584da5c4b3bd612df88551076876c/README.md
+https://huggingface.co/api/models/KittenML/kitten-tts-2-pico?blobs=true
+https://huggingface.co/api/models/KittenML/kitten-tts-2-pico/revision/a5632deac7d92f6178db814d933eba746a97f2dc?blobs=true
+https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/README.md (model card)
+https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/.gitattributes
+https://huggingface.co/KittenML/kitten-tts-2/resolve/main/LICENSE.md (scope check for the license note above)
+
+# Immutable revision check (2026-12-12): the API at model_revision returns
+# id KittenML/kitten-tts-2-pico and sha a5632deac7d92f6178db814d933eba746a97f2dc,
+# and for kitten_tts_2_pico_en.onnx size 7953526, git blob
+# 29c0f176069bdac229c67fba197db74a199f86d8 and LFS sha256
+# 1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a: all equal
+# to the values recorded above, as is the en-set file list and the
+# license:apache-2.0 tag. Metadata only, nothing downloaded.
+
+# Downloaded archives: none. Metadata only.

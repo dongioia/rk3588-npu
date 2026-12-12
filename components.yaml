@@ -60,3 +60,21 @@ service:
   repository: unverified             # does not exist yet
   commit: unverified
   license: unverified
+
+tts:
+  # KittenTTS 2 Pico voice entry, pinned for the first feasibility check.
+  # Recorded 2026-12-12 from the authors' official indices only (GitHub and
+  # Hugging Face metadata); no weights downloaded, nothing converted or run.
+  # Full provenance record: results/voice-source.txt
+  source_repository: https://github.com/KittenML/KittenTTS
+  source_commit: 364849a60c7584da5c4b3bd612df88551076876c
+  repository: KittenML/kitten-tts-2-pico       # Hugging Face model repository
+  revision: a5632deac7d92f6178db814d933eba746a97f2dc
+  variant: kitten-tts-2-pico
+  language: en
+  weight_format: int8 ONNX                    # the model card default
+  onnx_path: kitten_tts_2_pico_en.onnx
+  onnx_bytes: 7953526
+  onnx_sha256: 1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
+  model_license: Apache-2.0                   # pico model card, at the revision above
+  source_license: Apache-2.0                  # GitHub LICENSE; models licensed separately

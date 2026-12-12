@@ -9,6 +9,7 @@
 - Kernel base and NPU branch commits: `results/kernel-base.txt`.
 - Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`.
 - Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
+- KittenTTS 2 Pico voice provenance, metadata only, no weights downloaded: `results/voice-source.txt`.
 
 ## In progress
 
@@ -26,5 +27,4 @@ step that waits for the owner at the board. Then rebuild and measure from this r
 
 ## Later
 
-A service that keeps the model loaded on the NPU and falls back to the CPU when
-the NPU is missing. Then the install guide.
+A service that keeps the model loaded on the NPU and falls back to the CPU when the NPU is missing. Then the install guide.
