@@ -1,0 +1,32 @@
+Service CPU build record (llama-server) - BLOCKED, no binary built
+date=2026-12-12
+environment=aarch64 Linux build container, the same container as the engine build (results/service-engine-build.txt); uname -m: aarch64, Arch Linux ARM; cmake 4.3.3, GNU C/C++ 16.1.1
+workdir=a fresh directory, nothing deleted; the cmake log is kept in it as cmake-configure.log
+dependency=llama-cpp-sys-2 0.1.161, the only build dependency, pinned by lxask
+dependency_source=https://static.crates.io/crates/llama-cpp-sys-2/llama-cpp-sys-2-0.1.161.crate (crates.io registry)
+dependency_bytes=5834269
+dependency_sha256=e9bea77fde41bbc15a278891cd5edd2ba07c5260d162614b41080ba1f100b39b
+dependency_pin=checksum of llama-cpp-sys-2 0.1.161 in rust/Cargo.lock of the lxask clone; the measured sha256 matches it, verified before extraction
+dependency_license=MIT OR Apache-2.0 (crate manifest); the bundled llama.cpp tree carries the MIT license (llama.cpp/LICENSE)
+dependency_repository=https://github.com/utilityai/llama-cpp-rs (crate repository, from the crate manifest)
+bundled_llamacpp_version=0.6.0-dev (set in llama.cpp/CMakeLists.txt, printed by CMake at configure)
+cache_check=no copy of this crate in the container cargo registry cache or in the host cargo cache; one download from crates.io, nothing else fetched
+build_recipe (from an empty folder; all paths relative):
+  mkdir -p crate
+  curl -fSLo crate/llama-cpp-sys-2-0.1.161.crate https://static.crates.io/crates/llama-cpp-sys-2/llama-cpp-sys-2-0.1.161.crate
+  sha256sum crate/llama-cpp-sys-2-0.1.161.crate        # matches dependency_sha256
+  mkdir -p src && tar -xzf crate/llama-cpp-sys-2-0.1.161.crate -C src
+  cmake -S src/llama-cpp-sys-2-0.1.161/llama.cpp -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_SERVER=ON -DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_TESTS=OFF
+requested_target=llama-server (server enabled; CPU-only, portable ARM via GGML_NATIVE=OFF; CUDA, curl, OpenMP and tests off)
+configure_exit=1
+outcome=BLOCKED: the llama-server sources are not part of the crate. The crate packages llama.cpp for the Rust bindings only (crate manifest include list: ggml, include, common, src, tools/mtmd, vendor, ...). tools/server ships four README.md files and no CMakeLists.txt, so tools/server/CMakeLists.txt is absent from the crate; no server.cpp exists anywhere in the extracted tree (find over the tree: 0 matches).
+exact_error (cmake configure log; the source directory was absolute in the log, shown here relative to the build folder):
+  CMake Error at tools/CMakeLists.txt:27 (add_subdirectory):
+    The source directory
+      src/llama-cpp-sys-2-0.1.161/llama.cpp/tools/server
+    does not contain a CMakeLists.txt file.
+  CMake Error at tools/CMakeLists.txt:29 (add_subdirectory):
+    add_subdirectory given source "tokenize" which is not an existing directory.
+  Same class of error at tools/CMakeLists.txt:25-26 (tools/ui, tools/cli), at :17-23 and :30,37-38,40,44 (the other tools subdirectories), and at the top level CMakeLists.txt:249 (examples, no CMakeLists.txt) and :258 (app, directory missing).
+substitution=none: no other llama.cpp source was fetched; the target stays unbuildable from the pinned dependency
+version_check=not reached (no binary was produced); no architecture, dynamic-dependency or --version check possible; no inference claim
