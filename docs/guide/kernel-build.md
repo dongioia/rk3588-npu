@@ -173,6 +173,27 @@ difference means you did not reproduce the recorded build, and the
 record does not say further what changed. This guide makes no claim
 about booting or measuring.
 
+## Slot installation preflight
+
+`results/kernel-slot-preflight.txt` records the board-side prerequisites
+for installing this build as a new GRUB slot on the ROCK 5B+, and the
+return plan that keeps the default entry. The board state was read
+read-only on the board; the module tree budget uses the measured size of
+the staged tree on the build server, not a proxy. The record separates
+measured values from reference values and caps, verifies the NPU driver
+(`rocket.ko`) is present in the staged tree and the module manifest, and
+keeps the persistent default untouched: the plan never changes
+`GRUB_DEFAULT` and never runs `grub-set-default`. The byte budget is
+provisional: the new slot's initramfs is not built yet, so the fallback's
+size is a reference value and not a bound for the new one, and every
+final artifact plus the fresh free space must be measured again before
+copying. Installation and first boot are separate steps, each with its
+own authorization. Install is "Install without reboot": it writes the
+files and regenerates grub.cfg, but does not boot. The first boot waits
+for the owner at the board and is decided there; trying the new slot once
+uses a single `grub-reboot`, only after the return path is verified. The
+record does not present a boot or a recovery as tested.
+
 ## Notes
 
 - The fragment applies to the recorded tree only. On another tree the
@@ -181,4 +202,5 @@ about booting or measuring.
   example `CONFIG_DRM_ACCEL_ROCKET=m`.
 - This guide stops at the built artifacts: the Image, the NPU DTB and
   the modules, with the digests of the observed build. It says nothing
-  about booting or performance.
+  about booting or performance. The slot preflight record is separate
+  and performed no reboot.

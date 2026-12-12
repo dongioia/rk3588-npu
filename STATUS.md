@@ -2,16 +2,13 @@
 
 ## Done
 
-- The 18 patches applied to the plain `v7.4-rc4` tag are recorded in
-  `results/kernel-series.txt`; the patches are in `kernel/patches/`.
-- The Rock 5B+ kernel config, reconstructed from that tree and verified: `results/kernel-config.txt`.
-- The kernel build from that tree: Image, NPU DTB and modules,
-  `results/kernel-build.txt`; steps in `docs/guide/kernel-build.md`.
-- The engine builds from this repository with `engine/build.sh`; the
-  clean rebuild is in `results/engine-build.txt` (not run on board).
+- The 18 patches on `v7.4-rc4`: `results/kernel-series.txt`, `kernel/patches/`.
+- The kernel config, reconstructed and verified: `results/kernel-config.txt`.
+- The kernel build (Image, NPU DTB, modules): `results/kernel-build.txt`; steps in `docs/guide/kernel-build.md`.
+- The engine builds: `results/engine-build.txt` (not run on board).
 - Kernel base and NPU branch commits: `results/kernel-base.txt`.
-- Static lifetime review of patch 17: invariant a fix must keep and
-  acceptance criteria, `results/kernel-lifetime-review.txt`.
+- Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`.
+- Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
 
 ## In progress
 
@@ -23,8 +20,11 @@ Nothing.
 
 ## Next
 
-Rebuild kernel and engine from this repository on the board and measure again, so the numbers refer to what is published here.
+Install the new slot per the preflight plan: "Install without reboot" (its own
+authorization; writes files, regenerates grub.cfg, no boot); first boot is a separate
+step that waits for the owner at the board. Then rebuild and measure from this repository.
 
 ## Later
 
-A service that keeps the model loaded on the NPU, swaps it on request and falls back to the CPU when the NPU is missing. Then the install guide, from the kernel up.
+A service that keeps the model loaded on the NPU and falls back to the CPU when
+the NPU is missing. Then the install guide.
