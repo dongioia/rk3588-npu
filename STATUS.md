@@ -10,8 +10,8 @@
 - Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
 - KittenTTS 2 Pico voice provenance, metadata only, no weights downloaded: `results/voice-source.txt`.
 - KittenTTS 2 Pico graph statically verified, local copy matches the pinned hash, no converter launched (conversion blocked): `results/voice-conversion.txt`.
-- lxask source provenance at the pinned revision, git-archive fingerprint, nothing downloaded or run: `results/lxask-source.txt`.
-- lxask interface review at that revision, reduced to the client-to-service path: JSON over a socket, local llama.cpp inference, not OpenAI-compatible; catalog aligned: `results/lxask-interface.txt`.
+- onnx2tf frontend availability in the dev container, read-only: absent from PATH and from the python3 3.14.5 module namespace; one interpreter candidate detected for an isolated environment (venv present, pip module absent); detection only, no conversion claim: `results/voice-frontend.txt`.
+- lxask source provenance at the pinned revision and interface review (JSON over a socket, local llama.cpp inference, not OpenAI-compatible; catalog aligned): `results/lxask-source.txt`, `results/lxask-interface.txt`.
 
 ## In progress
 
@@ -19,7 +19,7 @@ Nothing.
 
 ## Blocked
 
-- The license choice; the coding agent source; the TTS conversion, waiting on an ONNX frontend (no onnx2tf or tflite_convert on PATH).
+- The license choice; the coding agent source; the TTS conversion: onnx2tf confirmed absent from the dev container; dependency resolution for an isolated environment is the next step (`results/voice-frontend.txt`).
 
 ## Next
 

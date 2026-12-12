@@ -1,0 +1,51 @@
+# Availability of the onnx2tf frontend in the dev container and the
+# interpreter candidates for an isolated dependency environment.
+# Recorded 2026-12-12. Read-only probe only (docker exec on the only
+# running container). Limits: detection only; tool availability does
+# not demonstrate conversion; no converter launched; no install, no
+# network, no container change.
+
+frontend=onnx2tf
+
+# --- Method ---
+# docker exec on the running dev container. Frontend checks (preserved
+# from the previous pass): `command -v onnx2tf` for the PATH, and
+# `python3 -c "import importlib.util; print(importlib.util.find_spec('onnx2tf'))"`
+# for the module namespace. New pass: interpreter detection from PATH
+# and venv/pip availability per distinct interpreter, read-only.
+
+# --- Frontend findings (preserved) ---
+command=absent
+# `command -v onnx2tf`: no output, exit code 1.
+
+python_module=absent
+# find_spec('onnx2tf') printed None, exit code 0: a clean miss, no
+# exception raised.
+
+# --- Interpreter detection (repeatable, read-only) ---
+# docker exec <dev-container> sh -c 'for n in python3 python3.10 python3.11 \
+#   python3.12 python3.13 python3.14; do command -v "$n"; done'
+# docker exec <dev-container> /usr/bin/python3.14 -c \
+#   'import importlib.util; importlib.util.find_spec("venv"); importlib.util.find_spec("pip")'
+
+python_candidates=python3=3.14.5 (/usr/bin/python3.14); python3.10=absent; python3.11=absent; python3.12=absent; python3.13=absent; python3.14=3.14.5 (/usr/bin/python3.14); one distinct interpreter
+interpreter_path=/usr/sbin/python3 -> /usr/bin/python3.14
+python_version=3.14.5
+probe_access=ok (container responsive; every probe exited 0; no broken interpreter)
+
+# --- Per-interpreter availability (find_spec, one distinct interpreter) ---
+venv=available (find_spec returned a spec)
+pip=absent (find_spec returned None, no exception)
+ensurepip=available (find_spec returned a spec)
+
+# --- Reading ---
+# One distinct interpreter only: 3.14.5. The venv module is present and
+# ensurepip is present, so an isolated environment can in principle be
+# bootstrapped from the system interpreter without altering it; the pip
+# module is absent from the system namespace. These are availability
+# facts only: they do not demonstrate conversion, and creating or
+# populating an environment is a separate step (no install, no network
+# in this unit).
+
+# --- Next test ---
+next_test=resolve onnx2tf dependencies for an isolated virtual environment inside the container, without altering system Python; availability alone is not conversion evidence
