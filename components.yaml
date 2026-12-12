@@ -92,6 +92,17 @@ tts:
   onnx_sha256: 1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
   model_license: Apache-2.0                   # pico model card, at the revision above
   source_license: Apache-2.0                  # GitHub LICENSE; models licensed separately
+  # I checked each file against the pinned revision before hashing the local copy.
+  assets_manifest: results/voice-assets.sha256
+  assets_bytes:                               # verified per file, 2026-12-12
+    kitten_tts_2_pico_en.onnx: 7953526
+    config.json: 20304
+    vocab.json: 1313
+    voices_en.npz: 2089952
+    g2p/cmu_misaki_us.json: 3418388
+    g2p/g2p_bart_en_us/model.safetensors: 3011692
+    g2p/g2p_bart_en_us/config.json: 1257
+    g2p/g2p_bart_en_us/generation_config.json: 191
   conversion: blocked                         # onnx2tf 2.6.9 has no binary-only selection for the container's CPython 3.14.5; 5 of 18 hard pins lack a compatible wheel; nothing installed, none launched: results/voice-resolver.txt
   conversion_next_test: "board CPU synthesis via an isolated user environment; the read-only probe on the board system interpreter failed at the kittentts import, and the onnx2tf binary route stays blocked: results/voice-cpu-probe.txt"
   # Note on the CPU attempt (2026-12-12, board side, separate from the
