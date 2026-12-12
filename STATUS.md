@@ -23,7 +23,7 @@ Nothing.
 
 ## Next
 
-Read-only reconnaissance of the slot before staging: recheck against `results/kernel-slot-preflight.txt`, no writes, no install, no reboot; the denied `grub.cfg` read was reported to the owner. Install and first boot wait for the owner.
+- I traced the GRUB default to the S104-P kernel, device tree and initramfs. The GRUB environment was empty. The rebuilt kernel still needs its first boot. See `results/kernel-grub-entry.txt`.
 
 ## Later
 

@@ -1,0 +1,19 @@
+# Rock 5B+ GRUB default, 2026-12-12
+
+running_release=7.4.0-rc4-npu-s104p
+guard=The boot ID matched before and after the readings.
+configured_default=gnulinux-7.4-s104p-isolated
+resolved_entry=gnulinux-7.4-s104p-isolated
+linux=/@/boot/k74-s104p-vop/Image
+devicetree=/@/boot/k74-s104p-vop/rk3588-rock-5b-plus.dtb
+initrd=/@/boot/k74-s104p-vop/initramfs.img
+next_entry=absent
+command=grep '^GRUB_DEFAULT' /etc/default/grub
+command=sudo grub-editenv /boot/grub/grubenv list
+evidence=/boot/grub/grub.cfg lines 11-21 and 129-131, /boot/grub/custom.cfg line 1, /boot/grub/k74-s104p-vop.cfg lines 5-8
+
+I found an empty GRUB environment. With no pending one-shot entry, the
+generated configuration selects the configured default. Its menu entry
+calls k74_s104p_load, which names the three files above. I read the
+configuration on the running board. The rebuilt kernel still needs a
+boot test.
