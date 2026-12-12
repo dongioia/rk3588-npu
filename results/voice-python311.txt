@@ -1,0 +1,10 @@
+# Python 3.11 isolated user environment check for the KittenTTS 2 Pico CPU synthesis path. Recorded 2026-12-12
+# on the board (kernel 7.4.0-rc4-npu-s104p). R74 pin accepted
+# (gate_r74.py pin, exit 0, same-boot receipt). Sensor check before and after the work: max 48076 m°C
+# (< 80000 m°C). I tested the interpreter and pip offline.
+
+python=/usr/bin/python3.11, Python 3.11.16 (main, Oct 4 2026, 17:34:57) [GCC 16.1.1 20260430], aarch64
+command=pin: sudo -n /usr/bin/python3 -IB /opt/rock-npu-n4q-wait-r2/gate_r74.py pin <boot_id read at first access>; then, with paths relative to the user home: /usr/bin/python3.11 --version; /usr/bin/python3.11 -m venv .venvs/kitten-pico-py311; .venvs/kitten-pico-py311/bin/python -B -c "import sys; print(sys.prefix != sys.base_prefix)"; .venvs/kitten-pico-py311/bin/python -B -m pip --version
+evidence=$HOME/.venvs did not exist, so the environment was created fresh with /usr/bin/python3.11 -m venv (exit 0) and is kept at $HOME/.venvs/kitten-pico-py311. Isolation: sys.prefix=$HOME/.venvs/kitten-pico-py311 differs from sys.base_prefix=/usr, isolated=True (exit 0). pip started offline inside the venv: "pip 24.0 from $HOME/.venvs/kitten-pico-py311/lib/python3.11/site-packages/pip (python 3.11)" (exit 0).
+venv=ready
+next_test=Install the pinned voice runtime, verify the English assets on the board, and synthesize one sentence on the CPU.

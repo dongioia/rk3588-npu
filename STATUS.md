@@ -7,7 +7,7 @@
 - The kernel build (Image, NPU DTB, modules): `results/kernel-build.txt`; steps in `docs/guide/kernel-build.md`.
 - The engine builds: `results/engine-build.txt` (neither run on the board); the server build (`TARGET=server`) is recorded too, covering the AArch64 build and `serve --help` in the container: `results/service-engine-build.txt`. The clean-clone rebuild recipe is `docs/guide/engine-build.md`, linked from the kernel build guide.
 - Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`; slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
-- KittenTTS 2 Pico voice provenance (metadata only) and static graph verification: `results/voice-source.txt`, `results/voice-conversion.txt`. The onnx2tf frontend is absent from the dev container, read-only; the binary dependency resolution of onnx2tf 2.6.9 for the container Python is blocked; nothing installed: `results/voice-frontend.txt`, `results/voice-resolver.txt`. The read-only board CPU synthesis probe blocked at the first prerequisite (official `kittentts` not importable from the board interpreter): `results/voice-cpu-probe.txt`.
+- KittenTTS 2 Pico voice provenance (metadata only) and static graph verification: `results/voice-source.txt`, `results/voice-conversion.txt`. The onnx2tf frontend is absent from the dev container, read-only; the binary dependency resolution of onnx2tf 2.6.9 for the container Python is blocked; nothing installed: `results/voice-frontend.txt`, `results/voice-resolver.txt`. The read-only board CPU synthesis probe blocked at the first prerequisite (official `kittentts` not importable from the board interpreter): `results/voice-cpu-probe.txt`. I created a Python 3.11 virtual environment on the board and ran its pip offline. See `results/voice-python311.txt`.
 - I verified eight English voice files in the build container. Their SHA-256 hashes are in `results/voice-assets.sha256`. The first CPU synthesis on the board is still pending.
 - lxask source provenance at the pinned revision and interface review (JSON over a socket, local llama.cpp inference, not OpenAI-compatible): `results/lxask-source.txt`, `results/lxask-interface.txt`.
 - The simulated router test: the HTTP API test `qwen3_coder_schema_reaches_batch_and_streaming_parsers` passes against the mock engine on `/v1/chat/completions`, transcribed from the existing dev-container run: `results/service-router-test.txt`. Simulated backend only; a real request, inference and NPU residency are still unverified.
@@ -18,7 +18,7 @@ Nothing.
 
 ## Blocked
 
-- The license choice; the coding agent source; the TTS conversion: onnx2tf 2.6.9 has no binary-only selection for the container's CPython 3.14.5; `results/voice-resolver.txt`. The board synthesis probe waits for an isolated user environment; `results/voice-cpu-probe.txt`.
+- The license choice; the coding agent source; the TTS conversion: onnx2tf 2.6.9 has no binary-only selection for the container's CPython 3.14.5; `results/voice-resolver.txt`. I still need to install the voice runtime and test CPU synthesis.
 - The llama-server CPU build: the pinned dependency `llama-cpp-sys-2 0.1.161` (crate digest verified against the lxask Cargo.lock pin) does not carry the llama-server sources; CMake configure exits 1 at `tools/CMakeLists.txt:27` (`tools/server` has no CMakeLists.txt); no source substituted: `results/service-cpu-build.txt`.
 
 ## Next
