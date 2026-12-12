@@ -1,0 +1,42 @@
+# Static check of the KittenTTS 2 Pico voice graph and the missing
+# conversion prerequisite. Recorded 2026-12-12. It covers the integrity
+# of the local copy of the model file and the static findings of a
+# protobuf parse of the graph. Limits: no download, no converter
+# launched, no synthesis or execution performed, and no performance
+# claim made anywhere in this record.
+
+# --- Local copy integrity ---
+# wc -c and shasum -a 256 on the locally cached kitten_tts_2_pico_en.onnx.
+# Both values equal what the authors' index attributes at the pinned
+# revision (results/voice-source.txt). No download, no environment scan,
+# no new graph analysis.
+verified_file=kitten_tts_2_pico_en.onnx (local cache copy)
+verified_bytes=7953526
+verified_sha256=1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
+
+# --- Immutable source (unchanged from the provenance record) ---
+source_model=KittenML/kitten-tts-2-pico
+source_revision=a5632deac7d92f6178db814d933eba746a97f2dc
+source_url=https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/kitten_tts_2_pico_en.onnx
+source_bytes=7953526
+source_sha256=1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
+
+# --- Static graph findings (protobuf parse of the verified graph) ---
+# Findings of the protobuf parse, restated here; not re-derived.
+graph_inputs=input_ids INT64 [1,tokens]; style FLOAT [1,256]; speed FLOAT [1]
+operator_evidence=DequantizeLinear 154 on INT8 weights; QuantizeLinear 0; no QLinear operator; no external data in initializers
+# Reading: the graph carries int8 weights dequantized in-graph, and its
+# interface is token ids, a 256-wide style vector and a scalar speed. These
+# are static facts about the graph; they say nothing about runtime behaviour.
+
+# --- Conversion prerequisite ---
+# Local program check: onnx2tf and tflite_convert are not on PATH. No
+# converter was launched.
+converter_evidence=onnx2tf and tflite_convert not found on PATH; no converter launched
+conversion=blocked
+
+# --- Next test ---
+# Availability of an ONNX frontend (e.g. onnx2tf or onnx-tf, or TensorFlow's
+# converter) in the dev container, then representative inputs to calibrate
+# activations before any conversion attempt.
+next_test=check ONNX frontend availability in the dev container; prepare representative inputs for activation calibration
