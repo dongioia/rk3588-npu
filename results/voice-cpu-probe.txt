@@ -1,0 +1,12 @@
+# CPU synthesis probe for the KittenTTS 2 Pico voice entry. Recorded 2026-12-12
+# on the board (kernel 7.4.0-rc4-npu-s104p). Read-only probe:
+# PYTHONDONTWRITEBYTECODE=1, HF_HUB_OFFLINE=1; no installation, no external
+# network, no audio device, no audio file or weight written. No synthesis ran,
+# so no sample, frequency, waveform or usage number is reported anywhere in
+# this record.
+
+runtime=board system interpreter /usr/bin/python3, Python 3.14.10, aarch64, kernel 7.4.0-rc4-npu-s104p
+command=PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 python3 -c "import kittentts" (cwd: user home; the library import is the first gate of the synthesis path)
+evidence=ModuleNotFoundError: No module named 'kittentts' at the system interpreter. Scope: I tested only /usr/bin/python3; /usr/bin/python3.11 also exists on the board and was not tested, so no absence is claimed for other interpreters. Asset check: the Hugging Face cache directory is absent, and a bounded search of the root filesystem (find / -xdev -maxdepth 5 -iname '*kitten*') found no copy of the pinned files (kitten_tts_2_pico_en.onnx and the en set listed in results/voice-source.txt); the verified local copy of the graph exists off-board (results/voice-conversion.txt) and was not used.
+synthesis=blocked
+next_test=Create a Python 3.11 virtual environment, install kittentts, verify the pinned English assets against results/voice-source.txt, and synthesize one sentence on the CPU.

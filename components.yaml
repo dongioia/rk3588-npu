@@ -80,8 +80,12 @@ tts:
   onnx_sha256: 1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
   model_license: Apache-2.0                   # pico model card, at the revision above
   source_license: Apache-2.0                  # GitHub LICENSE; models licensed separately
-  conversion: blocked                         # no onnx2tf or tflite_convert on PATH; none launched
-  conversion_next_test: check ONNX frontend availability in the dev container; representative inputs for activation calibration
+  conversion: blocked                         # onnx2tf 2.6.9 has no binary-only selection for the container's CPython 3.14.5; 5 of 18 hard pins lack a compatible wheel; nothing installed, none launched: results/voice-resolver.txt
+  conversion_next_test: "board CPU synthesis via an isolated user environment; the read-only probe on the board system interpreter failed at the kittentts import, and the onnx2tf binary route stays blocked: results/voice-cpu-probe.txt"
+  # Note on the CPU attempt (2026-12-12, board side, separate from the
+  # container-side conversion): the read-only synthesis probe is blocked at
+  # the kittentts import on /usr/bin/python3 (Python 3.14.10):
+  # results/voice-cpu-probe.txt.
 
 lxask:
   # Command assistant, not a coding agent. Acquired as a local clone;
