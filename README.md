@@ -11,7 +11,7 @@ Not ready for daily use. The model runs today, but only by hand.
 | Part | State |
 |---|---|
 | Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. The board's kernel configuration is reconstructed from that tree and verified, and the Image, the NPU DTB and the modules built from it are recorded; see `results/kernel-config.txt`, `results/kernel-build.txt` and `docs/guide/kernel-build.md`. |
-| Engine | Prefill and decode both run on the NPU. It derives from happyme531's work (AGPL-3.0). Source in `engine/`, with a build script. |
+| Engine | I measured prefill and decode on the RK3588 NPU with an earlier build. The source in `engine/` derives from happyme531's work (AGPL-3.0). I built `mtp_bench` from a clean checkout in an aarch64 Linux container. See `results/engine-build.txt`. I have not yet run that binary on the board. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
 | Service | There isn't one. For now a launcher reloads the model on every request. |
 | Mesa | `rocket` with teflon for int8 convolutional networks. A separate track: the LLM does not go through it. |
