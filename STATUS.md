@@ -5,7 +5,7 @@
 - The 18 patches on `v7.4-rc4`, the kernel base and NPU branch commits: `results/kernel-series.txt`, `kernel/patches/`, `results/kernel-base.txt`.
 - The kernel config, reconstructed and verified: `results/kernel-config.txt`.
 - The kernel build (Image, NPU DTB, modules): `results/kernel-build.txt`; steps in `docs/guide/kernel-build.md`.
-- The engine builds: `results/engine-build.txt` (neither run on the board); the server build (`TARGET=server`) is recorded too, covering the AArch64 build and `serve --help` in the container: `results/service-engine-build.txt`.
+- The engine builds: `results/engine-build.txt` (neither run on the board); the server build (`TARGET=server`) is recorded too, covering the AArch64 build and `serve --help` in the container: `results/service-engine-build.txt`. The clean-clone rebuild recipe is `docs/guide/engine-build.md`, linked from the kernel build guide.
 - Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`; slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
 - KittenTTS 2 Pico voice provenance (metadata only, no weights) and static graph verification (local copy matches the pinned hash); no converter launched: `results/voice-source.txt`, `results/voice-conversion.txt`.
 - onnx2tf frontend availability in the dev container, read-only: absent; binary dependency resolution of onnx2tf 2.6.9 for the container Python blocked; nothing installed: `results/voice-frontend.txt`, `results/voice-resolver.txt`.

@@ -204,3 +204,6 @@ record does not present a boot or a recovery as tested.
   the modules, with the digests of the observed build. It says nothing
   about booting or performance. The slot preflight record is separate
   and performed no reboot.
+- The engine binary is built separately, from `engine/`, not from this
+  tree. The recipe for building `mtp_bench` from a clean clone on an
+  aarch64 Linux host is [engine build](engine-build.md).
