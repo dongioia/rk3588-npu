@@ -1,0 +1,18 @@
+Service engine build record (TARGET=server)
+date=2026-12-12
+environment=aarch64 Linux build container, cargo registry cache offline
+commit=38ffc450b570065029d9cadacc99c65196432b72
+submodule=12254e48d965abe50b643109f14f9e0f318eeac6
+recipe_sha256=e959680719d41e72e652eed457a9eca80b9d65b15530c5e768a55e828bedd7f4
+build_command_note=WORK is the root of a fresh checkout of this repository on the build host; its absolute path is private and left out
+build_command=TARGET=server CARGO_NET_OFFLINE=true OUT="$WORK/build" bash "$WORK/engine/build.sh"
+build_exit=0
+build_log=$WORK/build.log, kept on the build host
+binary=open_rknpu2_lm_infer
+binary_path=$WORK/build/target/release/open_rknpu2_lm_infer
+elf=ELF64, Type: DYN (Position-Independent Executable file), Machine: AArch64
+sha256=393674d1ecb969c490a46359875514e508f6da061924a22aaaf1ca1cfd7e0510
+machine=AArch64
+verify_command=open_rknpu2_lm_infer serve --help
+serve_help_exit=0
+serve_help_fragment=Serve the OpenAI chat and text completion endpoints / Usage: open_rknpu2_lm_infer serve [OPTIONS] / -m, --model <MODEL> Native safetensors model directory [env: RKNPU_MODEL=]

@@ -52,6 +52,17 @@ rocket-userspace commit and the sha256 of the binary are recorded in
 `results/engine-build.txt`. I have not run that binary on the board,
 so the numbers I measured are still not from this build.
 
+With `TARGET=server engine/build.sh` the same script builds
+`open_rknpu2_lm_infer`, the binary with the `serve` command, instead of
+`mtp_bench`; `TARGET` still defaults to `mtp_bench`. With the default
+`OUT` the binary lands in
+`engine/build/target/release/open_rknpu2_lm_infer`. I built it in an
+aarch64 Linux container; the record with the binary sha256 and the
+`serve --help` check is in `results/service-engine-build.txt`. That
+check covers the AArch64 build and the help output in the container. I
+have not run the binary on the board; serving a real request, the
+residency on the NPU and the CPU fallback are still to be verified.
+
 To run it you need a kernel with all 18 patches in `kernel/patches/`:
 the engine uses the extended submit uAPI (patches 10 and 11) and the
 two private ioctls (17 and 18).

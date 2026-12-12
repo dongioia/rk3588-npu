@@ -1,18 +1,26 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Build the mtp_bench binary on an aarch64 Linux host.
+# Build an engine binary on an aarch64 Linux host.
 # Needs: cc, clang++, cmake, ninja, cargo, binutils.
 #
 #   OUT               build directory (default: ./build)
+#   TARGET            mtp_bench (default) or server; server builds the
+#                     open_rknpu2_lm_infer binary with the serve command
 #   ROCKET_USERSPACE  rocket-userspace checkout
 #                     (default: ./third_party/rocket-userspace)
 #   CARGO_FLAGS       extra cargo flags (default: --locked)
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 out=${OUT:-$here/build}
+target=${TARGET:-mtp_bench}
 rocket=${ROCKET_USERSPACE:-$here/third_party/rocket-userspace}
 extra=$here/extra
 read -r -a cargo_flags <<< "${CARGO_FLAGS:---locked}"
+case $target in
+    mtp_bench) cargo_select=(--example mtp_bench); out_bin=examples/mtp_bench ;;
+    server) cargo_select=(--bin open_rknpu2_lm_infer); out_bin=open_rknpu2_lm_infer ;;
+    *) echo "unknown TARGET: $target; use mtp_bench or server" >&2; exit 1 ;;
+esac
 test -f "$rocket/CMakeLists.txt" || {
     echo "rocket-userspace not found: run git submodule update --init" >&2
     exit 1
@@ -42,8 +50,8 @@ export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$out/target}
 export RK_NPU_MATMUL_ROOT=$here/src/kernels/rocket_t1
 export RK_NPU_ENABLE_TRACE=OFF
 export RKNPU_PROJECT_NAME=open_rknpu2_lm_infer
-cargo rustc --release "${cargo_flags[@]}" --example mtp_bench -- \
+cargo rustc --release "${cargo_flags[@]}" "${cargo_select[@]}" -- \
     -C link-arg="$out/gate.o" -C link-arg="$out/head.o" \
     -C link-arg=-Wl,--wrap=g1w8_rocket_submit_tasks_pre \
     -C link-arg="$out/w8-ledger.o" -C link-arg="$out/libw8-provider.a"
-echo "built: $CARGO_TARGET_DIR/release/examples/mtp_bench"
+echo "built: $CARGO_TARGET_DIR/release/$out_bin"
