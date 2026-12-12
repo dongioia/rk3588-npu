@@ -1,0 +1,36 @@
+lxask source provenance
+=======================
+
+Recorded 2026-12-12. Provenance only: the source was already present as a
+local clone; nothing was downloaded, installed, converted or run. Whether
+the source is compatible with the stack is a separate, later check.
+
+Repository: https://github.com/arxhr007/lxask
+Origin verified with git remote -v: the URL above, fetch and push.
+Revision:   the clone's HEAD is the pinned commit, working tree clean.
+Commit:     49748f2f5b408f1fc332c9c3c6c147b49500c850
+            2026-12-09 02:55:03 +0530, "build(deps): bump gradio from
+            6.32.0 to 6.33.0 (#66)"
+License:    MIT (LICENSE at that revision). NOTICE adds that bundled
+            model artifacts keep their own licences; not evaluated here.
+
+Fingerprint of that revision, computed with git version 2.54.0
+(Apple Git-157): git archive --format=tar on the commit, no prefix, no
+compression. Two runs gave the same size and hash.
+
+commit=49748f2f5b408f1fc332c9c3c6c147b49500c850
+archive_sha256=7e19520ea2ace87b188eda6716d76dbb4d2bc8bf8cff6cb495c93d77252fa99b
+archive_bytes=11571200
+license=MIT
+
+Portable command, starting from a clone:
+
+  git clone https://github.com/arxhr007/lxask
+  cd lxask
+  git checkout 49748f2f5b408f1fc332c9c3c6c147b49500c850
+  git archive --format=tar 49748f2f5b408f1fc332c9c3c6c147b49500c850 | wc -c
+  git archive --format=tar 49748f2f5b408f1fc332c9c3c6c147b49500c850 | sha256sum
+
+Expected: 11571200 bytes and SHA-256
+7e19520ea2ace87b188eda6716d76dbb4d2bc8bf8cff6cb495c93d77252fa99b.
+The hash depends on the git version used for the archive.

@@ -10,6 +10,7 @@
 - Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`.
 - Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
 - KittenTTS 2 Pico voice provenance, metadata only, no weights downloaded: `results/voice-source.txt`.
+- lxask source provenance at the pinned revision, git-archive fingerprint, nothing downloaded or run: `results/lxask-source.txt`.
 
 ## In progress
 
@@ -21,9 +22,8 @@ Nothing.
 
 ## Next
 
-Install the new slot per the preflight plan: "Install without reboot" (its own
-authorization; writes files, regenerates grub.cfg, no boot); first boot is a separate
-step that waits for the owner at the board. Then rebuild and measure from this repository.
+Read-only reconnaissance of the slot before staging: recheck the slot against `results/kernel-slot-preflight.txt`, no writes,
+no install, no reboot; the unprivileged read of `grub.cfg` was denied and the owner was notified. Install and first boot wait for the owner.
 
 ## Later
 

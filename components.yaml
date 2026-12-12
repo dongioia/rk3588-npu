@@ -78,3 +78,17 @@ tts:
   onnx_sha256: 1968e082b71154a1e0e64ebea01d659b75683729b23869d021e183364dcd338a
   model_license: Apache-2.0                   # pico model card, at the revision above
   source_license: Apache-2.0                  # GitHub LICENSE; models licensed separately
+
+lxask:
+  # Command assistant, not the coding agent: its source is still open.
+  # Acquired as a local clone; provenance recorded 2026-12-12 from that
+  # clone only: no download, nothing installed or run. Compatibility with
+  # the stack is a separate, later check.
+  # Full provenance record: results/lxask-source.txt
+  source_repository: https://github.com/arxhr007/lxask
+  source_commit: 49748f2f5b408f1fc332c9c3c6c147b49500c850
+  source_license: MIT                         # LICENSE at that revision
+  # Attributes of the reproducible git tar of this commit, computed with
+  # git archive --format=tar, no prefix, no compression, git 2.54.0.
+  archive_sha256: 7e19520ea2ace87b188eda6716d76dbb4d2bc8bf8cff6cb495c93d77252fa99b
+  archive_bytes: 11571200
