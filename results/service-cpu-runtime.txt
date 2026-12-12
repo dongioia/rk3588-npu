@@ -1,0 +1,11 @@
+Service CPU runtime availability record (CPU fallback candidate)
+date=2026-12-12
+environment=board running the recorded kernel; check over a non-interactive SSH shell, ordinary user
+kernel=7.4.0-rc4-npu-s104p
+guard=R74 gate pin exit 0 on the same boot; max thermal zone 49000, veto 80000 (millidegrees C)
+lookup=command -v llama-server returned no path (exit 1)
+command=llama-server --version not run; the binary is absent from PATH
+dev_accel=absent on this boot (/dev/accel does not exist; the rocket driver is not loaded)
+scope=limited to the PATH of the SSH shell tested (/usr/local/sbin:/usr/local/bin:/usr/bin); covers availability of the candidate CPU executable only, not inference, and not absence in directories outside that PATH
+cpu_runtime=not-on-path
+next_test=the CPU fallback still needs a runtime; llama-server is not on the board PATH and this unit made no install, so the fallback stays unverified

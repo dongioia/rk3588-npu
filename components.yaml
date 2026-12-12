@@ -61,6 +61,7 @@ service:
   repository: unverified             # does not exist yet
   commit: unverified
   license: unverified
+  cpu_fallback_check: results/service-cpu-runtime.txt   # 2026-12-12: llama-server is not on the board PATH; the CPU fallback is still unprovided
 
 tts:
   # KittenTTS 2 Pico voice entry, pinned for the first feasibility check.

@@ -27,4 +27,4 @@ Read-only reconnaissance of the slot before staging: recheck against `results/ke
 
 ## Later
 
-A service that keeps the model loaded on the NPU and falls back to the CPU when the NPU is missing. The server build produces a binary with a `serve` command; serving a real request, the residency on the NPU and the CPU fallback are still to be verified. Then the install guide.
+A service that keeps the model loaded on the NPU and falls back to the CPU when the NPU is missing. The server build produces a binary with a `serve` command; serving a real request, the residency on the NPU and the CPU fallback are still to be verified. The CPU fallback candidate `llama-server` was looked up on the board and is not on the tested PATH (`results/service-cpu-runtime.txt`). Then the install guide.
