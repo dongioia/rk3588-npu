@@ -11,6 +11,7 @@
 - Slot preflight and return plan: `results/kernel-slot-preflight.txt` (provisional budget; default kept; no install, no reboot).
 - KittenTTS 2 Pico voice provenance, metadata only, no weights downloaded: `results/voice-source.txt`.
 - lxask source provenance at the pinned revision, git-archive fingerprint, nothing downloaded or run: `results/lxask-source.txt`.
+- lxask interface review at that revision, reduced to the client-to-service path: JSON over a socket, local llama.cpp inference, not OpenAI-compatible; catalog aligned: `results/lxask-interface.txt`.
 
 ## In progress
 
@@ -22,8 +23,7 @@ Nothing.
 
 ## Next
 
-Read-only reconnaissance of the slot before staging: recheck the slot against `results/kernel-slot-preflight.txt`, no writes,
-no install, no reboot; the unprivileged read of `grub.cfg` was denied and the owner was notified. Install and first boot wait for the owner.
+Read-only reconnaissance of the slot before staging: recheck against `results/kernel-slot-preflight.txt`, no writes, no install, no reboot; the denied `grub.cfg` read was reported to the owner. Install and first boot wait for the owner.
 
 ## Later
 

@@ -1,0 +1,27 @@
+lxask interface review: connecting the assistant to the service
+================================================================
+
+Recorded 2026-12-12. Static reading only, at the pinned commit
+49748f2f5b408f1fc332c9c3c6c147b49500c850 (see results/lxask-source.txt). Nothing
+was executed, installed, downloaded or run; no performance measurement, no board
+check. Paths are relative to the repository root at that commit.
+
+lxask is a command assistant, not a coding agent. The client talks to the lxask
+service over a socket, one newline-terminated JSON object per direction, and
+inference runs in-process through local llama.cpp on a local GGUF file. There is
+no OpenAI surface: no HTTP, no /v1/chat/completions, no OpenAI request or reply.
+
+To use a resident OpenAI service from the lxask client you must adapt the
+inference boundary (the Llm::ask / Llm::chat call site in lxask-llm/src/lib.rs),
+or keep the local llama.cpp backend; no setting holds an external model URL.
+Reverse direction, in one line: an OpenAI-API client cannot use the lxask service
+as it stands, because the service speaks only this custom JSON-over-socket one.
+
+client_setting=LXASK_SERVER=host:port (or `server =` in $LXASK_HOME/settings, config.rs:186 `remote_server`) plus the token LXASK_TOKEN / `token =` / $LXASK_HOME/token (config.rs:199-220 `token`); it addresses a remote lxask server, not an OpenAI backend
+request_route=no HTTP routes; Unix socket $XDG_RUNTIME_DIR/lxask/lxask.sock (server.rs:50 `socket_path`, peer-uid check server.rs:279-295) or raw TCP via `--listen` (main.rs:367, server.rs:391-401); message types ask/explain/sec/ping/stop dispatched on the JSON "type" field (server.rs:446-458, main.rs:742-753)
+request_format=one newline-terminated JSON object per request, max 8192 bytes (server.rs:37): {"type":"ask","question":..,"explain":..,"retry":..,"verify":..,"rag":..,"show_context":..,"command_only":..,"previous":..,"widget":..,"version":"1.5.18/ask2"} plus "token" on the network (main.rs:515 `message`, server.rs:46,110,156-157); no messages/model/stream fields
+response_format=one newline-terminated JSON object: {"stdout":..,"stderr":..,"code":0,"steps":[{"task":..,"command":..}],"model":..,"question":..} on success (main.rs:817-819), {"stdout":"","stderr":..,"code":N} on error (server.rs:421-423), code 3 = asked back (main.rs:771); no id/choices/usage fields
+inference_backend=in-process llama.cpp via the llama-cpp-2 bindings on a local GGUF file (lxask-llm/src/lib.rs:17-25,123-131 `open_model`; path from LXASK_MODEL, config.rs:51-53; ChatML prompt lib.rs:163 `chatml`; sampling lib.rs:303 `chat`; CPU threads lib.rs:45, offload only via LXASK_GPU_LAYERS lib.rs:98); no HTTP or OpenAI backend, no setting for an external model server
+source_evidence_client=rust/crates/lxask/src/main.rs:36-84,348-354,515-519,532-557,578-593; rust/crates/lxask/src/config.rs:184-220; rust/crates/lxask/src/server.rs:46-48,89-160; docs/usage.md:230-260; docs/configuration.md:41-44,79-85
+source_evidence_backend=rust/crates/lxask/src/server.rs:35-77,358-461; rust/crates/lxask/src/main.rs:358-376,433-468,742-820; rust/crates/lxask-llm/src/lib.rs:17-25,96-131,163-170,303-381; space/app.py:1-6,63-88,112-124; only listeners in the tree: server.rs:378 and main.rs:367
+openai_compatible_client=no
