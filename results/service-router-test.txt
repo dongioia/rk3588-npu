@@ -1,0 +1,26 @@
+Simulated router test record (HTTP API tests against the mock engine)
+date=2026-12-12
+environment=aarch64 Linux dev container; the test run log already existed there and was read read-only; nothing was re-run, recompiled or reinstalled
+scope=single named test of the HTTP router; the router is compiled against the mock Engine of the api_mock crate, no model, no NPU, no network
+test_name=qwen3_coder_schema_reaches_batch_and_streaming_parsers
+test_source=engine/src/engine/tests/api_mock/src/http_tests.rs:229
+test_summary=the test posts a tools schema and a canned Qwen3-Coder-style tool call to the router and checks that the parsed arguments reach both the batch response and the streaming (SSE) chunks, including tool_choice "none"
+endpoint=/v1/chat/completions, the route the test posts to (engine/src/engine/tests/api_mock/src/http_tests.rs:28)
+backend=mock: the request body uses model "mock" (engine/src/engine/tests/api_mock/src/http_tests.rs:19) and the Engine is the mock struct of engine/src/engine/tests/api_mock/src/lib.rs; the assertions are on the parsed tool calls, not on generated text
+source_check=the test crate sources in the container tree and in this repository are identical (sha256 of the repository copy):
+  http_tests.rs 7d1b2f6216a669f9d2ba91cd8893e9cf37a2d87b005ee04eb31f973744f60689
+  lib.rs 3a9f35a2fd31dbe5690df30ff90c986a6bd904d19b9071a227ee1012d313e031
+  local_support.rs 73a3a3055511a7b819ac9d75916e307aed8b25799bc0b25913f44ce8ee9a9f65
+  Cargo.toml e72f4655b4d08791e0fb9b60ab9f7c01ebc81112e556bdcef9820723d35390f4
+log=$WORK/router-test.log, kept in the dev container; WORK is the container work root, its absolute path is private and left out
+run_note=the run selected the single test by name; the result line shows 63 filtered out
+test_log_block:
+    Running unittests src/lib.rs (target/debug/deps/api_mock_tests-cf1b9c770d967b78)
+
+running 1 test
+test http_tests::qwen3_coder_schema_reaches_batch_and_streaming_parsers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s
+
+test_exit=0
+not_covered=not a real request to a served model, not model inference, not NPU residency; those remain unverified

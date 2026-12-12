@@ -42,6 +42,7 @@ engine:
       archive_sha256: 1163c755cf01280b47f9901da8dbab9695fc75e6eb9c35dc14017631a67485ba
       archive_bytes: 16230400
   server_build: results/service-engine-build.txt   # TARGET=server: the open_rknpu2_lm_infer binary with the serve command; the check covers the AArch64 build and serve --help in the container, no service availability claim
+  router_test: results/service-router-test.txt     # 2026-12-12: the HTTP router test passes against the mock engine on /v1/chat/completions; simulated backend, no real request, no inference, no NPU residency
 
 model:
   repository: happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588
