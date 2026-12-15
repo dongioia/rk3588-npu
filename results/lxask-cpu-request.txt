@@ -1,0 +1,57 @@
+lxask CPU request on the ROCK 5B+, 2026-12-12
+
+I tested the official v1.5.18 binary and GGUF on the CPU. I checked
+both files against the release checksums before and after transfer.
+The source review used a different revision. I recorded the suggested
+command as text and did not execute it.
+
+repository=https://github.com/arxhr007/lxask
+release_tag=v1.5.18
+release_commit=5d72cf7d940beb508b0b0305ecb5d7a33241cba8
+catalog_pin_difference=the catalog pin recorded in results/lxask-source.txt (49748f2f5b408f1fc332c9c3c6c147b49500c850) is a different commit from the release tag; the assets used here come from the tag, not from the pin
+license=MIT (release LICENSE asset read before use; the NOTICE asset says the model artifacts keep their own licences, not evaluated here)
+license_asset_bytes=1080
+license_asset_sha256=15b3fd1469e4bb477c6049f06c28e371842acd8c58cdfc2474d7903d0a45b3cc
+notice_asset_bytes=2913
+notice_asset_sha256=d8f7c66d505ff974d742fdfc6816abd9abb7fe4d9534bf6664f9371388cccd27
+sums_asset_url=https://github.com/arxhr007/lxask/releases/download/v1.5.18/SHA256SUMS
+sums_asset_bytes=1173
+sums_asset_sha256=8f825aa4137d0fdd176440022ddaa06a612a7e5f4b9396b113d0022b1727902f
+
+The two assets used, with their release URLs:
+
+binary_asset_url=https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-aarch64
+binary_bytes=9305200
+binary_sha256=dc53d1e451da792548d671c0c9b06c5947fc0446f25191a6e232b031eb5217ab
+
+model_asset_url=https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-round4-Q4_K_M.gguf
+model=lxask-round4-Q4_K_M.gguf
+model_bytes=986048064
+model_sha256=023ee206403c7fc96a9be13e1aec761dd798d73c6d2f876a6c09c392dbf9cbc5
+
+version=1.5.18 (lxask --version on the board; matches the release tag)
+arch=aarch64 (uname -m)
+kernel=7.4.0-rc4-npu-s104p (uname -r)
+
+temp_before_millidegrees_c=48076 (max thermal zone)
+temp_during_and_after_millidegrees_c=49000 (max thermal zone; veto 80000, never approached)
+
+The request, with a recipe relative to the run directory:
+
+prompt=show the current date
+backend=CPU (in-process llama.cpp on the explicit local model file; no offload variable set, no server, no network)
+config=LXASK_HOME fresh and empty, LXASK_UPDATE_CHECK=off; --no-rag and --command-only are available in this version (read from its own --help) and were used
+recipe=lxask --model <model file> --no-rag --command-only "show the current date"
+
+The actual answer, as text:
+
+answer=date
+request_exit=0
+executed_answer=no
+
+Evidence that the inference was local: the run's stderr carried
+"lxask: loading the model, this takes a few seconds" and
+"lxask: no docs index ..., answering from the model alone", and the record
+the tool writes for its last request names the model file and the version:
+
+{"time":"2026-12-12T18:47:30","question":"show the current date","steps":[{"task":"show the current date","command":"date"}],"model":"lxask-round4-Q4_K_M.gguf","version":"1.5.18"}

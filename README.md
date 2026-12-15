@@ -22,6 +22,8 @@ detail is unimportant.
 
 ## Where to look
 
+- [lxask CPU request](results/lxask-cpu-request.txt) with the official v1.5.18 binary and model.
+
 - [Rebuild the test initramfs](kernel/README.md#rebuild-the-test-initramfs-offline) and compare the [output hashes](results/initramfs-rebuild.json).
 
 - `STATUS.md`: what is done and what comes next.

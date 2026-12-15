@@ -116,12 +116,8 @@ tts:
   # results/voice-cpu-probe.txt.
 
 lxask:
-  # Command assistant, not a coding agent. Acquired as a local clone;
-  # provenance recorded 2026-12-12 from that clone only: nothing was
-  # downloaded, installed or run. The client talks JSON over a socket;
-  # inference calls local llama.cpp. It is not OpenAI-compatible.
-  # Records: results/lxask-source.txt (provenance) and
-  # results/lxask-interface.txt (static interface check).
+  # The source review and the CPU run used different revisions.
+  # See results/lxask-source.txt and results/lxask-cpu-request.txt.
   source_repository: https://github.com/arxhr007/lxask
   source_commit: 49748f2f5b408f1fc332c9c3c6c147b49500c850
   source_license: MIT                         # LICENSE at that revision
@@ -130,3 +126,20 @@ lxask:
   # git archive --format=tar, no prefix, no compression, git 2.54.0.
   archive_sha256: 7e19520ea2ace87b188eda6716d76dbb4d2bc8bf8cff6cb495c93d77252fa99b
   archive_bytes: 11571200
+  release:                                    # official release used for the first real run
+    tag: v1.5.18
+    commit: 5d72cf7d940beb508b0b0305ecb5d7a33241cba8   # the release tag commit; different from source_commit (the catalog pin)
+    license: MIT                              # LICENSE asset of the release, read before use; NOTICE: model artifacts keep their own licences, not evaluated
+    license_asset_sha256: 15b3fd1469e4bb477c6049f06c28e371842acd8c58cdfc2474d7903d0a45b3cc
+    binary:
+      url: https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-aarch64
+      bytes: 9305200
+      sha256: dc53d1e451da792548d671c0c9b06c5947fc0446f25191a6e232b031eb5217ab
+    model:
+      name: lxask-round4-Q4_K_M.gguf
+      url: https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-round4-Q4_K_M.gguf
+      bytes: 986048064
+      sha256: 023ee206403c7fc96a9be13e1aec761dd798d73c6d2f876a6c09c392dbf9cbc5
+      license: unknown                        # the NOTICE says the model artifacts keep their own licences; not evaluated
+    sums_sha256: 8f825aa4137d0fdd176440022ddaa06a612a7e5f4b9396b113d0022b1727902f   # the release SHA256SUMS asset; digests verified before the copy and on the board before running
+    cpu_request: results/lxask-cpu-request.txt # 2026-12-12: one real request on the board CPU; the answer was captured as text, not executed
