@@ -14,6 +14,8 @@ for the different model formats, output checks and limits.
 I then tested [partial prompt blocks](results/rocket-tail.md). With
 `rocket_batch_tail` enabled, a 30-token shell prompt took 1.15 s
 instead of 4.42 s (median of three pairs). I left it off by default.
+In a [short-tail sweep](results/tail-sweep.md), batching first won
+consistently at seven remaining tokens, including after a full block.
 
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
