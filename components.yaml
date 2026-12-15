@@ -143,3 +143,22 @@ lxask:
       license: unknown                        # the NOTICE says the model artifacts keep their own licences; not evaluated
     sums_sha256: 8f825aa4137d0fdd176440022ddaa06a612a7e5f4b9396b113d0022b1727902f   # the release SHA256SUMS asset; digests verified before the copy and on the board before running
     cpu_request: results/lxask-cpu-request.txt # 2026-12-12: one real request on the board CPU; the answer was captured as text, not executed
+
+quality_reference:
+  repository: Qwen/Qwen3.5-4B
+  source: https://huggingface.co/Qwen/Qwen3.5-4B
+  revision: 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+  license: Apache-2.0
+  files:
+    config.json:
+      bytes: 3161
+      sha256: ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670
+    model.safetensors.index.json:
+      bytes: 76196
+      sha256: cf3f798ee02ba45f9622aa8892a47369ab667d0afbf154ee7c2212de42e6302d
+    model.safetensors-00001-of-00002.safetensors:
+      bytes: 5329398688
+      sha256: 26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61
+    model.safetensors-00002-of-00002.safetensors:
+      bytes: 3990429408
+      sha256: cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188

@@ -1,0 +1,61 @@
+{
+  "rows": 129,
+  "vocab": 248320,
+  "sha256": [
+    "4984c16b76eae435d965898b000b7bdf2fda07e7e5aaba9e244a9fd32092ba26",
+    "514d7927e708723d3f2bb0e260cc98eb6016a76dec782c5304f5109cc1d2f031"
+  ],
+  "top1_matches": 127,
+  "target_hits": [
+    127,
+    129
+  ],
+  "mean_nll": [
+    0.0693612010178919,
+    0.023156426025686728
+  ],
+  "mean_kl_ref_to_actual": 0.3053380244374744,
+  "different_top1_one_based": [
+    26,
+    32
+  ],
+  "disagreements": [
+    {
+      "position": 26,
+      "fp32": 4383,
+      "rocket": 15,
+      "rocket_rank_in_fp32": 3,
+      "fp32_rank_in_archive": 4166,
+      "fp32_margin": 1.877767562866211,
+      "archive_margin": 23.74218249320984
+    },
+    {
+      "position": 32,
+      "fp32": 6163,
+      "rocket": 15,
+      "rocket_rank_in_fp32": 3,
+      "fp32_rank_in_archive": 93,
+      "fp32_margin": 2.9432735443115234,
+      "archive_margin": 12.429007530212402
+    }
+  ],
+  "fp32": {
+    "shape": [
+      129,
+      248320
+    ],
+    "states": [
+      33,
+      129,
+      2560
+    ],
+    "logits_sha256": "4984c16b76eae435d965898b000b7bdf2fda07e7e5aaba9e244a9fd32092ba26",
+    "states_sha256": "9f7994d6269ccac7cf9db967f58a55ca730e256a6bcbdc2f7eca9714fd0f33d0",
+    "prompt": "0741f361b9d90549d5c21869b12d7e3d2c72d92822aa8723ac417578f398d079",
+    "targets": "8e3014053341f199b4c32253d67d8fbc7149e5c12f2ea6fdb8f05d5f67196a3b",
+    "transformers": "5.15.1",
+    "torch": "2.15.0"
+  },
+  "candidate": "Archived R05 W4A8 logits. Only the emitted IDs were verified again on the current server.",
+  "scope": "G1 greedy trace, teacher forced. No corpus perplexity."
+}
