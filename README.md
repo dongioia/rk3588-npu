@@ -20,8 +20,8 @@ I also checked [live-prefix reuse](results/cache-sweep.md). A 128-token
 hit saved 1,119 jobs in each of 24 paired requests.
 
 I compared the same G1 trace with an [independent FP32 reference](results/g1-reference.md).
-The top choice matched at 127 of 129 positions. I am keeping batching
-optional while I investigate the two differences.
+The top choice matched at 127 of 129 positions. The [live logits](results/live-logits.md)
+matched the archived W4A8 trace byte for byte.
 
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 

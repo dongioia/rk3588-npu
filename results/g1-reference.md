@@ -23,8 +23,8 @@ in free generation.
   rows. I recorded 33 hidden-state arrays for later diagnosis.
 - For a distribution comparison I used an archived R05 W4A8 dump.
   Its prompt and all row maxima matched the G1 trace. Mean KL from
-  FP32 to that archive was 0.30534 nats per position. The current HTTP
-  server supplied IDs only. Its KL and per-layer errors remain unknown.
+  FP32 to that archive was 0.30534 nats per position. I later [captured the live server logits](live-logits.md)
+  and confirmed the same result directly.
 
 I used the second machine for numerical checks only. The timing results
 come from the board. The two models differ in precision, weight

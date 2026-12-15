@@ -314,6 +314,9 @@ fn run_generation(
         ensure!(job.input.images.is_empty() && !job.input.tokens.is_empty(),
                 "Rocket accepts nonempty text prompts only");
     }
+    let trace = if native {
+        g1_trace::begin(&job.input.tokens, job.request.max_tokens)?
+    } else { None };
     let common_prefix_tokens = if job.request.cache_prompt.unwrap_or(cache_prompt && !native) {
         cache.reusable(&job.input, model.position())
     } else {
@@ -439,6 +442,9 @@ fn run_generation(
                 cache.append_token(anchor);
                 decode_calls += 1;
                 consumed_tokens += 1;
+            }
+            if trace.is_some() {
+                g1_trace::logits(&cache.logits)?;
             }
             sampled = [sampler.sample(&cache.logits)?];
             &sampled
@@ -572,4 +578,78 @@ fn run_generation(
         strategy_fallbacks = %result.stats["strategy_fallbacks"], "generation finished");
     progress.phase(Phase::Finished);
     send_event(job, GenerationEvent::Finished(result))
+}
+
+/// One offline G1 trace per validation process. Never configured via HTTP.
+pub(crate) mod g1_trace {
+    use anyhow::{Result, ensure};
+    use std::{cell::RefCell, fs::File, io::Write, path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
+
+    struct Trace {
+        logits: File,
+        hidden: File,
+        next: usize,
+    }
+    thread_local! {
+        static ACTIVE: RefCell<Option<Trace>> = const { RefCell::new(None) };
+    }
+    static STARTED: AtomicBool = AtomicBool::new(false);
+
+    pub(super) struct Scope;
+    impl Drop for Scope {
+        fn drop(&mut self) {
+            ACTIVE.with(|slot| { slot.borrow_mut().take(); });
+        }
+    }
+
+    pub(super) fn begin(ids: &[u32], limit: usize) -> Result<Option<Scope>> {
+        let Some(dir) = std::env::var_os("RK_G1_TRACE") else { return Ok(None) };
+        if STARTED.load(Ordering::Relaxed) { return Ok(None); }
+        ensure!(std::env::var("RK_VALIDATE_IDS").as_deref() == Ok("1")
+            && ids.len() == 512 && limit == 129, "expected G1 validation");
+        let dir = PathBuf::from(dir);
+        let fixture: Vec<Vec<u32>> = serde_json::from_slice(&std::fs::read(dir.join("prompt.json"))?)?;
+        ensure!(fixture.len() == 1 && fixture[0].as_slice() == ids, "unexpected G1 prompt");
+        ensure!(!STARTED.swap(true, Ordering::Relaxed), "concurrent G1 trace");
+        let open = |name: &str| {
+            let mut opts = File::options();
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut opts, 0o600);
+            opts.create_new(true).write(true).open(dir.join(name))
+        };
+        let trace = Trace { logits: open("logits.f32le")?, hidden: open("hidden.f32le")?, next: 0 };
+        ACTIVE.with(|slot| *slot.borrow_mut() = Some(trace));
+        Ok(Some(Scope))
+    }
+
+    fn write(file: &mut File, values: &[f32]) -> Result<()> {
+        ensure!(values.iter().all(|x| x.is_finite()), "nonfinite G1 row");
+        let bytes: Vec<u8> = values.iter().flat_map(|x| x.to_le_bytes()).collect();
+        file.write_all(&bytes)?;
+        Ok(())
+    }
+
+    pub(super) fn logits(values: &[f32]) -> Result<()> {
+        ACTIVE.with(|slot| {
+            if let Some(t) = slot.borrow_mut().as_mut() {
+                ensure!(values.len() == 248320 && t.next < 129, "G1 logit geometry");
+                write(&mut t.logits, values)?;
+                t.next += 1;
+            }
+            Ok(())
+        })
+    }
+
+    pub(crate) fn hidden(end: usize, layer: usize, values: &[f32]) -> Result<()> {
+        if !(535..=537).contains(&end) && !(541..=543).contains(&end) { return Ok(()); }
+        ACTIVE.with(|slot| {
+            if let Some(t) = slot.borrow_mut().as_mut() {
+                ensure!(values.len() == 2560 && end == 512 + t.next && layer <= 32, "G1 hidden geometry");
+                t.hidden.write_all(&(end as u32).to_le_bytes())?;
+                t.hidden.write_all(&(layer as u32).to_le_bytes())?;
+                write(&mut t.hidden, values)?;
+            }
+            Ok(())
+        })
+    }
 }

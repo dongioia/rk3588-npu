@@ -211,6 +211,10 @@ impl Qwen35 {
             )?;
             self.phases.merge(other_timings);
         } else {
+            let h = self.config.hidden_size;
+            if rows == 1 {
+                crate::engine::g1_trace::hidden(position + 1, 0, &self.work.hidden[..h])?;
+            }
             for (i, layer) in self.layers.iter_mut().enumerate() {
                 ensure!(
                     !cancelled.is_some_and(|c| c.load(Ordering::Relaxed)),
@@ -225,6 +229,9 @@ impl Qwen35 {
                     &mut self.phases,
                     self.paging.as_ref(),
                 )?;
+                if rows == 1 {
+                    crate::engine::g1_trace::hidden(position + 1, i + 1, &self.work.hidden[..h])?;
+                }
                 self.features
                     .record(i, &self.work.hidden[..rows * self.config.hidden_size]);
             }
