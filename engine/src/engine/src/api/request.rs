@@ -489,7 +489,12 @@ pub(super) fn parse_request(
     Ok(ParsedRequest {
         request: GenerationRequest {
             prompt,
-            rocket_batch_tail: boolean(&v, "rocket_batch_tail", false)?,
+            rocket_batch_tail: match v.get("rocket_batch_tail") {
+                None | Some(Value::Null | Value::Bool(false)) => crate::engine::RocketTail::Off,
+                Some(Value::Bool(true)) => crate::engine::RocketTail::On,
+                Some(Value::String(mode)) if mode == "auto" => crate::engine::RocketTail::Auto,
+                _ => return Err(ApiError::invalid("expected a boolean or auto", "rocket_batch_tail")),
+            },
             cache_prompt: v
                 .get("cache_prompt")
                 .filter(|x| !x.is_null())

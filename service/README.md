@@ -48,3 +48,22 @@ The server handles one generation at a time. Send the conversation history
 with each chat request. To reuse live state, request cache_prompt explicitly.
 A partial match triggers a fresh prefill. Cancellation invalidates the
 saved prefix. The launcher does not replay a failed request on CPU.
+
+## Short prompts
+
+On the Rocket server I use `"rocket_batch_tail": "auto"` to process
+a remainder of seven or more tokens as a padded matrix. The server
+counts tokens after any confirmed prefix reuse. The setting is optional.
+Omitting it keeps the original single-token treatment of partial blocks.
+For example, the following request assumes an isolated local server
+without API-key authentication and a valid model name in MODEL.
+
+```sh
+curl -fsS http://127.0.0.1:8080/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d "{\"model\":\"$MODEL\",\"prompt\":\"The capital of Italy is\",\"max_tokens\":8,\"temperature\":0,\"rocket_batch_tail\":\"auto\"}"
+```
+
+See the [selection checks](../results/auto-tail.md). Keep
+`RK_G1_TRACE` unset for everyday use. It records model state and
+requires a dedicated validation fixture.

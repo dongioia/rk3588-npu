@@ -326,7 +326,7 @@ fn run_with_sampling(
         preserve_tool_markers: false,
         input: crate::input::PreparedInput::text(vec![4]),
         request: GenerationRequest {
-            rocket_batch_tail: false,
+            rocket_batch_tail: Default::default(),
             prompt: Prompt::Tokens(vec![4]),
             cache_prompt: None,
             sampling,
@@ -409,7 +409,7 @@ fn cache_prompt_default_and_request_override_control_real_prefix_reuse() -> Resu
                     preserve_tool_markers: false,
                     input: crate::input::PreparedInput::text(tokens.clone()),
                     request: GenerationRequest {
-                        rocket_batch_tail: false,
+                        rocket_batch_tail: Default::default(),
                         prompt: Prompt::Tokens(tokens.clone()),
                         cache_prompt,
                         sampling: greedy(),
@@ -568,7 +568,7 @@ fn failed_commit_does_not_publish_the_speculative_batch() -> Result<()> {
         preserve_tool_markers: false,
         input: crate::input::PreparedInput::text(vec![4]),
         request: GenerationRequest {
-            rocket_batch_tail: false,
+            rocket_batch_tail: Default::default(),
             prompt: Prompt::Tokens(vec![4]),
             cache_prompt: None,
             sampling: greedy(),
@@ -602,4 +602,14 @@ fn failed_commit_does_not_publish_the_speculative_batch() -> Result<()> {
         "only the initial anchor may have been published"
     );
     Ok(())
+}
+
+#[test]
+fn rocket_tail_policy_boundaries() {
+    use crate::engine::RocketTail;
+    for n in 0..=128 {
+        assert!(!RocketTail::default().batch(n));
+        assert_eq!(RocketTail::On.batch(n), (2..128).contains(&n));
+        assert_eq!(RocketTail::Auto.batch(n), (7..128).contains(&n));
+    }
 }

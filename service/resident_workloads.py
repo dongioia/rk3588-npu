@@ -81,7 +81,10 @@ def main():
     parser.add_argument('--prompt', type=Path, required=True)
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--tokenize', action='store_true')
-    parser.add_argument('--compare-tails', action='store_true',
+    tails = parser.add_mutually_exclusive_group()
+    tails.add_argument('--auto-tail', action='store_true',
+                       help='select the Rocket prefill path after cache reuse')
+    tails.add_argument('--compare-tails', action='store_true',
                         help='pair default and padded Rocket requests, including 127/128/129 tokens')
     args = parser.parse_args()
     if args.pid <= 0 or not 1 <= args.port <= 65535:
@@ -124,7 +127,7 @@ def main():
         return
     for key in ['warm', 'g1a', 'g1b', 'g1c', *inputs]:
         record = measure(args.port, args.pid, args.model, key, inputs.get(key, prompt),
-                         32 if key in inputs else 129)
+                         32 if key in inputs else 129, batch_tail="auto" if args.auto_tail else False)
         print(json.dumps(record), flush=True)
 
 

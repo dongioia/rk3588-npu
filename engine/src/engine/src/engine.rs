@@ -349,7 +349,7 @@ fn run_generation(
     model.reserve(job.input.tokens.len() + job.request.max_tokens)?;
     let tokens = &job.input.tokens[cached_tokens..];
     let full = tokens.len() / 128 * 128;
-    let batch_tail = native && job.request.rocket_batch_tail && tokens.len() - full > 1;
+    let batch_tail = native && job.request.rocket_batch_tail.batch(tokens.len() - full);
     let prepared = if native {
         model.prepare(if batch_tail { full.max(128) } else { full.max(1) })?;
         None

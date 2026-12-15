@@ -18,13 +18,32 @@ pub enum Prompt {
     },
 }
 
+/// Policy for the remaining rows after cached tokens and full blocks.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum RocketTail {
+    #[default]
+    Off,
+    On,
+    Auto,
+}
+
+impl RocketTail {
+    pub(super) fn batch(self, remaining: usize) -> bool {
+        match self {
+            Self::Off => false,
+            Self::On => (2..128).contains(&remaining),
+            Self::Auto => (7..128).contains(&remaining),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct GenerationRequest {
     pub prompt: Prompt,
     /// None inherits the server's --cache-prompt setting.
     pub cache_prompt: Option<bool>,
     /// Use the 128-row Rocket projection plan on a partial prompt block.
-    pub rocket_batch_tail: bool,
+    pub rocket_batch_tail: RocketTail,
     pub sampling: SamplingParams,
     pub max_tokens: usize,
     pub stop: Vec<String>,

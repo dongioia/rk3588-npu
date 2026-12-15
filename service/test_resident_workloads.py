@@ -31,6 +31,11 @@ class ResidentSchedule(unittest.TestCase):
         self.assertEqual(len(calls), 12)
         self.assertFalse(any(c.kwargs.get('batch_tail') for c in calls))
 
+    def test_auto(self):
+        calls = self.schedule('--auto-tail')
+        self.assertEqual(len(calls), 12)
+        self.assertTrue(all(c.kwargs['batch_tail'] == 'auto' for c in calls))
+
     def test_pairs(self):
         calls = self.schedule('--compare-tails')
         self.assertEqual(len(calls), 28)

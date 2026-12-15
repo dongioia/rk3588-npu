@@ -11,6 +11,11 @@ prompt with 129 generated tokens. In that run the CPU was faster on all seven sh
 examples. See the [resident service comparison](results/resident-http.md)
 for the different model formats, output checks and limits.
 
+For local HTTP requests, set `"rocket_batch_tail": "auto"` to
+[select the prefill path](results/auto-tail.md) using the tokens
+remaining after cache reuse. Omitting the field preserves the original
+behavior.
+
 I then tested [partial prompt blocks](results/rocket-tail.md). With
 `rocket_batch_tail` enabled, a 30-token shell prompt took 1.15 s
 instead of 4.42 s (median of three pairs). I left it off by default.
