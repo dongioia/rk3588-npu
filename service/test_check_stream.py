@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Local tests for check_stream.py against an ephemeral loopback server.
 
 Both cases run the real CLI in a subprocess against a ThreadingHTTPServer

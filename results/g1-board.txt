@@ -1,0 +1,29 @@
+ROCK 5B+ • single G1 request • 2026-12-15
+
+Kernel 7.4.0-rc4-npu-repo from v7.4-rc4 with the project patches.
+Build pins are recorded in kernel-build.txt. The board used the NPU
+device tree, a 1 GHz limit and stock CPU idle states. The server was
+not involved. The mtp_bench executable has SHA-256
+b107f3490e5e52feb133d20f9c7ad8bc85477dfc55b68de2389bcb30af5c2101.
+
+Qwen3.5-4B W4A8, 512 input tokens, draft 0, temperature 0, seed 42,
+context 4096, chunk 128. One warmup and one measured request.
+The 129 emitted IDs matched the native reference and the warmup.
+Engine counters over the process including warmup
+  jobs 141054    tasks 698946    batched_jobs 104382
+  core IRQ deltas 49286 + 49065 + 42703 = 141054, all on CPU 7
+  exit code 0
+Measured request
+  first token 5619.633 ms
+  decode 146.660 ms per token over the next 128 tokens
+  request 24392.080 ms
+  elapsed process 166.176 s including startup and warmup
+The maximum over 656 recorded thermal samples was 66.538 C.
+
+The first candidate boot stopped before inference on an SD tuning
+warning. The successful boot required a completed SDR104 calibration,
+card enumeration and clean error counters. Recovery needed a separate
+step to park the clock before checking the module reference count.
+Readback confirmed 200 MHz, zero references and restored IRQ settings.
+The board returned to the previous kernel. This one observation does
+not establish sustained throughput, HTTP residency or CPU fallback.

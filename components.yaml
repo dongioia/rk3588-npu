@@ -59,13 +59,18 @@ mesa:
   notes: upstream merge request 44390, three commits, not merged
 
 service:
-  repository: unverified             # does not exist yet
-  commit: unverified
-  license: unverified
-  cpu_fallback_check: results/service-cpu-runtime.txt   # 2026-12-12: llama-server is not on the board PATH; the CPU fallback is still unprovided
+  path: service/
+  license: MIT
+  native_build: results/service-native.txt
+  launcher: service/run_server.py
+  systemd_user_unit: service/rk3588-inference.service
+  cpu_loopback: results/service-cpu-loopback.txt
+  cpu_server_revision: 5f436dddb440a288ee5611d7d1eca564a6aca9f4
+  cpu_fallback_check: results/service-cpu-runtime.txt   # 2026-12-12: llama-server is not on the board PATH; historical PATH check before the native build
   cpu_build:
+    native_status: verified
     record: results/service-cpu-build.txt               # 2026-12-12: blocked, no binary; the llama-server sources are not in the pinned dependency
-    status: blocked                                     # CMake configure exits 1 at tools/CMakeLists.txt:27 (tools/server has no CMakeLists.txt); no source substituted
+    crate_status: blocked                               # CMake configure exits 1 at tools/CMakeLists.txt:27 (tools/server has no CMakeLists.txt); no source substituted
     dependency: llama-cpp-sys-2 0.1.161                 # crates.io registry; the only build dependency, pinned by lxask
     crate_sha256: e9bea77fde41bbc15a278891cd5edd2ba07c5260d162614b41080ba1f100b39b   # matches rust/Cargo.lock of the lxask clone; verified before extraction
     crate_bytes: 5834269

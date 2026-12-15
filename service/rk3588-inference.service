@@ -1,0 +1,15 @@
+[Unit]
+Description=Local RK3588 inference endpoint
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/rk3588-inference.env
+ExecStart=/usr/bin/python3 -IB ${LAUNCHER} --binary ${ENGINE} --model ${MODEL} --tune-cache ${CACHE} --cpu-binary ${CPU_SERVER} --cpu-model ${GGUF} --port ${PORT}
+KillSignal=SIGINT
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+Restart=no
+
+[Install]
+WantedBy=default.target

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Stream verification client for an OpenAI-compatible /v1/chat/completions endpoint.
 
 Sends --count streaming requests (default 1) with a short fixed prompt and
@@ -6,14 +7,18 @@ verifies each response end to end:
 
   * HTTP status (any non-success or connection error fails the run);
   * SSE content type (text/event-stream);
-  * every ``data:`` line is valid JSON (each line is one chunk, the same
-    parsing the engine's own tests use);
+  * strict UTF-8 on every raw line of the stream, keep-alive comments
+    included: undecodable bytes fail the run instead of being replaced;
+  * every ``data:`` line is valid JSON and a JSON object (each line is one
+    chunk, the same parsing the engine's own tests use);
   * at least some text is received (non-empty delta content);
   * the stream terminates with the ``[DONE]`` marker; a stream that ends
-    without it is reported as truncated.
+    without it is reported as truncated;
+  * with --expect, the text rebuilt from the deltas of each response must
+    equal the expected string exactly.
 
-The first failed request stops the run with a non-zero exit code; the run
-always reports how many requests completed.
+The first failed request stops the run with exit code 1 and no traceback;
+the run always reports how many requests completed.
 
 This client verifies transport-level completeness only. It says nothing about
 inference quality or about where the model ran.
@@ -46,11 +51,12 @@ def build_payload(model):
     }
 
 
-def check_one(base_url, model, timeout):
+def check_one(base_url, model, timeout, expect=None):
     """Send one streaming request and verify the full SSE response.
 
     Returns (chunks, text) on success; raises CheckError on the first
-    failed check.
+    failed check. When expect is given, the text rebuilt from the deltas
+    must equal it exactly.
     """
     url = base_url.rstrip("/") + "/v1/chat/completions"
     data = json.dumps(build_payload(model)).encode("utf-8")
@@ -93,7 +99,13 @@ def check_one(base_url, model, timeout):
                 raw = response.readline()
                 if not raw:
                     break
-                line = raw.decode("utf-8", "replace").strip()
+                try:
+                    line = raw.decode("utf-8").strip()
+                except UnicodeDecodeError as exc:
+                    raise CheckError(
+                        "stream is not valid UTF-8 at byte %d (%s)"
+                        % (exc.start, exc.reason)
+                    ) from exc
                 if not line or line.startswith(":"):
                     continue  # blank line or SSE comment (keep-alive)
                 if not line.startswith("data:"):
@@ -133,6 +145,11 @@ def check_one(base_url, model, timeout):
         text = "".join(pieces)
         if not text:
             raise CheckError("stream completed but carried no text")
+        if expect is not None and text != expect:
+            raise CheckError(
+                "text does not match --expect: got %r expected %r"
+                % (text[:200], expect[:200])
+            )
         return chunks, text
 
 
@@ -150,8 +167,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=(
             "Send repeated streaming requests to /v1/chat/completions and verify "
-            "each SSE stream is complete (HTTP, content type, valid JSON chunks, "
-            "received text, [DONE]). The first error exits non-zero."
+            "each SSE stream is complete (HTTP, content type, strict UTF-8, "
+            "JSON object chunks, received text, [DONE]); with --expect the "
+            "rebuilt text must match exactly. The first error exits 1."
         )
     )
     parser.add_argument(
@@ -171,6 +189,14 @@ def main(argv=None):
         help="number of streaming requests; each must complete (default: %(default)s)",
     )
     parser.add_argument(
+        "--expect",
+        default=None,
+        help=(
+            "exact text each response must rebuild; compared verbatim "
+            "(default: not compared)"
+        ),
+    )
+    parser.add_argument(
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
@@ -181,21 +207,28 @@ def main(argv=None):
     completed = 0
     for index in range(1, args.count + 1):
         try:
-            chunks, text = check_one(args.base_url, args.model, args.timeout)
+            chunks, text = check_one(
+                args.base_url, args.model, args.timeout, args.expect
+            )
         except CheckError as exc:
+            reason = str(exc)
+        except Exception as exc:  # never leak a traceback: first error stops the run
+            reason = "unexpected error %s" % exc
+        else:
+            completed += 1
             print(
-                "request %d/%d failed: %s" % (index, args.count, exc),
-                file=sys.stderr,
+                "request %d/%d ok: %d chunks, %d chars" % (index, args.count, chunks, len(text))
             )
-            print(
-                "completed %d/%d requests" % (completed, args.count),
-                file=sys.stderr,
-            )
-            return 1
-        completed += 1
+            continue
         print(
-            "request %d/%d ok: %d chunks, %d chars" % (index, args.count, chunks, len(text))
+            "request %d/%d failed: %s" % (index, args.count, reason),
+            file=sys.stderr,
         )
+        print(
+            "completed %d/%d requests" % (completed, args.count),
+            file=sys.stderr,
+        )
+        return 1
     print("completed %d/%d requests" % (completed, args.count))
     return 0
 

@@ -6,14 +6,14 @@ vendor kernel. I test on a Rock 5B+.
 
 ## Where it stands
 
-Not ready for daily use. The model runs today, but only by hand.
+I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
 | Part | State |
 |---|---|
 | Kernel | 18 patches in `kernel/patches/`, recorded as applied to the plain `v7.4-rc4` tag; see `results/kernel-series.txt` and `docs/guide/kernel-source.md`. The board's kernel configuration is reconstructed from that tree and verified, and the Image, the NPU DTB and the modules built from it are recorded; see `results/kernel-config.txt`, `results/kernel-build.txt` and `docs/guide/kernel-build.md`. |
-| Engine | I measured prefill and decode on the RK3588 NPU with an earlier build. The source in `engine/` derives from happyme531's work (AGPL-3.0). I built `mtp_bench` from a clean checkout in an aarch64 Linux container. See `results/engine-build.txt`. I have not yet run that binary on the board. |
+| Engine | I measured prefill and decode on the RK3588 NPU with an earlier build. The source in `engine/` derives from happyme531's work (AGPL-3.0). I built `mtp_bench` from a clean checkout in an aarch64 Linux container. See `results/engine-build.txt`. On the rebuilt kernel, that binary matched 129/129 reference IDs on the ROCK 5B+. See `results/g1-board.txt`. |
 | Model | A 4B Qwen quantized to W4A8, public, Apache-2.0. |
-| Service | There isn't one yet. The engine builds a server binary with `TARGET=server`; I checked the AArch64 build and `serve --help` in a container, but I have not served a real request, and the residency on the NPU and the CPU fallback are still to be verified. See `results/service-engine-build.txt`. The HTTP API layer is tested against a mock engine: the router test `qwen3_coder_schema_reaches_batch_and_streaming_parsers` passes on `/v1/chat/completions` (`results/service-router-test.txt`); that is a simulated backend, not a real request, and it says nothing about inference or residency. The CPU fallback candidate `llama-server` was looked up on the board and is not on the tested PATH (`results/service-cpu-runtime.txt`). Building it from the pinned `llama-cpp-sys-2` dependency is blocked: the crate does not carry the server sources (`results/service-cpu-build.txt`). For now a launcher reloads the model on every request. |
+| Service | I checked streamed text, a two-turn chat, live prefix reuse and recovery after a disconnect. See [measurements](results/service-native.txt) and [CPU fallback](results/service-cpu-loopback.txt). |
 | Mesa | `rocket` with teflon for int8 convolutional networks. A separate track: the LLM does not go through it. |
 
 The exact repositories and commits are in `components.yaml`. Where a
@@ -62,9 +62,22 @@ detail is unimportant.
   and the modules from it.
 - `packaging/`: empty for now. It will hold packages.
 
+## Start the loopback server
+
+See [service setup](service/README.md) for the systemd user unit and CPU fallback.
+
+On the target, provide the AArch64 server executable and the native safetensors model directory.
+
+    python3 -IB service/run_server.py --binary "$SERVER" --model "$MODEL" --port 8080
+
+Pass `--tune-cache "$CACHE"` to reuse an existing tuning directory. The process runs in the foreground on 127.0.0.1. Set OPEN_RKNPU_API_KEY in the environment if authentication is needed. This command alone does not select the experimental Rocket path.
+The guarded board run uses N4G_ROCKET=1 with the adapter, G1 tuning cache,
+a monotonic deadline and exclusive access to the accelerator. Prefix reuse requires an explicit request. Keep RK_VALIDATE_IDS unset for user requests because this
+test option writes output token IDs to stderr. See results/service-native.txt.
+
 ## Licenses
 
-The MIT license in `LICENSE` covers the documents at the top level.
+The MIT license in `LICENSE` covers the top-level documents, original service code and original use-case code.
 The components keep their own: GPL-2.0 for the kernel patches in
 `kernel/`, AGPL-3.0 for the engine in `engine/`, Apache-2.0 for the
 model, MIT for Mesa. Check `components.yaml` before reusing anything.

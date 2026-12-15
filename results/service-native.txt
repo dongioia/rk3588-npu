@@ -1,0 +1,66 @@
+2026-12-15 ROCK 5B+ / Linux aarch64
+Source export 9fd85e5, rocket-userspace 12254e48d965abe50b643109f14f9e0f318eeac6
+CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CMAKE_BUILD_PARALLEL_LEVEL=2 TARGET=server OUT="$PWD/build" bash engine/build.sh
+Baseline SHA-256 730ec4c08285b1f53b3e138b6d57e949a0aed2fdfc4fb4e01925484814fc690f
+Baseline serve --help passed. The baseline does not explicitly open the Rocket session in the worker.
+Rocket worker SHA-256 0bb58bbc45eec4167698011aade408c82b5950a59d68cfb6c10d88ac33cf09cb
+Native build 8m45s baseline, 3m26s incremental. Verified ELF AArch64, 17497216 bytes, serve --help.
+Source change after compilation limited to correcting the SPDX comment in engine/rocket.rs to match Cargo.toml (AGPL-3.0-only).
+
+Guarded run on 7.4.0-rc4-npu-repo, Qwen3.5 4B W4A8, 3 cores at 1 GHz.
+POST /v1/completions, 512 G1 input IDs, max_tokens 129, seed 42, temperature 0,
+stream true, cache_prompt false, draft disabled. RK_VALIDATE_IDS for this fixture only.
+One worker PID 2859. The 553 plans and qualification counter 13 were stable.
+Request          First text s    End s      IDs       Native jobs  CPU7 IRQ delta
+Qualification      31.668197    53.308550   129/129   70527        70527
+Measured            5.500714    24.696615   129/129   70527        70527
+Both SSE streams ended with finish_reason length and [DONE]. Matching UTF-8 output SHA-256
+d1bb311dd5cd3014aa59b00fab6327e5061f06621de7f9f9c1a93bfd81aef6d5
+Expected ID file SHA-256 8e3014053341f199b4c32253d67d8fbc7149e5c12f2ea6fdb8f05d5f67196a3b
+Native totals 141054 jobs, 698946 tasks, 104382 batched jobs, 0 draft submits.
+Process exit 0. Parked at 200 MHz and returned to 7.4.0-rc4-npu-s104p.
+Timing excludes model loading. One measured request cannot establish sustained speed.
+Text completions only. No chat, prefix reuse, long-run residency or CPU fallback claim.
+
+Residency series, same executable, independent boot. One qualification followed by
+two sequences of 8, 16, 32, 64 and 129 generated tokens on the same G1 input.
+One load of layers 1..32. All ten SSE streams completed. 498/498 measured IDs
+match the reference prefixes. First text median 5.568 s. Measured jobs 296598,
+total jobs and CPU7 IRQ delta including qualification 367125. Peak 70.230 C.
+The unit failed during postprocessing after server shutdown (bytes regex on str).
+The original streams, native counters and 1254 journal samples passed independent
+offline reconciliation. The corrected final check passed replay only. Automatic
+closure still needs confirmation. Stock kernel return passed.
+
+Mixed requests on a fresh boot, 2026-12-15
+Server SHA-256 513784368ea30fd2014e1ac4b12cbcfbadb47fc3c7a39d3d02e47a4b1246ab2f
+I rebuilt the worker with exact live prefix reuse and cancellation invalidation.
+The systemd test unit completed successfully, including the corrected layer check.
+One load of layers 1 through 32. One warmup, ten complete responses and one
+deliberate disconnect. 553 resident plans throughout. One client at a time.
+
+Request             Output IDs  Cached input IDs   Jobs    Seconds
+Warmup                     129                 0  70527     54.908
+A                            8                 0   8091      6.605
+A plus eight IDs             8               519   4128      1.162
+Same input recomputed        8                 0  12216      7.725
+A again                      8                 0   8091      6.590
+Disconnect                   1                 -   4499      5.627
+A after disconnect           8                 0   8091      6.606
+Chat turn one                1                 0  12384      3.438
+Chat turn two                2                 0  24768      6.886
+A after chat                 8                 0   8091      6.591
+Extended input again         8                 0  12216      7.747
+Full reference             129                 0  70527     24.410
+
+Output counts exclude EOS. The continuation reused 512 input tokens and
+seven consumed output tokens. The eighth was still pending. Both paths
+produced the same eight IDs and text. A matched the reference before and
+after the disconnect and after chat. I supplied the history on turn two
+and got the code word ORANGE back. These observations cover one sequence,
+not a performance distribution or a multi-tenant isolation guarantee.
+
+The last response matched all 129 reference IDs. The native job count and
+the IRQ delta on CPU 7 both reached 243629. The worker exited with status 0.
+The supervisor parked the accelerator at 200 MHz and restored CPU settings.
+The return to the original S104-P kernel passed the final hardware checks.

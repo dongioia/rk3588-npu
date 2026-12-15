@@ -16,6 +16,7 @@ use std::{
 };
 use tokio::sync::{mpsc, watch};
 mod context;
+mod rocket;
 #[cfg(test)]
 mod tests;
 use context::{PrefixCache, validate_request_tokens};
@@ -92,6 +93,15 @@ impl Engine {
             .name("rknpu-inference".into())
             .spawn(move || {
                 let mut progress = Reporter::new(worker_progress, speculation);
+                // Drop the model before closing its Rocket session, including on early return.
+                let rocket = match rocket::Session::open(&options) {
+                    Ok(session) => session,
+                    Err(error) => {
+                        let _ = ready_tx.send(Err(error));
+                        return;
+                    }
+                };
+                let mut qualify = true;
                 let loaded = (|| -> Result<_> {
                     let chunk = options.chunk;
                     let mut options = options;
@@ -137,6 +147,7 @@ impl Engine {
                     if let Ok(mut running) = worker_active.lock() {
                         *running = Some(job.cancel.clone());
                     }
+                    let request = rocket.as_ref().map(|_| rocket::Request::begin(qualify));
                     let outcome = run_generation(
                         model.as_mut(),
                         &worker_codec,
@@ -145,6 +156,13 @@ impl Engine {
                         cache_prompt,
                         &mut progress,
                     );
+                    if rocket.is_some() && (outcome.is_err() || job.cancel.load(Ordering::Relaxed)) {
+                        cache.clear();
+                    }
+                    drop(request);
+                    if outcome.is_ok() && !job.cancel.load(Ordering::Relaxed) {
+                        qualify = false;
+                    }
                     if let Err(error) = outcome {
                         progress.phase(if job.cancel.load(Ordering::Relaxed) {
                             Phase::Cancelled
@@ -291,12 +309,21 @@ fn run_generation(
     let start = Instant::now();
     progress.begin(job.input.tokens.len());
     let queue_ms = job.queued.elapsed().as_secs_f64() * 1000.0;
-    let common_prefix_tokens = if job.request.cache_prompt.unwrap_or(cache_prompt) {
+    let native = crate::npu::n4g_rocket();
+    if native {
+        ensure!(job.input.images.is_empty() && !job.input.tokens.is_empty(),
+                "Rocket accepts nonempty text prompts only");
+    }
+    let common_prefix_tokens = if job.request.cache_prompt.unwrap_or(cache_prompt && !native) {
         cache.reusable(&job.input, model.position())
     } else {
         0
     };
     let mut cached_tokens = common_prefix_tokens.min(job.input.tokens.len() - 1);
+    // Rocket retains the exact live state only. Never rewind into a different prefix.
+    if native && cached_tokens != model.position() {
+        cached_tokens = 0;
+    }
     let restore_start = Instant::now();
     if cached_tokens > 0 && cached_tokens < model.position() {
         let restored = model.restore_prefix(cached_tokens)?;
@@ -317,17 +344,36 @@ fn run_generation(
     progress.state.cached_tokens = cached_tokens;
     let prepare_start = Instant::now();
     model.reserve(job.input.tokens.len() + job.request.max_tokens)?;
-    let prepared = model.prepare_prepared(&job.input, cached_tokens)?;
+    let tokens = &job.input.tokens[cached_tokens..];
+    let full = tokens.len() / 128 * 128;
+    let prepared = if native {
+        model.prepare(full.max(1))?;
+        None
+    } else {
+        Some(model.prepare_prepared(&job.input, cached_tokens)?)
+    };
     let prepare_ms = prepare_start.elapsed().as_secs_f64() * 1000.0;
     let prefill_start = Instant::now();
     cache.logits.clear();
-    cache
-        .logits
-        .extend_from_slice(model.forward_prepared_with_progress(
-            prepared,
-            &job.cancel,
-            &mut |update| progress.model(update),
+    if let Some(prepared) = prepared {
+        cache.logits.extend_from_slice(model.forward_prepared_with_progress(
+            prepared, &job.cancel, &mut |update| progress.model(update),
         )?);
+    } else {
+        // Native W4 supports complete M128 batches and real M1 tails without padding.
+        let last = if full == tokens.len() {
+            tokens
+        } else {
+            if full != 0 {
+                model.prefill(&tokens[..full])?;
+            }
+            for token in &tokens[full..tokens.len()-1] {
+                model.forward_cancellable(std::slice::from_ref(token), &job.cancel)?;
+            }
+            &tokens[tokens.len()-1..]
+        };
+        cache.logits.extend_from_slice(model.forward_cancellable(last, &job.cancel)?);
+    }
     cache.extend_input(&job.input, cached_tokens);
     let prefill_ms = prefill_start.elapsed().as_secs_f64() * 1000.0;
     let mut sampler = Sampler::new(
@@ -406,6 +452,9 @@ fn run_generation(
                 stopped = true;
                 reason = "stop";
                 break;
+            }
+            if native && std::env::var("RK_VALIDATE_IDS").as_deref() == Ok("1") {
+                eprintln!("ROCKET_VALIDATION_ID {token}");
             }
             sampler.observe(token);
             if let Some(piece) = decoder

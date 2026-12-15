@@ -1,0 +1,18 @@
+ROCK 5B+, 2026-12-15. Linux 7.4.0-rc4-npu-s104p, no Rocket module or accel0.
+I built llama-server locally from llama.cpp 5f436dddb440a288ee5611d7d1eca564a6aca9f4
+using the existing CMake build directory and GNU 16.1.1 on Linux AArch64.
+  cmake --build build --target llama-server -j4
+Executable SHA-256 425fff252fd507042a1c0e44d769c03dc003b59568c4585429c363db4ee6c021
+Model Qwen3.5-4B-Q8_0-e87f176.gguf
+SHA-256 10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1
+
+I started rk3588-inference.service as a temporary systemd user unit and
+checked the running executable against the local llama-server binary.
+Four CPU threads, no GPU layers, context 4096, one slot, offline mode.
+GET /health and GET /v1/models succeeded. POST /v1/chat/completions
+returned HTTP 200 and a complete SSE response with [DONE].
+Prompt: What is the capital of Italy? Reply with only the English name of the city.
+Response: Rome
+The unit stopped and reached inactive. No boot-time enablement.
+This checks startup without an accessible accelerator. It does not retry
+a partially streamed response after a runtime device failure.
