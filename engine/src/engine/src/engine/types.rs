@@ -23,6 +23,8 @@ pub struct GenerationRequest {
     pub prompt: Prompt,
     /// None inherits the server's --cache-prompt setting.
     pub cache_prompt: Option<bool>,
+    /// Use the 128-row Rocket projection plan on a partial prompt block.
+    pub rocket_batch_tail: bool,
     pub sampling: SamplingParams,
     pub max_tokens: usize,
     pub stop: Vec<String>,

@@ -1948,7 +1948,12 @@ pub fn v812_shadow_close() -> Result<()> {check(unsafe{rk_npu_v8_12_shadow_close
 impl Linear {
     fn v812_shadow_linear(&self,matrix:&v812_cpu_linear::ColumnMatrix,input:&[f32],output:&mut[f32],rows:usize,swiglu:bool)->Result<()> {
         let prefill=V10_PREFILL.with(std::cell::Cell::get);
-        ensure!(rows==if prefill {128} else if n4g_rocket() { N4G_ROWS.with(std::cell::Cell::get) } else {1},"shadow row count mismatch");
+        if prefill {
+            ensure!((2..=128).contains(&rows), "invalid Rocket prompt rows");
+        } else {
+            let expected = if n4g_rocket() { N4G_ROWS.with(std::cell::Cell::get) } else { 1 };
+            ensure!(rows == expected, "shadow row count mismatch");
+        }
         let (b,k,n,d,s)=(matrix.bits as i32,matrix.k as i32,matrix.n as i32,
                          self.owner.0.lock().unwrap().domain_id as i32,i32::from(swiglu));
         let tile=unsafe{rk_npu_v8_12_shadow_tile(b,k,n,d,s)};
@@ -1962,6 +1967,19 @@ impl Linear {
             return if trace { v812_linear_binding::prefill_progress(ordinal,verify,"CPU",start.map(|at|at.elapsed().as_nanos())) } else { Ok(()) };
         }
         ensure!(tile>0,"V8-12 shadow ordinal mismatch W{b} K{k} N{n} domain {d} fused {s}");
+        if prefill && rows < 128 {
+            // Only independent matrix rows are extended. CPU projections above,
+            // attention, GDN, RoPE and KV state always use the logical length.
+            let width = if swiglu { matrix.n / 2 } else { matrix.n };
+            ensure!(input.len() >= rows * matrix.k && output.len() >= rows * width,
+                    "short Rocket projection buffer");
+            let mut physical = vec![0.0; 128 * matrix.k];
+            physical[..rows * matrix.k].copy_from_slice(&input[..rows * matrix.k]);
+            let mut projected = vec![0.0; 128 * width];
+            self.v812_shadow_linear(matrix, &physical, &mut projected, 128, swiglu)?;
+            output[..rows * width].copy_from_slice(&projected[..rows * width]);
+            return Ok(());
+        }
         let p=if verify && rows==3 {
             let mut padded=input[..3*matrix.k].to_vec();
             padded.resize(4*matrix.k,0.);

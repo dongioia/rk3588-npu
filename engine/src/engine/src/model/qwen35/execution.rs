@@ -140,7 +140,7 @@ impl Qwen35 {
             verify,
         };
         if crate::npu::n4g_rocket() {
-            ensure!(inputs.len()==1 && (verify || rows==1 || rows==128), "N4G target phase geometry");
+            ensure!(inputs.len()==1 && (verify || (1..=128).contains(&rows)), "N4G target phase geometry");
         }
         let stack = || -> Result<()> {
         if inputs.len() == 2 {
@@ -231,7 +231,11 @@ impl Qwen35 {
         }
         Ok(())
         };
-        if rows==128 && !verify { crate::npu::n4g_target(128,stack)?; } else { stack()?; }
+        if rows > 1 && !verify && crate::npu::n4g_rocket() {
+            crate::npu::n4g_target(128, stack)?;
+        } else {
+            stack()?;
+        }
         if !verify {
             self.finish_chunk(rows, &rope, embeddings.as_deref(), false, cancelled)?;
             if inputs.len() == 2 {

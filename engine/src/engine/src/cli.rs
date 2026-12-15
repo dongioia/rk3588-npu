@@ -717,6 +717,7 @@ pub async fn execute(cli: Cli) -> Result<()> {
             let initial = progress.borrow_and_update().clone();
             display.update(&initial, true)?;
             let mut handle = engine.generate(GenerationRequest {
+                rocket_batch_tail: false,
                 prompt,
                 cache_prompt: None,
                 sampling,

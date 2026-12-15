@@ -489,6 +489,7 @@ pub(super) fn parse_request(
     Ok(ParsedRequest {
         request: GenerationRequest {
             prompt,
+            rocket_batch_tail: boolean(&v, "rocket_batch_tail", false)?,
             cache_prompt: v
                 .get("cache_prompt")
                 .filter(|x| !x.is_null())

@@ -36,12 +36,12 @@ def stats(pid):
     return (int(times[13])+int(times[14]))/os.sysconf('SC_CLK_TCK'),rss
 def temp():
     return max(int(p.read_text()) for p in Path('/sys/class/thermal').glob('thermal_zone*/temp'))
-def measure(port,pid,model,label,ids,limit):
+def measure(port,pid,model,label,ids,limit,*,batch_tail=False):
     cpu,rss=stats(pid)
     entry=temp()
     t=time.monotonic()
     c,r=post(port,'/v1/completions',dict(model=model,prompt=ids,stream=True,temperature=0,seed=42,
-          max_tokens=limit,cache_prompt=False,stream_options=dict(include_usage=True)))
+          max_tokens=limit,cache_prompt=False,rocket_batch_tail=batch_tail,stream_options=dict(include_usage=True)))
     if r.headers.get_content_type()!='text/event-stream':raise ValueError('expected SSE')
     text=''; done=False; first=finish=usage=timings=None
     for line in r:
@@ -80,6 +80,8 @@ def main():
     parser.add_argument('--prompt', type=Path, required=True)
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--tokenize', action='store_true')
+    parser.add_argument('--compare-tails', action='store_true',
+                        help='pair default and padded Rocket requests, including 127/128/129 tokens')
     args = parser.parse_args()
     if args.pid <= 0 or not 1 <= args.port <= 65535:
         parser.error('invalid PID or port')
@@ -98,6 +100,27 @@ def main():
         any(type(t) is not int or t < 0 for t in v) for v in inputs.values()
     ):
         parser.error('invalid task windows')
+    if args.compare_tails:
+        def run(key, rep, batch):
+            ids = inputs.get(key, prompt)
+            limit = 32 if key in tasks else 8 if key in inputs else 129
+            result = measure(args.port, args.pid, args.model, f'{key}-{rep}-{int(batch)}',
+                             ids, limit, batch_tail=batch)
+            print(json.dumps(result), flush=True)
+
+        run('warm', 0, False)
+        for n in (127, 128, 129):
+            inputs[str(n)] = prompt[:n]
+        cases = ['shell', '127', '128', '129', 'italiano', 'codice', 'revisione',
+                 'sintesi', 'json', 'dialogo', 'shell', 'shell', 'lungo']
+        counts = {}
+        for i, key in enumerate(cases):
+            rep = counts[key] = counts.get(key, 0) + 1
+            first_batch = rep % 2 == 0 if key == 'shell' else i % 2 == 1
+            run(key, rep, first_batch)
+            run(key, rep, not first_batch)
+        run('final', 0, True)
+        return
     for key in ['warm', 'g1a', 'g1b', 'g1c', *inputs]:
         record = measure(args.port, args.pid, args.model, key, inputs.get(key, prompt),
                          32 if key in inputs else 129)

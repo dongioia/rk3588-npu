@@ -7,9 +7,13 @@ vendor kernel. I test on a Rock 5B+.
 ## Where it stands
 
 I measured 24.48 s on Rocket and 52.50 s on CPU for a warm 512-token
-prompt with 129 generated tokens. The CPU was faster on all seven short
+prompt with 129 generated tokens. In that run the CPU was faster on all seven short
 examples. See the [resident service comparison](results/resident-http.md)
 for the different model formats, output checks and limits.
+
+I then tested [partial prompt blocks](results/rocket-tail.md). With
+`rocket_batch_tail` enabled, a 30-token shell prompt took 1.15 s
+instead of 4.42 s (median of three pairs). I left it off by default.
 
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 

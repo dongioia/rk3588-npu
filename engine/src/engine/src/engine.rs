@@ -346,8 +346,9 @@ fn run_generation(
     model.reserve(job.input.tokens.len() + job.request.max_tokens)?;
     let tokens = &job.input.tokens[cached_tokens..];
     let full = tokens.len() / 128 * 128;
+    let batch_tail = native && job.request.rocket_batch_tail && tokens.len() - full > 1;
     let prepared = if native {
-        model.prepare(full.max(1))?;
+        model.prepare(if batch_tail { full.max(128) } else { full.max(1) })?;
         None
     } else {
         Some(model.prepare_prepared(&job.input, cached_tokens)?)
@@ -360,8 +361,9 @@ fn run_generation(
             prepared, &job.cancel, &mut |update| progress.model(update),
         )?);
     } else {
-        // Native W4 supports complete M128 batches and real M1 tails without padding.
-        let last = if full == tokens.len() {
+        // Keep real token positions throughout. Only the linear backend may
+        // extend the physical matrix for a partial block.
+        let last = if full == tokens.len() || batch_tail {
             tokens
         } else {
             if full != 0 {

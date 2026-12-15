@@ -152,6 +152,7 @@ impl Conversation {
             ),
         ));
         match engine.generate(GenerationRequest {
+            rocket_batch_tail: false,
             prompt: Prompt::Chat {
                 messages: self.messages.clone(),
                 tools: None,

@@ -326,6 +326,7 @@ fn run_with_sampling(
         preserve_tool_markers: false,
         input: crate::input::PreparedInput::text(vec![4]),
         request: GenerationRequest {
+            rocket_batch_tail: false,
             prompt: Prompt::Tokens(vec![4]),
             cache_prompt: None,
             sampling,
@@ -408,6 +409,7 @@ fn cache_prompt_default_and_request_override_control_real_prefix_reuse() -> Resu
                     preserve_tool_markers: false,
                     input: crate::input::PreparedInput::text(tokens.clone()),
                     request: GenerationRequest {
+                        rocket_batch_tail: false,
                         prompt: Prompt::Tokens(tokens.clone()),
                         cache_prompt,
                         sampling: greedy(),
@@ -566,6 +568,7 @@ fn failed_commit_does_not_publish_the_speculative_batch() -> Result<()> {
         preserve_tool_markers: false,
         input: crate::input::PreparedInput::text(vec![4]),
         request: GenerationRequest {
+            rocket_batch_tail: false,
             prompt: Prompt::Tokens(vec![4]),
             cache_prompt: None,
             sampling: greedy(),
