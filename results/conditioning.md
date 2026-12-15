@@ -27,3 +27,5 @@ too few for a useful corpus perplexity estimate.
 ```sh
 python3 service/check_conditioning.py "$WINDOWS" "$PROMPT" "$TARGETS" "$FP32/logits.f32le" "$TRACE/logits.f32le"
 ```
+
+I also [replayed three lookup policies](lookup-replay.md) on G1, eight application prompts and 580 corpus windows.

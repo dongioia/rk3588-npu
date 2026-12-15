@@ -1,0 +1,106 @@
+{
+  "g1": {
+    "off": {
+      "rounds": 128,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 128
+    },
+    "r05": {
+      "rounds": 38,
+      "proposed": 111,
+      "accepted": 90,
+      "physical_rows": 149
+    },
+    "long": {
+      "rounds": 32,
+      "proposed": 96,
+      "accepted": 96,
+      "physical_rows": 128
+    },
+    "strict": {
+      "rounds": 32,
+      "proposed": 96,
+      "accepted": 96,
+      "physical_rows": 128
+    }
+  },
+  "workloads": {
+    "off": {
+      "rounds": 36,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 36
+    },
+    "r05": {
+      "rounds": 34,
+      "proposed": 17,
+      "accepted": 2,
+      "physical_rows": 54
+    },
+    "long": {
+      "rounds": 36,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 36
+    },
+    "strict": {
+      "rounds": 36,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 36
+    }
+  },
+  "corpus": {
+    "off": {
+      "rounds": 8128,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 8128
+    },
+    "r05": {
+      "rounds": 6825,
+      "proposed": 11965,
+      "accepted": 1303,
+      "physical_rows": 18807
+    },
+    "long": {
+      "rounds": 7652,
+      "proposed": 1874,
+      "accepted": 476,
+      "physical_rows": 9529
+    },
+    "strict": {
+      "rounds": 8100,
+      "proposed": 63,
+      "accepted": 28,
+      "physical_rows": 8163
+    }
+  },
+  "remaining": {
+    "off": {
+      "rounds": 139192,
+      "proposed": 0,
+      "accepted": 0,
+      "physical_rows": 139192
+    },
+    "r05": {
+      "rounds": 119519,
+      "proposed": 200838,
+      "accepted": 19673,
+      "physical_rows": 320697
+    },
+    "long": {
+      "rounds": 133279,
+      "proposed": 26977,
+      "accepted": 5913,
+      "physical_rows": 160295
+    },
+    "strict": {
+      "rounds": 138823,
+      "proposed": 914,
+      "accepted": 369,
+      "physical_rows": 139739
+    }
+  }
+}
