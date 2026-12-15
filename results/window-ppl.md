@@ -12,6 +12,13 @@ fixed histories. It establishes neither speed nor statistical equivalence.
 | CPU Q4 | 8.28549 | +3.710% |
 | CPU Q8 | 8.15608 | +5.356% |
 
+I dropped each window in turn from both sides and recomputed perplexity
+on the remaining 7,905 targets. The Rocket gap stayed positive in all
+32 comparisons against each reference. It ranged from +0.183% to +0.348%
+against BSP, +3.470% to +4.219% against Q4 and +5.123% to +5.774% against
+Q8. This checks sensitivity to a single window. Consecutive windows can
+share context across a document, so these ranges are not confidence intervals.
+
 I also split the paired token losses at the scoring block boundary.
 Relative to BSP the gap was +0.438% for targets 257–384 and +0.122%
 for 385–511. The shorter block had the smaller gap. The mean absolute

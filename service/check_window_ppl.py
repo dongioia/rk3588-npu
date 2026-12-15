@@ -24,7 +24,13 @@ def summarize(data):
     comparisons = {}
     for ref, values in lanes.items():
         if ref != "rocket":
+            # Drop the same window on both paths. Consecutive windows can
+            # be correlated, so this is a sensitivity range, not a CI.
+            differences = [x - y for x, y in zip(lanes["rocket"], values)]
+            omitted = [100 * math.expm1(math.fsum(differences[:i] + differences[i + 1:])
+                                        / (31 * 255)) for i in range(32)]
             comparisons[ref] = {
+                "omit_one_range_percent": [min(omitted), max(omitted)],
                 "ppl_delta_percent": 100 * math.expm1(means["rocket"] - means[ref]),
                 "windows_lower_nll": sum(x < y for x, y in zip(lanes["rocket"], values)),
             }

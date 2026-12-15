@@ -20,6 +20,13 @@ class WindowPpl(unittest.TestCase):
         self.assertEqual(comparison["windows_lower_nll"], 16)
         self.assertAlmostEqual(comparison["ppl_delta_percent"], 100 * (1 / math.sqrt(2) - 1))
 
+    def test_one_outlier(self):
+        self.rows[7] *= 2
+        comparison = check.summarize(self.data)["rocket_vs_reference"]["bsp-open"]
+        low, high = comparison["omit_one_range_percent"]
+        self.assertEqual(low, 0)
+        self.assertAlmostEqual(high, 100 * (2 ** (1 / 31) - 1))
+
     def test_reject_invalid(self):
         for value in (float("nan"), float("inf"), -1, True):
             self.rows[0] = value
