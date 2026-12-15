@@ -60,3 +60,5 @@ scaling and other transformations can change them. This diagnostic
 cannot identify a faulty block by itself. I excluded block 32 from
 this comparison because the FP32 export ends after normalization and
 the Rocket export ends before it.
+
+I also [replayed the output projection on CPU](head-replay.md) for all six positions.
