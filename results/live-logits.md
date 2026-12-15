@@ -62,3 +62,5 @@ this comparison because the FP32 export ends after normalization and
 the Rocket export ends before it.
 
 I also [replayed the output projection on CPU](head-replay.md) for all six positions.
+
+I [traced 82.61% of the divergence](g1-kl.md) to two predictions and checked the CPU fixture.
