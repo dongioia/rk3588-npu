@@ -16,6 +16,8 @@ I then tested [partial prompt blocks](results/rocket-tail.md). With
 instead of 4.42 s (median of three pairs). I left it off by default.
 In a [short-tail sweep](results/tail-sweep.md), batching first won
 consistently at seven remaining tokens, including after a full block.
+I also checked [live-prefix reuse](results/cache-sweep.md). A 128-token
+hit saved 1,119 jobs in each of 24 paired requests.
 
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 

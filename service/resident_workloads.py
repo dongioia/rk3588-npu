@@ -36,12 +36,12 @@ def stats(pid):
     return (int(times[13])+int(times[14]))/os.sysconf('SC_CLK_TCK'),rss
 def temp():
     return max(int(p.read_text()) for p in Path('/sys/class/thermal').glob('thermal_zone*/temp'))
-def measure(port,pid,model,label,ids,limit,*,batch_tail=False):
+def measure(port,pid,model,label,ids,limit,*,batch_tail=False,cache_prompt=False):
     cpu,rss=stats(pid)
     entry=temp()
     t=time.monotonic()
     c,r=post(port,'/v1/completions',dict(model=model,prompt=ids,stream=True,temperature=0,seed=42,
-          max_tokens=limit,cache_prompt=False,rocket_batch_tail=batch_tail,stream_options=dict(include_usage=True)))
+          max_tokens=limit,cache_prompt=cache_prompt,rocket_batch_tail=batch_tail,stream_options=dict(include_usage=True)))
     if r.headers.get_content_type()!='text/event-stream':raise ValueError('expected SSE')
     text=''; done=False; first=finish=usage=timings=None
     for line in r:
@@ -64,7 +64,8 @@ def measure(port,pid,model,label,ids,limit,*,batch_tail=False):
     cpu2,rss2=stats(pid)
     if not (done and finish and usage and usage['prompt_tokens']==len(ids) and text):
         raise ValueError((label,finish,usage,len(ids),text[:100]))
-    if usage.get('prompt_tokens_details',{}).get('cached_tokens',0)>0:raise ValueError('cache hit')
+    if not cache_prompt and usage.get('prompt_tokens_details', {}).get('cached_tokens', 0):
+        raise ValueError('unexpected cache hit')
     return dict(label=label,usage=usage,finish=finish,seconds=duration,first=first,text=text,timings=timings,
                 cpu_seconds=cpu2-cpu,rss_kib=[rss,rss2],temp_mc=[entry,temp()])
 
