@@ -248,13 +248,23 @@ impl Qwen35 {
                 &mut self.work.normalized[..rows * h],
             )?;
             let vocab = self.info.vocab_size;
-            self.logits.resize(rows * vocab, 0.0);
-            self.head.prepare(rows)?;
+            // Only pad the independent CPU projection. The extra row must never
+            // enter the recurrent state or the likelihood reduction.
+            let batch = if crate::npu::n4g_rocket() && rows == 127
+                && self.work.normalized.len() >= 128 * h
+            {
+                self.work.normalized[rows * h..128 * h].fill(0.0);
+                128
+            } else {
+                rows
+            };
+            self.logits.resize(batch * vocab, 0.0);
+            self.head.prepare(batch)?;
             self.head.run(
                 &self.cpu,
-                &self.work.normalized[..rows * h],
+                &self.work.normalized[..batch * h],
                 &mut self.logits,
-                rows,
+                batch,
             )?;
             for (logits, target) in self.logits.chunks(vocab).zip(targets) {
                 values.push(crate::ppl::negative_log_likelihood(logits, *target)?);

@@ -139,6 +139,7 @@ impl Engine {
                     return;
                 }
                 let mut cache = PrefixCache::default();
+                let mut evaluation = std::env::var_os("RK_G1_PPL_DIR");
                 while let Some(job) = receiver.blocking_recv() {
                     if worker_shutdown.load(Ordering::Relaxed) || job.cancel.load(Ordering::Relaxed)
                     {
@@ -148,14 +149,20 @@ impl Engine {
                         *running = Some(job.cancel.clone());
                     }
                     let request = rocket.as_ref().map(|_| rocket::Request::begin(qualify));
-                    let outcome = run_generation(
-                        model.as_mut(),
-                        &worker_codec,
-                        &job,
-                        &mut cache,
-                        cache_prompt,
-                        &mut progress,
-                    );
+                    let outcome = (|| -> Result<()> {
+                        if rocket.is_some() && !qualify {
+                            if let Some(dir) = evaluation.take() {
+                                ensure!(job.request.max_tokens == 129
+                                    && job.request.cache_prompt == Some(false)
+                                    && job.input.images.is_empty(), "expected uncached G1 control");
+                                cache.clear();
+                                crate::ppl::g1(model.as_mut(), dir.as_ref(), &job.input.tokens, &job.cancel)?;
+                                model.reset()?;
+                            }
+                        }
+                        run_generation(model.as_mut(), &worker_codec, &job, &mut cache,
+                                       cache_prompt, &mut progress)
+                    })();
                     if rocket.is_some() && (outcome.is_err() || job.cancel.load(Ordering::Relaxed)) {
                         cache.clear();
                     }

@@ -147,3 +147,51 @@ mod tests {
         assert!(negative_log_likelihood(&logits, 3).is_err());
     }
 }
+
+/// Local qualification only. The client cannot choose the corpus or output path.
+pub(crate) fn g1(
+    model: &mut dyn model::LanguageModel,
+    dir: &Path,
+    prompt: &[u32],
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<()> {
+    #[derive(serde::Deserialize)]
+    struct Input {
+        prompt: Vec<u32>,
+        windows: Vec<Vec<u32>>,
+        budget_ms: u64,
+    }
+    let start = Instant::now();
+    ensure!(std::env::var("RK_VALIDATE_IDS").as_deref() == Ok("1")
+        && dir.is_absolute() && !dir.join("report.json").exists(), "expected fresh G1 validation");
+    let input: Input = serde_json::from_slice(&std::fs::read(dir.join("input.json"))?)?;
+    ensure!(prompt.len() == 512 && input.prompt == prompt
+        && (1..=32).contains(&input.windows.len())
+        && (1000..=310000).contains(&input.budget_ms)
+        && input.windows.iter().all(|w| w.len() == 512
+            && w.iter().all(|&id| (id as usize) < model.info().vocab_size)), "invalid G1 corpus");
+    let mut rows = Vec::new();
+    let mut worst = 0;
+    for window in input.windows {
+        if start.elapsed().as_millis() + worst * 3 / 2 >= input.budget_ms as u128 {
+            break;
+        }
+        ensure!(!cancel.load(std::sync::atomic::Ordering::Relaxed), "G1 cancelled");
+        let then = Instant::now();
+        let before = crate::npu::n4g_phase_snapshot()[2];
+        model.reset()?;
+        model.reserve(512)?;
+        model.prepare(511)?;
+        model.prefill(&window[..256])?;
+        let nll = model.token_nll(&window[256..511], &window[257..])?;
+        let jobs = crate::npu::n4g_phase_snapshot()[2] - before;
+        ensure!(jobs > 0 && nll.len() == 255 && nll.iter().all(|&x| x.is_finite() && x >= 0.0),
+                "invalid G1 score");
+        let ms = then.elapsed().as_millis();
+        worst = worst.max(ms);
+        rows.push(json!({"token_nll":nll,"jobs":jobs,"ms":ms}));
+        eprintln!("ROCKET_PPL windows={} jobs={jobs} ms={ms}", rows.len());
+    }
+    ensure!(!rows.is_empty(), "no G1 scores");
+    save(&dir.join("report.json"), &json!(rows))
+}
