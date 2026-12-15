@@ -22,6 +22,8 @@ detail is unimportant.
 
 ## Where to look
 
+- [Rebuild the test initramfs](kernel/README.md#rebuild-the-test-initramfs-offline) and compare the [output hashes](results/initramfs-rebuild.json).
+
 - `STATUS.md`: what is done and what comes next.
 - `components.yaml`: components, commits and licenses.
 - `kernel/`: the kernel patches and what they apply to.

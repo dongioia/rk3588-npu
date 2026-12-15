@@ -1,0 +1,15 @@
+{
+  "boot_tested": false,
+  "config_sha256": "af13901258315fbd012e592982b3c59ca119856a80ea6ceb19b7214ecac43476",
+  "dtb_sha256": "73609a99abb985f6395c291fc30429e41c7606c2a6eb2dc6dea2442963ba76ed",
+  "image_sha256": "c2d406b7e1a6ce642c7c31b33162227aecd0fd3e9aacca93b68d8e10ee901cd8",
+  "initramfs_bytes": 13163319,
+  "initramfs_sha256": "c515ee8c8ac0547100f521d10842b5ff0846b29d2344dcfab6c1cfd48d344407",
+  "modules": 7,
+  "modules_manifest_sha256": "87f5a5a7916d07418ff1b8843a194132ee5bf0da117a80139079dc2ce9b86174",
+  "preserved": 257,
+  "previous": "7.2.0-rc5-npufix",
+  "records": 280,
+  "release": "7.4.0-rc4-npu-repo",
+  "template_sha256": "34ab1be01e447fb1267ee590467c4b95596cc858cec83b6de154384d773955d5"
+}

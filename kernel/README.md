@@ -79,3 +79,28 @@ reconstructing the configuration and building the artifacts.
 ## License
 
 GPL-2.0, like the kernel. Each file touched carries its own SPDX line.
+
+## Rebuild the test initramfs offline
+
+I reproduced the 13,163,319-byte image for the ROCK 5B+ with seven
+modules. The [build record](../results/initramfs-rebuild.json) gives
+the hashes of the template and output. I compared the result byte for
+byte with the reference image. This command does not install or boot it.
+
+From the repository root, use Bash, Python 3.10 or later and zstd.
+Set TEMPLATE to a trusted early-newc plus zstd image matching the
+recorded hash. Check that hash yourself before running the script.
+Set BUNDLE to a directory with Image, board.dtb, config,
+modules-manifest.sha256, modules-full.dep and the reduced module tree
+with depmod indexes under lib/modules/7.4.0-rc4-npu-repo/.
+The source repository excludes these binary inputs.
+
+    ./consolidate.sh kernel "$TEMPLATE" "$BUNDLE" ./initramfs-repo.img
+
+Choose a new output path. The script checks the build pins against
+results/kernel-build.txt and compares the full and reduced dependency
+graphs before repacking. To build both engine executables separately
+from the image, follow the [engine prerequisites](../docs/guide/engine-build.md)
+and run the following command on AArch64 with the submodule initialized.
+
+    ./consolidate.sh engine ./build
