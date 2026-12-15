@@ -27,6 +27,8 @@ hit saved 1,119 jobs in each of 24 paired requests.
 I compared the same G1 trace with an [independent FP32 reference](results/g1-reference.md).
 The top choice matched at 127 of 129 positions. The [live logits](results/live-logits.md)
 matched the archived W4A8 trace byte for byte.
+All 129 generated tokens [already occur in the G1 prompt](results/conditioning.md).
+I use G1 as a regression check and report other workloads separately.
 
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
