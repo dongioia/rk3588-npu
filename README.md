@@ -6,6 +6,11 @@ vendor kernel. I test on a Rock 5B+.
 
 ## Where it stands
 
+I measured 24.48 s on Rocket and 52.50 s on CPU for a warm 512-token
+prompt with 129 generated tokens. The CPU was faster on all seven short
+examples. See the [resident service comparison](results/resident-http.md)
+for the different model formats, output checks and limits.
+
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
 | Part | State |

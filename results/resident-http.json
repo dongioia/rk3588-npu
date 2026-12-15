@@ -1,0 +1,569 @@
+{
+  "base": "6e016aba8b1998776d1d9008d2e328d110b42d1e",
+  "total_jobs": 474327,
+  "prompt_sha256": "0741f361b9d90549d5c21869b12d7e3d2c72d92822aa8723ac417578f398d079",
+  "cpu": [
+    {
+      "label": "warm",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 20.889813436999987,
+      "seconds": 52.061105744,
+      "cpu_seconds": 197.76999999999998,
+      "rss_kib": [
+        9092988,
+        9195212
+      ],
+      "temp_mc": [
+        49000,
+        63769
+      ],
+      "text_sha256": "4ae6ebcab2e0f29bfaf4ee426d2a252c3f13cba95a13cde548f05f8e9252dce1",
+      "retokenized_matches": false,
+      "prefill_ms": 20888.035,
+      "first_difference_one_based": 26
+    },
+    {
+      "label": "g1a",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 20.94020917399999,
+      "seconds": 52.469566189000005,
+      "cpu_seconds": 199.38000000000002,
+      "rss_kib": [
+        9195212,
+        9195220
+      ],
+      "temp_mc": [
+        61923,
+        68384
+      ],
+      "text_sha256": "4ae6ebcab2e0f29bfaf4ee426d2a252c3f13cba95a13cde548f05f8e9252dce1",
+      "retokenized_matches": false,
+      "prefill_ms": 20938.34,
+      "first_difference_one_based": 26
+    },
+    {
+      "label": "g1b",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 21.078000919000004,
+      "seconds": 52.56371185399999,
+      "cpu_seconds": 199.81999999999994,
+      "rss_kib": [
+        9195220,
+        9195224
+      ],
+      "temp_mc": [
+        66538,
+        69307
+      ],
+      "text_sha256": "4ae6ebcab2e0f29bfaf4ee426d2a252c3f13cba95a13cde548f05f8e9252dce1",
+      "retokenized_matches": false,
+      "prefill_ms": 21076.07,
+      "first_difference_one_based": 26
+    },
+    {
+      "label": "g1c",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 21.056743139000048,
+      "seconds": 52.49769648900002,
+      "cpu_seconds": 199.48000000000002,
+      "rss_kib": [
+        9195224,
+        9195236
+      ],
+      "temp_mc": [
+        66538,
+        70230
+      ],
+      "text_sha256": "4ae6ebcab2e0f29bfaf4ee426d2a252c3f13cba95a13cde548f05f8e9252dce1",
+      "retokenized_matches": false,
+      "prefill_ms": 21054.807,
+      "first_difference_one_based": 26
+    },
+    {
+      "label": "italiano",
+      "prompt": 29,
+      "output": 9,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.4557430880000197,
+      "seconds": 3.3834929779999925,
+      "cpu_seconds": 13.210000000000036,
+      "rss_kib": [
+        9195236,
+        9195244
+      ],
+      "temp_mc": [
+        70230,
+        70230
+      ],
+      "text_sha256": "4d85f7b4345e3e34e479c81ddc0374e2a881e795db0eb678d6d0ee896ba38630",
+      "answer": "Il mare è vasto e splendido.",
+      "input_sha256": "9f538182088f27e3fc385addcb5a43fedee68c77b55308e28b4759c4349766a8"
+    },
+    {
+      "label": "shell",
+      "prompt": 30,
+      "output": 2,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.5728887500000042,
+      "seconds": 1.8143232730000136,
+      "cpu_seconds": 7.039999999999964,
+      "rss_kib": [
+        9195244,
+        9195252
+      ],
+      "temp_mc": [
+        68384,
+        70230
+      ],
+      "text_sha256": "a1159e9df3670d549d04524532629f5477ceb7deec9b45e47e8c009506ecb2c8",
+      "answer": "pwd",
+      "input_sha256": "afe732c9555e740c11a203fffb20496386f3a0b631e0d61744b2f3eeb4f66dd5"
+    },
+    {
+      "label": "codice",
+      "prompt": 34,
+      "output": 6,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.710644172000002,
+      "seconds": 2.9156802239999706,
+      "cpu_seconds": 11.360000000000014,
+      "rss_kib": [
+        9195252,
+        9195256
+      ],
+      "temp_mc": [
+        68384,
+        69307
+      ],
+      "text_sha256": "d919ee348b945ad0bbf6744960670e96ae04bb2421b4898d1e242af8224c8203",
+      "answer": "return x * 2",
+      "input_sha256": "cb5342638e5acaa23022165e3303741a3c6063efbc64273962dd6db69614584e"
+    },
+    {
+      "label": "revisione",
+      "prompt": 30,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.5688955150000083,
+      "seconds": 2.2850701859999845,
+      "cpu_seconds": 8.909999999999968,
+      "rss_kib": [
+        9195256,
+        9195256
+      ],
+      "temp_mc": [
+        67461,
+        69307
+      ],
+      "text_sha256": "7bb3f1819e84786f0e128779fb3d95bc4acd693981fa0363ae285fc2fa6abd3f",
+      "answer": "ZeroDivisionError",
+      "input_sha256": "39b820313f564fad211375aea0a626cf6063f4d0d0557120933eb8de7a80f233"
+    },
+    {
+      "label": "sintesi",
+      "prompt": 34,
+      "output": 6,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.7127480400000081,
+      "seconds": 2.9080038970000146,
+      "cpu_seconds": 11.350000000000023,
+      "rss_kib": [
+        9195256,
+        9195256
+      ],
+      "temp_mc": [
+        68384,
+        69307
+      ],
+      "text_sha256": "04e3c1e89bdde6f56e46971c50d2f3ca3522339cd2183d9c7f4932ebbc2c9d2c",
+      "answer": "Bilancio approvato lunedì.",
+      "input_sha256": "2f010d38c62e2decea70aad9b48185ae549a4c8e48e924f866e553719da51b7a"
+    },
+    {
+      "label": "json",
+      "prompt": 28,
+      "output": 7,
+      "cache": 0,
+      "finish": "stop",
+      "first": 1.3334021250000205,
+      "seconds": 2.7753893770000104,
+      "cpu_seconds": 10.82000000000005,
+      "rss_kib": [
+        9195256,
+        9195256
+      ],
+      "temp_mc": [
+        67461,
+        69307
+      ],
+      "text_sha256": "b2c39d7bfa25b48b0dd863ab425f10250f9f817d6846c4b66ecaf7c7252f3dfa",
+      "answer": "{\"numero\": 7}",
+      "input_sha256": "37c4b3aa84320aa20ceeb4da280563cdafdd161df0597244080728c13abdab4d"
+    },
+    {
+      "label": "dialogo",
+      "prompt": 47,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 2.2552923530000157,
+      "seconds": 2.9716695829999935,
+      "cpu_seconds": 11.539999999999964,
+      "rss_kib": [
+        9195256,
+        9195256
+      ],
+      "temp_mc": [
+        68384,
+        69307
+      ],
+      "text_sha256": "eb992725007b531b11ef2981bc5b962486d70d29529338dca45045820d9fbbea",
+      "answer": "LIMONE",
+      "input_sha256": "0b3671515138337a1a01bd2b6aca9f8ae5a00ab4f4edced06ea9598c65532079"
+    },
+    {
+      "label": "lungo",
+      "prompt": 1229,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 51.703340819999994,
+      "seconds": 52.47526639099999,
+      "cpu_seconds": 190.02999999999997,
+      "rss_kib": [
+        9195256,
+        9246716
+      ],
+      "temp_mc": [
+        68384,
+        69307
+      ],
+      "text_sha256": "8153369ccba056a48e62fc0a768a0f7f77a29f0cc9d0eae0935c713215540e8b",
+      "answer": "ZEBRA",
+      "input_sha256": "caa1cd806e878f08b201cdd5ffff29f37f03dae4af63df066baab878704f6825"
+    }
+  ],
+  "rocket": [
+    {
+      "label": "warm",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 33.09025585899997,
+      "seconds": 54.812764612000024,
+      "cpu_seconds": 112.48,
+      "rss_kib": [
+        7123540,
+        8090456
+      ],
+      "temp_mc": [
+        57307,
+        60076
+      ],
+      "text_sha256": "d1bb311dd5cd3014aa59b00fab6327e5061f06621de7f9f9c1a93bfd81aef6d5",
+      "jobs": 70527,
+      "irq": 70527
+    },
+    {
+      "label": "g1a",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 5.548972307999975,
+      "seconds": 24.31717421899998,
+      "cpu_seconds": 22.48999999999998,
+      "rss_kib": [
+        8090456,
+        8061176
+      ],
+      "temp_mc": [
+        60076,
+        60076
+      ],
+      "text_sha256": "d1bb311dd5cd3014aa59b00fab6327e5061f06621de7f9f9c1a93bfd81aef6d5",
+      "jobs": 70527,
+      "irq": 70527
+    },
+    {
+      "label": "g1b",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 5.580217605999906,
+      "seconds": 24.479811326999993,
+      "cpu_seconds": 22.590000000000032,
+      "rss_kib": [
+        8061176,
+        8061180
+      ],
+      "temp_mc": [
+        60076,
+        60076
+      ],
+      "text_sha256": "d1bb311dd5cd3014aa59b00fab6327e5061f06621de7f9f9c1a93bfd81aef6d5",
+      "jobs": 70527,
+      "irq": 70527
+    },
+    {
+      "label": "g1c",
+      "prompt": 512,
+      "output": 129,
+      "cache": 0,
+      "finish": "length",
+      "first": 5.601343553999982,
+      "seconds": 24.569363248999935,
+      "cpu_seconds": 22.569999999999993,
+      "rss_kib": [
+        8061180,
+        8061180
+      ],
+      "temp_mc": [
+        60076,
+        60076
+      ],
+      "text_sha256": "d1bb311dd5cd3014aa59b00fab6327e5061f06621de7f9f9c1a93bfd81aef6d5",
+      "jobs": 70527,
+      "irq": 70527
+    },
+    {
+      "label": "italiano",
+      "prompt": 29,
+      "output": 8,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.628770802999952,
+      "seconds": 5.722121055999992,
+      "cpu_seconds": 2.1499999999999773,
+      "rss_kib": [
+        8061180,
+        8064572
+      ],
+      "temp_mc": [
+        61000,
+        61000
+      ],
+      "text_sha256": "221c20247e0cb09454a1467d2f4f00bc17092775707c4ff60ac5d32d27c52196",
+      "answer": "Il mare è vasto e profondo.",
+      "input_sha256": "9f538182088f27e3fc385addcb5a43fedee68c77b55308e28b4759c4349766a8",
+      "jobs": 18576,
+      "irq": 18576
+    },
+    {
+      "label": "shell",
+      "prompt": 30,
+      "output": 2,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.5327948310000465,
+      "seconds": 4.705104905999974,
+      "cpu_seconds": 1.8100000000000023,
+      "rss_kib": [
+        8064572,
+        8062396
+      ],
+      "temp_mc": [
+        61000,
+        60076
+      ],
+      "text_sha256": "a1159e9df3670d549d04524532629f5477ceb7deec9b45e47e8c009506ecb2c8",
+      "answer": "pwd",
+      "input_sha256": "afe732c9555e740c11a203fffb20496386f3a0b631e0d61744b2f3eeb4f66dd5",
+      "jobs": 15996,
+      "irq": 15996
+    },
+    {
+      "label": "codice",
+      "prompt": 34,
+      "output": 6,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.926176477000013,
+      "seconds": 5.649487921999935,
+      "cpu_seconds": 2.230000000000018,
+      "rss_kib": [
+        8062396,
+        8062780
+      ],
+      "temp_mc": [
+        60076,
+        61000
+      ],
+      "text_sha256": "d919ee348b945ad0bbf6744960670e96ae04bb2421b4898d1e242af8224c8203",
+      "answer": "return x * 2",
+      "input_sha256": "cb5342638e5acaa23022165e3303741a3c6063efbc64273962dd6db69614584e",
+      "jobs": 20124,
+      "irq": 20124
+    },
+    {
+      "label": "revisione",
+      "prompt": 30,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.3770670850000215,
+      "seconds": 4.825908604999995,
+      "cpu_seconds": 1.8799999999999955,
+      "rss_kib": [
+        8062780,
+        8062204
+      ],
+      "temp_mc": [
+        61000,
+        61000
+      ],
+      "text_sha256": "7bb3f1819e84786f0e128779fb3d95bc4acd693981fa0363ae285fc2fa6abd3f",
+      "answer": "ZeroDivisionError",
+      "input_sha256": "39b820313f564fad211375aea0a626cf6063f4d0d0557120933eb8de7a80f233",
+      "jobs": 17028,
+      "irq": 17028
+    },
+    {
+      "label": "sintesi",
+      "prompt": 34,
+      "output": 8,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.918104846000006,
+      "seconds": 5.929916330000083,
+      "cpu_seconds": 2.3600000000000136,
+      "rss_kib": [
+        8062204,
+        8064380
+      ],
+      "temp_mc": [
+        61000,
+        60076
+      ],
+      "text_sha256": "38bd6cf5232f14c40f390c58c7b7488cc9a02a1a70159dfecaf076614ff904d1",
+      "answer": "Bilancio approvato, due ore.",
+      "input_sha256": "2f010d38c62e2decea70aad9b48185ae549a4c8e48e924f866e553719da51b7a",
+      "jobs": 21156,
+      "irq": 21156
+    },
+    {
+      "label": "json",
+      "prompt": 28,
+      "output": 16,
+      "cache": 0,
+      "finish": "stop",
+      "first": 4.147811334000039,
+      "seconds": 6.353033256999993,
+      "cpu_seconds": 2.4899999999999523,
+      "rss_kib": [
+        8064380,
+        8063100
+      ],
+      "temp_mc": [
+        60076,
+        61000
+      ],
+      "text_sha256": "6a9ca7cbdc7731683da09e54f8ce470583f09988c69c7e15d7b00670ccd668c7",
+      "answer": "```json\n{\n  \"numero\": 7\n}\n```",
+      "input_sha256": "37c4b3aa84320aa20ceeb4da280563cdafdd161df0597244080728c13abdab4d",
+      "jobs": 22188,
+      "irq": 22188
+    },
+    {
+      "label": "dialogo",
+      "prompt": 47,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 6.797815388000004,
+      "seconds": 7.2299322329999995,
+      "cpu_seconds": 2.8800000000000523,
+      "rss_kib": [
+        8063100,
+        8062716
+      ],
+      "temp_mc": [
+        61000,
+        61923
+      ],
+      "text_sha256": "eb992725007b531b11ef2981bc5b962486d70d29529338dca45045820d9fbbea",
+      "answer": "LIMONE",
+      "input_sha256": "0b3671515138337a1a01bd2b6aca9f8ae5a00ab4f4edced06ea9598c65532079",
+      "jobs": 25800,
+      "irq": 25800
+    },
+    {
+      "label": "lungo",
+      "prompt": 1229,
+      "output": 4,
+      "cache": 0,
+      "finish": "stop",
+      "first": 25.952106186999913,
+      "seconds": 26.420712273999925,
+      "cpu_seconds": 43.96999999999997,
+      "rss_kib": [
+        8062716,
+        8062728
+      ],
+      "temp_mc": [
+        61923,
+        60076
+      ],
+      "text_sha256": "8153369ccba056a48e62fc0a768a0f7f77a29f0cc9d0eae0935c713215540e8b",
+      "answer": "ZEBRA",
+      "input_sha256": "caa1cd806e878f08b201cdd5ffff29f37f03dae4af63df066baab878704f6825",
+      "jobs": 51351,
+      "irq": 51351
+    }
+  ],
+  "cpu_startup_s": 5.799498555000014,
+  "rocket_startup_s": 85.55185544,
+  "irq_per_core": [
+    165802,
+    165027,
+    143498
+  ],
+  "npu_samples": 1303,
+  "npu_max_mc": 73000,
+  "cpu_max_mc": 73000,
+  "native_reference_sha256": "8e3014053341f199b4c32253d67d8fbc7149e5c12f2ea6fdb8f05d5f67196a3b",
+  "history": {
+    "mtp": {
+      "report_sha256": "967f92c754d8d0810de89c3cec581ba3157bb6d714137bece9e4323fb826a198",
+      "decode_ms": [
+        80.67184815625001,
+        80.666359671875,
+        80.6478640625
+      ],
+      "n": 3
+    },
+    "greedy": {
+      "report_sha256": "27d5eb14c51848bd07e2b541dc74c4fc85b1c6f81abbe946d1fc04e2af264ff2",
+      "decode_ms": [
+        111.65260540624999,
+        111.6510507890625,
+        111.14105709374999
+      ],
+      "n": 3
+    },
+    "ppl": {
+      "cpu-q8": 8.156079949974115,
+      "cpu-q4": 8.285494989421794,
+      "open-off": 8.568839676705958
+    }
+  }
+}

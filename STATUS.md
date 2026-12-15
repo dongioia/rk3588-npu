@@ -2,6 +2,8 @@
 
 ## Done
 
+- I compared the two resident services on the same board and kernel. See [measurements](results/resident-http.md) and [samples](results/resident-http.json).
+
 - I served ten requests in one worker after warmup and interrupted one additional stream. The next request matched the reference. Cached and recomputed continuations agreed. I checked the native job count against all three interrupt counters. See results/service-native.txt.
 - I ran the systemd user unit with no accelerator device and got a complete chat response from llama-server on CPU. See results/service-cpu-loopback.txt.
 
@@ -22,7 +24,7 @@
 
 ## In progress
 
-I still need comparable runs on CPU and the vendor stack before drawing conclusions about speed.
+I still need independent quality measurements for the current Rocket worker. The available perplexity data cover the older BSP engine.
 
 ## Blocked
 
@@ -31,7 +33,7 @@ I still need comparable runs on CPU and the vendor stack before drawing conclusi
 
 ## Next
 
-I plan to compare time to first text and steady-state decode under the same workload.
+I plan to measure short prompts near batch boundaries and check whether smaller prefill batches preserve the reference IDs.
 
 ## Later
 
