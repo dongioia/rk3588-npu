@@ -29,6 +29,8 @@ The top choice matched at 127 of 129 positions. The [live logits](results/live-l
 matched the archived W4A8 trace byte for byte.
 All 129 generated tokens [already occur in the G1 prompt](results/conditioning.md).
 I use G1 as a regression check and report other workloads separately.
+I compared [eight application prompts](results/auto-http.md) and ran a
+[same-boot CPU and Rocket comparison](results/paired-service.md) with fixed output lengths.
 On [32 fixed windows](results/window-ppl.md) I measured perplexity of
 8.59291 with Rocket and a CPU output projection, versus 8.56884 on the open BSP path.
 
