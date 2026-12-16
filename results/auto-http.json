@@ -1,0 +1,58 @@
+[
+  {
+    "label": "italiano",
+    "first": 1.0196287280000433,
+    "seconds": 2.0080956520000086,
+    "output": 8,
+    "input_sha256": "9f538182088f27e3fc385addcb5a43fedee68c77b55308e28b4759c4349766a8"
+  },
+  {
+    "label": "shell",
+    "first": 1.0178276679999954,
+    "seconds": 1.16138311200001,
+    "output": 2,
+    "input_sha256": "afe732c9555e740c11a203fffb20496386f3a0b631e0d61744b2f3eeb4f66dd5"
+  },
+  {
+    "label": "codice",
+    "first": 1.0239404369999647,
+    "seconds": 1.7461685050000142,
+    "output": 6,
+    "input_sha256": "cb5342638e5acaa23022165e3303741a3c6063efbc64273962dd6db69614584e"
+  },
+  {
+    "label": "revisione",
+    "first": 1.0222379629999523,
+    "seconds": 1.4643720880000046,
+    "output": 4,
+    "input_sha256": "39b820313f564fad211375aea0a626cf6063f4d0d0557120933eb8de7a80f233"
+  },
+  {
+    "label": "sintesi",
+    "first": 1.0296541959999672,
+    "seconds": 2.0339280289999806,
+    "output": 8,
+    "input_sha256": "2f010d38c62e2decea70aad9b48185ae549a4c8e48e924f866e553719da51b7a"
+  },
+  {
+    "label": "json",
+    "first": 1.0003436039999656,
+    "seconds": 3.21780217099996,
+    "output": 16,
+    "input_sha256": "37c4b3aa84320aa20ceeb4da280563cdafdd161df0597244080728c13abdab4d"
+  },
+  {
+    "label": "dialogo",
+    "first": 1.1028878970000164,
+    "seconds": 1.5405259490000276,
+    "output": 4,
+    "input_sha256": "0b3671515138337a1a01bd2b6aca9f8ae5a00ab4f4edced06ea9598c65532079"
+  },
+  {
+    "label": "lungo",
+    "first": 15.869912522999982,
+    "seconds": 16.324350621999997,
+    "output": 4,
+    "input_sha256": "caa1cd806e878f08b201cdd5ffff29f37f03dae4af63df066baab878704f6825"
+  }
+]
