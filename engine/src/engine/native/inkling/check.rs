@@ -16,6 +16,12 @@ fn main() {
         .collect();
     let mut model = unsafe { inkling::Session::open(&file, a[3].parse().unwrap()) }.unwrap();
     assert!(model.logits(&[-1]).is_err() && model.logits(&[]).is_err());
+    #[cfg(feature = "adaptive")]
+    if let Some(mib) = a.get(5) {
+        assert!(model.set_expert_cache(513).is_err());
+        model.set_expert_cache(0).unwrap();
+        model.set_expert_cache(mib.parse().unwrap()).unwrap();
+    }
     let capture = a[4] == "trace";
     for n in [8, 128] {
         model.reset();
@@ -35,6 +41,10 @@ fn main() {
             }
             .unwrap();
             let elapsed = start.elapsed().as_secs_f64();
+            #[cfg(feature = "adaptive")]
+            if a.get(5).is_some() {
+                assert!(model.set_expert_cache(0).is_err());
+            }
             let best = z
                 .iter()
                 .enumerate()

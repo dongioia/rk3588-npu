@@ -11,6 +11,10 @@ fn main() {
         .collect();
     let mut model = unsafe { inkling::Session::open(&file, a[3].parse().unwrap()) }.unwrap();
     model.reset();
+    #[cfg(feature = "adaptive")]
+    if let Some(mib) = a.get(4) {
+        model.set_expert_cache(mib.parse().unwrap()).unwrap();
+    }
     let mut next = 0;
     for j in 0..17 {
         let start = Instant::now();

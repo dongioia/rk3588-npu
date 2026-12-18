@@ -8,7 +8,8 @@ NPU with the `rocket` driver and a [patched upstream kernel](kernel/STATUS.md). 
 I keep the [current evidence and open checks](STATUS.md) in one place.
 For Inkling 2 Mini I checked [the CPU graph](engine/src/engine/native/inkling/README.md)
 and [compared two projections](engine/src/engine/native/inkling/STREAM.md).
-Fused ARM was fastest for that expert. The Rocket results cover isolated
+I tested [adaptive ARM execution on the full graph](engine/src/engine/native/inkling/ADAPTIVE.md)
+with two prompt windows. Fused ARM was fastest for the sampled expert. The Rocket results cover isolated
 projections and offline replay. The resident service below runs Qwen.
 
 I measured [Gemma 3 weight quality](conversion/gemma-quality.md) on CPU.

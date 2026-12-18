@@ -5,6 +5,9 @@ license = "AGPL-3.0-only"
 edition = "2024"
 rust-version = "1.95"
 
+[features]
+adaptive = []
+
 [lib]
 path = "lib.rs"
 

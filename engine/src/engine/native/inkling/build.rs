@@ -19,8 +19,21 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     println!("cargo:rerun-if-changed={}", include.display());
     let object = out.join("inkling.o");
+    let mut compiler = Command::new(env::var_os("CXX").unwrap_or_else(|| "c++".into()));
+    if env::var_os("CARGO_FEATURE_ADAPTIVE").is_some() {
+        assert_eq!(env::var("CARGO_CFG_TARGET_ARCH").unwrap(), "aarch64");
+        println!("cargo:rerun-if-changed=adaptive.inc");
+        let private = root.join("ggml/src");
+        println!(
+            "cargo:rerun-if-changed={}",
+            private.join("ggml-common.h").display()
+        );
+        compiler
+            .args(["-DINKLING_ADAPTIVE", "-mcpu=cortex-a76", "-I"])
+            .arg(private);
+    }
     assert!(
-        Command::new(env::var_os("CXX").unwrap_or_else(|| "c++".into()))
+        compiler
             .args(["-std=c++17", "-O3", "-fPIC", "-Wall", "-Wextra", "-I"])
             .arg(include)
             .args(["-c", "graph.cpp", "-o"])

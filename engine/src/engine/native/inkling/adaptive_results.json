@@ -1,0 +1,329 @@
+{
+  "budget_mib": 256,
+  "summary": {
+    "A": {
+      "ggml": {
+        "n": 3,
+        "prefill_s": 24.0296345,
+        "decode_s": 5.25384769,
+        "total_s": 29.28348219,
+        "prompt_tps": 5.326756010375439,
+        "decode_tps": 3.045387103713317
+      },
+      "transient": {
+        "n": 2,
+        "prefill_s": 19.177895200000002,
+        "decode_s": 5.254465209999999,
+        "total_s": 24.43236041,
+        "prompt_tps": 6.674350791112884,
+        "decode_tps": 3.045029200983139
+      },
+      "cache": {
+        "n": 3,
+        "prefill_s": 19.1394703,
+        "decode_s": 5.25312329,
+        "total_s": 24.392704509999998,
+        "prompt_tps": 6.6877503919217665,
+        "decode_tps": 3.0458070592894844
+      }
+    },
+    "B": {
+      "ggml": {
+        "n": 3,
+        "prefill_s": 24.1921798,
+        "decode_s": 5.25498296,
+        "total_s": 29.444218560000003,
+        "prompt_tps": 5.290965967440437,
+        "decode_tps": 3.0447291878563956
+      },
+      "transient": {
+        "n": 2,
+        "prefill_s": 19.1279957,
+        "decode_s": 5.25201661,
+        "total_s": 24.380012309999998,
+        "prompt_tps": 6.691762273869604,
+        "decode_tps": 3.046448857289505
+      },
+      "cache": {
+        "n": 3,
+        "prefill_s": 19.0544177,
+        "decode_s": 5.2560923,
+        "total_s": 24.305540699999998,
+        "prompt_tps": 6.717602291252385,
+        "decode_tps": 3.0440865735938467
+      }
+    }
+  },
+  "runs": [
+    {
+      "mode": "x",
+      "prompt": "A",
+      "kind": "trace",
+      "prefill_s": 19.4599572,
+      "decode_s": 0.661380933,
+      "moe_s": 14.186373,
+      "exact_tensors": 147,
+      "visits": 29,
+      "arm_rows": 23676,
+      "ggml_rows": 6020,
+      "hits": 34,
+      "admissions": 91,
+      "evictions": 47,
+      "transient": 662,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "y",
+      "prompt": "B",
+      "kind": "trace",
+      "prefill_s": 19.1740135,
+      "decode_s": 0.661815181,
+      "moe_s": 13.9329933,
+      "exact_tensors": 147,
+      "visits": 29,
+      "arm_rows": 23995,
+      "ggml_rows": 5701,
+      "hits": 32,
+      "admissions": 88,
+      "evictions": 44,
+      "transient": 613,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "a",
+      "prompt": "A",
+      "kind": "ggml",
+      "prefill_s": 24.023802,
+      "decode_s": 5.2508858,
+      "moe_s": 21.4737502,
+      "exact_tensors": 0
+    },
+    {
+      "mode": "A",
+      "prompt": "A",
+      "kind": "cache",
+      "prefill_s": 19.2243932,
+      "decode_s": 5.24722167,
+      "moe_s": 16.6751179,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23676,
+      "ggml_rows": 6020,
+      "hits": 34,
+      "admissions": 91,
+      "evictions": 47,
+      "transient": 662,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "u",
+      "prompt": "A",
+      "kind": "transient",
+      "prefill_s": 19.18294,
+      "decode_s": 5.25213066,
+      "moe_s": 16.6368252,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23647,
+      "ggml_rows": 6049,
+      "hits": 0,
+      "admissions": 0,
+      "evictions": 0,
+      "transient": 783,
+      "cache_bytes": 0
+    },
+    {
+      "mode": "b",
+      "prompt": "B",
+      "kind": "ggml",
+      "prefill_s": 24.2238614,
+      "decode_s": 5.25681746,
+      "moe_s": 21.6772621,
+      "exact_tensors": 0
+    },
+    {
+      "mode": "v",
+      "prompt": "B",
+      "kind": "transient",
+      "prefill_s": 19.1551386,
+      "decode_s": 5.25178776,
+      "moe_s": 16.6075494,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23989,
+      "ggml_rows": 5707,
+      "hits": 0,
+      "admissions": 0,
+      "evictions": 0,
+      "transient": 732,
+      "cache_bytes": 0
+    },
+    {
+      "mode": "B",
+      "prompt": "B",
+      "kind": "cache",
+      "prefill_s": 19.0544177,
+      "decode_s": 5.251123,
+      "moe_s": 16.5063318,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 24009,
+      "ggml_rows": 5687,
+      "hits": 106,
+      "admissions": 30,
+      "evictions": 30,
+      "transient": 599,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "B",
+      "prompt": "B",
+      "kind": "cache",
+      "prefill_s": 19.0283289,
+      "decode_s": 5.2560923,
+      "moe_s": 16.4825854,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 24001,
+      "ggml_rows": 5695,
+      "hits": 112,
+      "admissions": 16,
+      "evictions": 16,
+      "transient": 606,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "v",
+      "prompt": "B",
+      "kind": "transient",
+      "prefill_s": 19.1008528,
+      "decode_s": 5.25224546,
+      "moe_s": 16.554697,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23989,
+      "ggml_rows": 5707,
+      "hits": 0,
+      "admissions": 0,
+      "evictions": 0,
+      "transient": 732,
+      "cache_bytes": 0
+    },
+    {
+      "mode": "b",
+      "prompt": "B",
+      "kind": "ggml",
+      "prefill_s": 24.1921798,
+      "decode_s": 5.25203876,
+      "moe_s": 21.6433897,
+      "exact_tensors": 0
+    },
+    {
+      "mode": "u",
+      "prompt": "A",
+      "kind": "transient",
+      "prefill_s": 19.1728504,
+      "decode_s": 5.25679976,
+      "moe_s": 16.6258432,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23647,
+      "ggml_rows": 6049,
+      "hits": 0,
+      "admissions": 0,
+      "evictions": 0,
+      "transient": 783,
+      "cache_bytes": 0
+    },
+    {
+      "mode": "A",
+      "prompt": "A",
+      "kind": "cache",
+      "prefill_s": 19.1209484,
+      "decode_s": 5.25312329,
+      "moe_s": 16.5742559,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23689,
+      "ggml_rows": 6007,
+      "hits": 117,
+      "admissions": 9,
+      "evictions": 9,
+      "transient": 663,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "a",
+      "prompt": "A",
+      "kind": "ggml",
+      "prefill_s": 24.0296345,
+      "decode_s": 5.25384769,
+      "moe_s": 21.4819482,
+      "exact_tensors": 0
+    },
+    {
+      "mode": "A",
+      "prompt": "A",
+      "kind": "cache",
+      "prefill_s": 19.1394703,
+      "decode_s": 5.25323421,
+      "moe_s": 16.5922275,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 23684,
+      "ggml_rows": 6012,
+      "hits": 121,
+      "admissions": 6,
+      "evictions": 6,
+      "transient": 661,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "b",
+      "prompt": "B",
+      "kind": "ggml",
+      "prefill_s": 24.0161299,
+      "decode_s": 5.25498296,
+      "moe_s": 21.4694243,
+      "exact_tensors": 0
+    },
+    {
+      "mode": "B",
+      "prompt": "B",
+      "kind": "cache",
+      "prefill_s": 19.1594429,
+      "decode_s": 5.25721597,
+      "moe_s": 16.6118753,
+      "exact_tensors": 0,
+      "visits": 29,
+      "arm_rows": 24007,
+      "ggml_rows": 5689,
+      "hits": 120,
+      "admissions": 7,
+      "evictions": 7,
+      "transient": 608,
+      "cache_bytes": 266416128
+    },
+    {
+      "mode": "a",
+      "prompt": "A",
+      "kind": "ggml",
+      "prefill_s": 24.0953391,
+      "decode_s": 5.25623041,
+      "moe_s": 21.5498251,
+      "exact_tensors": 0
+    }
+  ],
+  "monitor": {
+    "b": {
+      "peak_mC": 69307,
+      "min_available_KiB": 21673640,
+      "samples": 467
+    },
+    "rust2": {
+      "peak_mC": 70230,
+      "min_available_KiB": 21646668,
+      "samples": 62
+    }
+  }
+}

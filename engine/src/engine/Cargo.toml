@@ -18,6 +18,7 @@ model-minicpmv47 = []
 model-ling3tiny = []
 model-gemma3 = []
 inkling-cpu = ["dep:rk_inkling_cpu"]
+inkling-adaptive = ["inkling-cpu", "rk_inkling_cpu/adaptive"]
 
 [[example]]
 name = "kda_check_cost"

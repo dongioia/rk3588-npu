@@ -22,6 +22,8 @@ pub type Trace = unsafe extern "C" fn(i32, *const f32, i32);
 unsafe extern "C" {
     fn ink_open(file: *const c_char, threads: i32) -> *mut c_void;
     fn ink_close(s: *mut c_void);
+    #[cfg(feature = "adaptive")]
+    fn ink_cache(s: *mut c_void, mib: usize) -> i32;
     fn ink_reset(s: *mut c_void);
     fn ink_run(
         s: *mut c_void,
@@ -46,6 +48,16 @@ impl Session {
     pub unsafe fn open(path: &CStr, threads: i32) -> Result<Self, &'static str> {
         let raw = NonNull::new(unsafe { ink_open(path.as_ptr(), threads) }).ok_or("open failed")?;
         Ok(Self { raw, pos: 0 })
+    }
+
+    /// Configure the IQ3 gate cache before prefill. Zero restores plain GGML.
+    /// Reset keeps the packed weights. Reconfiguring clears the cache.
+    #[cfg(feature = "adaptive")]
+    pub fn set_expert_cache(&mut self, mib: usize) -> Result<(), &'static str> {
+        if unsafe { ink_cache(self.raw.as_ptr(), mib) } != 0 {
+            return Err("configure up to 512 MiB at a clean session boundary");
+        }
+        Ok(())
     }
 
     pub fn reset(&mut self) {

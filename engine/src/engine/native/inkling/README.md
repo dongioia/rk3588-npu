@@ -8,6 +8,13 @@ The native code uses GGML CPU operators including the mixed GGUF
 matrix kernels. Only the reference program links libllama. See
 [NOTICE](NOTICE) for authorship and the upstream license.
 
+## Optional adaptive execution
+
+The [multi-expert CPU selector](ADAPTIVE.md) uses ARM dot products
+for selected IQ3 prefill rows and GGML for the others. See the
+[measured runs](adaptive_results.json) for comparisons with and
+without packed-weight retention. The default feature stays unchanged.
+
 ## Execution
 
 Rust maps 48 visits onto 24 physical blocks and 48 independent state

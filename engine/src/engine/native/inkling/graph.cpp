@@ -16,6 +16,13 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+#ifdef INKLING_ADAPTIVE
+#define GGML_COMMON_DECL_CPP
+#define GGML_COMMON_IMPL_CPP
+#include "ggml-common.h"
+#include <arm_neon.h>
+#include <atomic>
+#endif
 
 namespace {
 using T = ggml_tensor *;
@@ -111,7 +118,13 @@ struct History {
         base = next;
     }
 };
+#ifdef INKLING_ADAPTIVE
+#include "adaptive.inc"
+#endif
 struct Session {
+#ifdef INKLING_ADAPTIVE
+    std::unique_ptr<Adaptive> adaptive;
+#endif
     Weights w;
     History state[48];
     std::unique_ptr<char[]> arena{new char[384u << 20]};
@@ -318,6 +331,10 @@ struct Step {
         auto weights = ggml_scale(c, ggml_reshape_3d(c, ggml_div(c, probs, sum), 1, 8, n), 8);
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
+#ifdef INKLING_ADAPTIVE
+            if (s.adaptive && n == 128 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
+                return s.adaptive->gate(c, layer, weight(key), data, ids, scale);
+#endif
 #ifdef INKLING_HYBRID
             if (n == 128 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
                 return hybrid_gate(*this, weight(key), data, ids, scale);
@@ -464,6 +481,16 @@ extern "C" void *ink_open(const char *file, int threads) {
         return nullptr;
     }
 }
+#ifdef INKLING_ADAPTIVE
+extern "C" int ink_cache(Session *s,size_t mib) {
+    if(mib>512 || s->position || s->poisoned)return -1;
+    s->adaptive.reset();
+    try {
+        if(mib)s->adaptive=std::make_unique<Adaptive>(mib<<20);
+        return 0;
+    } catch(const std::bad_alloc &){return -1;}
+}
+#endif
 extern "C" void ink_close(Session *s) { delete s; }
 extern "C" void ink_reset(Session *s) {
     for (auto &h : s->state)
