@@ -12,6 +12,10 @@ I also built a separate [Inkling 2 Mini CPU graph](src/engine/native/inkling/REA
 behind the optional `inkling-cpu` feature. Its numerical checks use
 Unsloth UD-IQ3_XXS. The Rocket service above remains unchanged.
 
+I also tested a [resident lxask adapter](src/engine/native/lxask/README.md)
+with a split Q6_K output projection. I kept the four A76 cores as the
+default after measuring the hybrid path.
+
 ## Where it comes from
 
 The engine is a derivative of two projects by happyme531:

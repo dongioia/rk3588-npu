@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+set -euo pipefail
+umask 077
+if [[ $(awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status) != 4-7 ]];then
+    [[ ${RK_PINNED:-} != 1 ]] || exit 1
+    export RK_PINNED=1
+    exec taskset -c 4-7 bash "$0" "$@"
+fi
+src=$(cd "$(dirname "$0")" && pwd)
+engine=$(realpath "$src/../../../..")
+k=$(realpath "${LX_GGML:?directory containing src and build}")
+out=$(realpath "${OUT:?engine provider build}")
+r="$engine/third_party/rocket-userspace"
+prompt=$(realpath "$1")
+mkdir "$2"
+cd "$2"
+python3 -IB - "$prompt" <<'PY'
+from pathlib import Path
+import sys
+prompt = Path(sys.argv[1]).read_text().split('pub const ANSWER_SYSTEM: &str = "')[1].split('";')[0]
+Path('prompt').write_text(prompt.replace(chr(92)+chr(10), '')+'\n')
+PY
+echo '616e1e8d35d6743ee29a842315b1141b78e334c12d221fd273f3baab736edea9  prompt' | sha256sum -c -
+glslangValidator -V --target-env vulkan1.3 "$src/vector.comp" --vn triad_spv -o triad_spv.h
+python3 -IB "$src/prepare.py" "$src/../inkling"
+python3 -IB "$src/adapt.py" "$k/build"
+python3 -IB planes.py "$r/src/rocket_prepacked_int8.c"
+cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
+    -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o
+objcopy --redefine-syms="$out/w8-syms" planes.o p.o
+g++ -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -I. \
+    -I"$k/src/ggml/include" -I"$k/src/ggml/src" -I"$k/src/include" \
+    -Wno-missing-field-initializers "$src/lx.cpp" p.o "$out/w8-ledger.o" "$out/libw8-provider.a" \
+    -Wl,--wrap=g1w8_rocket_submit_tasks_pre -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" \
+    -lllama -lggml -lggml-cpu -lggml-base -lvulkan -pthread -ldl -o lx
+sha256sum lx libggml-cpu.so.1 prompt
