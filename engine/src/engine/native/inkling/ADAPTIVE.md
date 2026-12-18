@@ -2,7 +2,8 @@
 
 I added an optional execution path to the native Inkling session. It runs
 the full text model with the pinned Unsloth UD-IQ3_XXS GGUF. The
-IQ3_XXS selector handles 127 and 128 tokens. Single-token decode keeps
+[IQ3_XXS selector and grouped NVFP4 projection](GROUPED.md) handle
+127 and 128 tokens. Single-token decode keeps
 the GGML kernels with [phase-specific threading](SCHEDULE.md).
 The default build and resident Qwen service remain unchanged.
 
@@ -18,9 +19,9 @@ work, without a second thread pool.
 
 | Route | Selection |
 | --- | --- |
-| Standard GGML | Fewer than 12 rows on a miss, or fewer than four on a hit |
-| ARM SDOT, temporary | At least 12 rows on a miss with no cache admission |
-| ARM SDOT, retained | At least four rows on a hit, or an admitted miss with at least 12 rows |
+| Standard GGML | Fewer than four rows |
+| ARM SDOT, temporary | At least four rows on a miss with no cache admission |
+| ARM SDOT, retained | At least four rows on a hit, or an admitted miss with at least four rows |
 
 The thresholds are tuning choices. I excluded the Mali and Rocket paths
 from this live selector because the [three-expert experiment](TRIAD.md)
@@ -90,7 +91,7 @@ policy elsewhere. I used the same compiler options for every timed mode.
 ## Historical T5.12 results on 18 December 2026
 
 These runs used the previous four-thread decode policy at d7bc515.
-For the current implementation see [T5.13](SCHEDULE.md).
+See [T5.13](SCHEDULE.md) for phase scheduling and [T5.14](GROUPED.md) for current results.
 
 Median seconds per phase and per complete request. Each total is the
 median of paired sums. The last column is the generation rate.

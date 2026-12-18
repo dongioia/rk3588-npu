@@ -338,6 +338,9 @@ struct Step {
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
 #ifdef INKLING_ADAPTIVE
+            if (s.adaptive && s.adaptive->use_down && n >= 127 && key == "ffn_down_exps" &&
+                weight(key)->type == GGML_TYPE_NVFP4)
+                return s.adaptive->down.apply(c,weight(key),data,ids,scale);
             if (s.adaptive && n >= 127 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
                 return s.adaptive->gate(c, layer, weight(key), data, ids, scale);
 #endif

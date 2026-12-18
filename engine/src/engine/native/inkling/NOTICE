@@ -38,3 +38,7 @@ dense.cpp follows the ARM Q8_0 lane and summation order in
 ggml/src/ggml-cpu/llamafile/sgemm.cpp at the revision above.
 planes.py extends the pinned rocket-userspace provider locally for
 qualification. Its generated file retains the upstream provider notices.
+
+down.inc adapts NVFP4 conventions from ggml/src/ggml-impl.h and
+ggml/src/ggml-cpu/arch/arm/quants.c at the revision above. The
+grouped work scheduling is original. See GROUPED.md for prior art.

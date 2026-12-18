@@ -1,3 +1,4 @@
+#include "down.inc"
 // SPDX-License-Identifier: AGPL-3.0-only
 // One cache per model mapping. Admission rationale and prior art in ADAPTIVE.md.
 struct Adaptive {
@@ -30,7 +31,10 @@ struct Adaptive {
     block_q8_K input[N][9];
     Work work[E];
     // Runtime defaults. Qualification tools can restore the four-core control.
+    Down down;
+    bool use_down=true;
     bool wide_decode=true;
+    int threshold=4;
     int rows=N;
     int jobs=0, layer=0;
     T w=nullptr, scales=nullptr;
@@ -69,8 +73,8 @@ struct Adaptive {
     }
     // Only the routing worker mutates the directory. Lock all hits for this
     // visit before selecting victims. A rejected candidate can use stack tiles.
-    // Each IQ3 tensor is addressed by physical layer and expert. Cold
-    // projections need 12 rows to amortize unpacking, hits only four.
+    // Each IQ3 tensor is addressed by physical layer and expert. The default
+    // threshold is one four-row tile for both misses and hits.
     // Replace a resident only for a demand score over 25% higher.
     void route(int32_t *ids,const float *x){
         jobs=0;
@@ -110,7 +114,7 @@ struct Adaptive {
         for(int e:rank){
             Slot *s=hit[e];
             bool resident=s!=nullptr;
-            if(count[e]<(resident?4:12))continue;
+            if(count[e]<(resident?4:threshold))continue;
             if(!resident && repeat[e] && score(e)>=32){
                 for(auto &v:slots){
                     if(v.pinned==tick)continue;

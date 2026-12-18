@@ -37,14 +37,19 @@ int main(int argc,char **argv)try{
     std::cout<<std::setprecision(9);
     for(char mode:std::string(argv[7])){
         bool check=mode=='x'||mode=='y';
-        bool transient=mode=='u'||mode=='v';
+        bool control=mode=='p'||mode=='q';
+        bool transient=control||mode=='u'||mode=='v';
         bool enabled=check||transient||mode=='A'||mode=='B';
         require(enabled||mode=='a'||mode=='b',"mode");
-        int q=mode=='v'||mode=='y'||mode=='B'||mode=='b';
+        int q=mode=='q'||mode=='v'||mode=='y'||mode=='B'||mode=='b';
         if(transient)s.adaptive=std::make_unique<Adaptive>(0);
         else if(enabled)s.adaptive=std::move(cache);
+        if(control){
+            s.adaptive->threshold=12;
+            s.adaptive->use_down=false;
+        }
         ink_reset(&s);
-        if(enabled)s.adaptive->stats={};
+        if(enabled){s.adaptive->stats={};s.adaptive->down.visits=0;}
         std::fill_n(s.times,4,0.);
         checked=0;
         double pre=0,decode=0;
@@ -67,6 +72,7 @@ int main(int argc,char **argv)try{
         std::cout<<mode<<" "<<pre<<" "<<decode<<" "<<s.times[2]<<" "<<checked;
         if(enabled){
             auto &a=*s.adaptive;
+            require(control ? !a.down.visits : a.down.visits>0,"NVFP4 coverage");
             auto v=a.stats;
             size_t bytes=0;
             for(auto &slot:a.slots)if(slot.data)bytes+=Adaptive::bytes;

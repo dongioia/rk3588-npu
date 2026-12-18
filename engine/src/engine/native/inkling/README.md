@@ -10,6 +10,10 @@ matrix kernels. Only the reference program links libllama. See
 
 ## Optional adaptive execution
 
+[Grouped NVFP4 execution](GROUPED.md) shares each decoded weight
+block across up to eight routes. The IQ3 selector now switches to
+ARM at four rows. Both changes apply to 127 and 128 tokens only.
+
 The [multi-expert CPU selector](ADAPTIVE.md) uses ARM dot products
 for selected IQ3 prefill rows and GGML for the others. See the
 [measured runs](adaptive_results.json) for comparisons with and
