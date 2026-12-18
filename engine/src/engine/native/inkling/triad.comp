@@ -14,9 +14,9 @@ void main(){
     int sum=0;
     for(int q=0;q<8;q++){
         int a=x[(g*rows+i)*8+q];
-        int b=w[(g*8+q)*2304+j];
+        int b=w[(g*8+q)*(int(gl_NumWorkGroups.x)*64)+j];
         for(int k=0;k<32;k+=8)
             sum+=bitfieldExtract(a,k,8)*bitfieldExtract(b,k,8);
     }
-    y[(g*rows+i)*2304+j]=sum;
+    y[(g*rows+i)*(int(gl_NumWorkGroups.x)*64)+j]=sum;
 }
