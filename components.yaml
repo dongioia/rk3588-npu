@@ -162,3 +162,21 @@ quality_reference:
     model.safetensors-00002-of-00002.safetensors:
       bytes: 3990429408
       sha256: cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188
+
+inkling_cpu_reference:
+  source: https://github.com/ggml-org/llama.cpp
+  revision: 7b923e60af99239b876f33c192b736623ab573cf
+  license: MIT
+  files:
+    source.tar.gz:
+      bytes: 41303644
+      sha256: f9de435f3b356d0be32198a3db551c100dcf2f6a4c85afb9c0f69a986a422fc0
+
+inkling_ista:
+  source: https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF
+  revision: f0da1097633dd7c2f5733e4077cff861be122245
+  license: Apache-2.0
+  files:
+    Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf:
+      bytes: 11425259648
+      sha256: 8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb

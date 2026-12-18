@@ -1,0 +1,77 @@
+{
+  "backend": "CPU",
+  "prompt": 128,
+  "decode": 16,
+  "targets": 128,
+  "corpus_sha256": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
+  "variants": {
+    "ista": {
+      "advice_rc": 0,
+      "open_s": 127.52208397,
+      "vocab": 200058,
+      "opening_major_faults": 0,
+      "runs": [
+        {
+          "context": 2048,
+          "run": 0,
+          "prompt_s": 31.15821873,
+          "decode_seconds": 5.049413372,
+          "tokens_per_s": 3.1686849186725685,
+          "major_faults": 0,
+          "process_peak_kib": 12012540,
+          "nll": 270.8925224598151,
+          "ppl": 8.300766265761553,
+          "hits": 60,
+          "greedy_sha256": "31b304daf64c418f43ce41b384e5ea43834abc00aea82eaaa3f9ebb4eaab0a97",
+          "final_run": 1
+        },
+        {
+          "context": 2048,
+          "run": 1,
+          "prompt_s": 31.24232427,
+          "decode_seconds": 5.065914573,
+          "tokens_per_s": 3.158363562874869,
+          "major_faults": 0,
+          "process_peak_kib": 12012540,
+          "nll": 270.8925224598151,
+          "ppl": 8.300766265761553,
+          "hits": 60,
+          "greedy_sha256": "31b304daf64c418f43ce41b384e5ea43834abc00aea82eaaa3f9ebb4eaab0a97",
+          "final_run": 1
+        },
+        {
+          "context": 4096,
+          "run": 0,
+          "prompt_s": 31.268761916,
+          "decode_seconds": 5.061236103,
+          "tokens_per_s": 3.1612830688764255,
+          "major_faults": 0,
+          "process_peak_kib": 12401620,
+          "nll": 270.8925224598151,
+          "ppl": 8.300766265761553,
+          "hits": 60,
+          "greedy_sha256": "31b304daf64c418f43ce41b384e5ea43834abc00aea82eaaa3f9ebb4eaab0a97",
+          "final_run": 1
+        },
+        {
+          "context": 4096,
+          "run": 1,
+          "prompt_s": 31.254530207,
+          "decode_seconds": 5.072765124,
+          "tokens_per_s": 3.1540983287993445,
+          "major_faults": 0,
+          "process_peak_kib": 12401620,
+          "nll": 270.8925224598151,
+          "ppl": 8.300766265761553,
+          "hits": 60,
+          "greedy_sha256": "31b304daf64c418f43ce41b384e5ea43834abc00aea82eaaa3f9ebb4eaab0a97",
+          "final_run": 1
+        }
+      ],
+      "input_sha256": "d2b7b84b122572f67d81838f171538e57383941c9d050862fad9bd2354fdedd4",
+      "peak_millicelsius": 72076,
+      "min_available_kib": 20805428,
+      "repeatable": true
+    }
+  }
+}
