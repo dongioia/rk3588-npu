@@ -15,96 +15,26 @@ namespace {
 constexpr int groups = 72, width = 32;
 struct Mode {
     std::exception_ptr error;
-    bool replay = false;
+    bool replay = false, compact = false, direct = false;
     int calls = 0;
     int expert = -1;
     std::string source;
 } mode;
 
-float nvscale(uint8_t v) {
-    require(v < 127, "invalid UE4M3");
-    int e = v >> 3, m = v & 7;
-    return std::ldexp(float(e ? 8 + m : m), e ? e - 11 : -10);
-}
-
-struct Tiles {
+#include "tiles.inc"
+// Single-thread callback inside the active GGML team. Never enable nested
+// teams here. The standalone benchmark uses all four workers.
+struct LiveFused {
+    static constexpr int M=109, P=112;
     bool down;
-    int m, k;
-    std::vector<int8_t> w, a;
-    Vec block, sub, act;
-    Tiles(bool d, int count) : down(d), m(count), k(d ? 1152 : H),
-        w(groups*H*width), a(groups*m*width), block(H*9), sub(H*groups), act(m*groups) {}
-
-    void weights(const void *src, int r) {
-        for (int g = 0; g < groups; ++g) {
-            auto out = &w[(g*H+r)*width];
-            if (down) {
-                const auto &b = static_cast<const block_nvfp4 *>(src)[g/4];
-                sub[r*groups+g] = nvscale(b.d[g%4]);
-                for (int j=0; j<8; ++j) {
-                    int q=b.qs[(g%4)*8+j];
-                    out[j]=kvalues_mxfp4[q&15];
-                    out[j+8]=kvalues_mxfp4[q>>4];
-                }
-            } else {
-                const auto &b = static_cast<const block_iq3_xxs *>(src)[g/8];
-                block[r*9+g/8] = ggml_fp16_to_fp32(b.d);
-                uint32_t meta;
-                memcpy(&meta,b.qs+64+4*(g%8),4);
-                sub[r*groups+g] = 0.5f + float(meta>>28);
-                for (int j=0; j<8; ++j) {
-                    auto grid = iq3xxs_grid[b.qs[(g%8)*8+j]];
-                    auto signs = ksigns_iq2xs[(meta>>(7*(j/2)))&127];
-                    for (int l=0;l<4;++l) {
-                        int v=(grid>>(8*l))&255;
-                        out[4*j+l] = (signs & (1<<((j%2)*4+l))) ? -v : v;
-                    }
-                }
-            }
-        }
+    Tiles t;
+    struct { float factor; } ref;
+    Vec result=Vec(M*H);
+    LiveFused(bool d,float f):down(d),t(d,P),ref{f}{}
+    static double ms(Clock::time_point start){
+        return std::chrono::duration<double,std::milli>(Clock::now()-start).count();
     }
-
-    void activation(const float *src, int i) {
-        auto type = down ? GGML_TYPE_Q8_0 : GGML_TYPE_Q8_K;
-        auto quant = ggml_get_type_traits_cpu(type)->from_float;
-        require(quant != nullptr, "activation encoder");
-        block_q8_0 q0[36];
-        block_q8_K qk[9];
-        quant(src,down ? static_cast<void*>(q0) : static_cast<void*>(qk),k);
-        for (int g=0;g<groups;++g) {
-            auto dst=&a[(g*m+i)*width];
-            if (down) {
-                memcpy(dst,q0[g/2].qs+16*(g%2),16);
-                act[i*groups+g]=ggml_fp16_to_fp32(q0[g/2].d);
-            } else {
-                memcpy(dst,qk[g/8].qs+32*(g%8),32);
-                act[i*groups+g]=qk[g/8].d;
-            }
-        }
-    }
-    float reduce(int i,int r,const int32_t *dots) const {
-        const auto *sc=&sub[r*groups];
-        const auto *dy=&act[i*groups];
-        if (down) {
-            float32x4_t acc=vdupq_n_f32(0);
-            for (int g=0;g<groups;g+=4) {
-                auto p=vcvtq_f32_s32(vld1q_s32(dots+g));
-                auto d=vmulq_f32(vld1q_f32(sc+g),vld1q_f32(dy+g));
-                acc=vfmaq_f32(acc,p,d);
-            }
-            return vaddvq_f32(acc);
-        }
-        float sum=0;
-        for (int g=0;g<groups;g+=8) {
-            float even=0,odd=0;
-            for (int j=g;j<g+8;j+=2) {
-                even += dots[j]*sc[j];
-                odd += dots[j+1]*sc[j+1];
-            }
-            sum=std::fma(block[r*9+g/8]*dy[g],even+odd,sum);
-        }
-        return sum*0.5f;
-    }
+#include "fused.inc"
 };
 struct Op { Step *step; bool down; } ops[2];
 void replace(T dst, const ggml_tensor *, const ggml_tensor *ids,
@@ -136,11 +66,61 @@ void replace(T dst, const ggml_tensor *, const ggml_tensor *ids,
     auto scale=ggml_get_tensor(s.s.w.tensors.get(),(s.prefix+name+".scale").c_str());
     require(!scale || (scale->type==GGML_TYPE_F32 && ggml_nelements(scale)==128),"scale");
     float factor=scale ? static_cast<float*>(scale->data)[e] : 1.f;
-    Tiles t(d,rows.size());
-    require(w->type==(d?GGML_TYPE_NVFP4:GGML_TYPE_IQ3_XXS) && w->ne[0]==t.k &&
+    const int k=d ? 1152 : H;
+    require(w->type==(d?GGML_TYPE_NVFP4:GGML_TYPE_IQ3_XXS) && w->ne[0]==k &&
             w->ne[1]==H && w->ne[2]==128 && input->type==GGML_TYPE_F32 &&
-            input->ne[0]==t.k && input->nb[0]==4 && input->ne[1]==(d?8:128) &&
+            input->ne[0]==k && input->nb[0]==4 && input->ne[1]==(d?8:128) &&
             input->ne[2]==(d?128:1),"matrix");
+    if (mode.compact) {
+        std::ifstream in(mode.source+"/"+label+".f32",std::ios::binary);
+        Vec result(H);
+        for(auto [token,slot] : rows) {
+            auto ptr=static_cast<char*>(dst->data)+token*dst->nb[2]+slot*dst->nb[1];
+            in.read(reinterpret_cast<char*>(result.data()),H*4);
+            require(in && memcmp(ptr,result.data(),H*4)==0,"reduced projection mismatch");
+            memcpy(ptr,result.data(),H*4);
+        }
+        require(in.peek()==EOF,"trailing data");
+        std::cout<<label<<" exact FP32 "<<rows.size()*H<<std::endl;
+        return;
+    }
+    if (mode.direct) {
+        LiveFused live(d,factor);
+        for(int r=0;r<H;++r)
+            live.t.weights(static_cast<const char*>(w->data)+w->nb[2]*e+w->nb[1]*r,r);
+        live.pack_cpu();
+        for(int i=0;i<live.M;++i){
+            auto [token,slot]=rows[i];
+            auto off=d ? slot*input->nb[1]+token*input->nb[2] : token*input->nb[1];
+            live.t.activation(reinterpret_cast<const float*>(
+                static_cast<const char*>(input->data)+off),i);
+        }
+        if(d)live.fused<true>(); else live.fused<false>();
+        for(int i=0;i<live.M;++i){
+            auto [token,slot]=rows[i];
+            auto ptr=static_cast<char*>(dst->data)+token*dst->nb[2]+slot*dst->nb[1];
+            require(!memcmp(ptr,&live.result[i*H],H*4),"live fused mismatch");
+            memcpy(ptr,&live.result[i*H],H*4);
+        }
+        std::cout<<label<<" live FP32 "<<live.result.size()<<std::endl;
+        return;
+    }
+    Tiles t(d,rows.size());
+    if (!mode.replay) {
+        // Private routed fixture, consumed only by stream.cpp.
+        std::ofstream out(label+".routed",std::ios::binary);
+        out.write(reinterpret_cast<const char*>(&factor),sizeof(factor));
+        require(w->nb[1]==ggml_row_size(w->type,t.k),"weight stride");
+        out.write(static_cast<const char*>(w->data)+w->nb[2]*e,H*w->nb[1]);
+        for(auto [token,slot] : rows) {
+            auto off=d ? slot*input->nb[1]+token*input->nb[2] : token*input->nb[1];
+            out.write(static_cast<const char*>(input->data)+off,t.k*4);
+        }
+        for(auto [token,slot] : rows)
+            out.write(static_cast<const char*>(dst->data)+token*dst->nb[2]+slot*dst->nb[1],H*4);
+        out.close();
+        require(out.good(),"routed fixture");
+    }
     auto start=Clock::now();
     for(int r=0;r<H;++r)t.weights(static_cast<const char*>(w->data)+w->nb[2]*e+w->nb[1]*r,r);
     for(int i=0;i<t.m;++i) {
@@ -211,8 +191,12 @@ void trace(int slot,const float *x,int n) {
 }
 }
 int main(int argc,char **argv) try {
-    if(argc!=3 && argc!=4)return 2;
-    if(argc==4){mode.replay=true;mode.source=argv[3];}
+    if(argc==5 && std::string(argv[3])=="--reduced") {
+        mode.compact=true;
+        mode.source=argv[4];
+    } else if(argc!=3 && argc!=4)return 2;
+    if(argc==4 && std::string(argv[3])=="--fused")mode.direct=true;
+    else if(argc==4){mode.replay=true;mode.source=argv[3];}
     int ids[130];
     if(!std::ifstream(argv[2],std::ios::binary).read((char*)ids,sizeof(ids)))return 3;
     unsigned char plan[96];
