@@ -3,7 +3,28 @@
 import numpy as np
 
 
-def blocks(matrix, bits, rows=128):
+def fit_w4(values, initial):
+    """Optional offline scale search inspired by Jiaxing Hu's Charsiu.
+
+    See CHARSIU.md for attribution and differences. This criterion assigns
+    equal weight to all coefficients and requires no activation corpus.
+    """
+    best = initial.copy()
+    error = np.full(len(values), np.inf)
+    for factor in (1., .9375, .875, .8125, .75, .6875, .625, .5625, .5):
+        candidate = initial * np.float32(factor)
+        candidate = np.where(candidate > 0, candidate, initial)
+        q = np.clip(np.rint(values / candidate), -7, 7)
+        loss = np.sum((values - candidate * q).astype(np.float64) ** 2, axis=1)
+        improve = loss < error
+        best[improve] = candidate[improve]
+        error[improve] = loss[improve]
+    return best
+
+
+def blocks(matrix, bits, rows=128, *, optimize=False):
+    if optimize and bits != 4:
+        raise ValueError("scale search only supports W4")
     if bits not in (4, 8) or matrix.ndim != 2 or rows <= 0 or matrix.dtype.kind != "f":
         raise ValueError("expected W4 or W8 and a real matrix")
     n, k = matrix.shape
@@ -18,7 +39,9 @@ def blocks(matrix, bits, rows=128):
         if np.any((scale == 0) & (x != 0)):
             raise ValueError("scale underflow")
         scale[scale == 0] = 1
-        q = np.rint(x / scale).astype(np.int8)
+        if optimize:
+            scale = fit_w4(x, scale)
+        q = np.clip(np.rint(x / scale), 1 - bias, bias - 1).astype(np.int8)
         raw = (q.astype(np.int16) + bias).astype(np.uint8)
         if bits == 4:
             raw = raw[:, ::2] | (raw[:, 1::2] << 4)

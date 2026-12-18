@@ -10,7 +10,7 @@ from gguf_source import GGUF
 
 
 def fixture(order="<", alignment=64, *, offset=64, first_dims=(3, 2), second_type=0,
-            extra=b""):
+            extra=b"", second_dims=(2, 2)):
     def pack(fmt, *values):
         return struct.pack(order + fmt, *values)
 
@@ -36,7 +36,7 @@ def fixture(order="<", alignment=64, *, offset=64, first_dims=(3, 2), second_typ
         table.append(extra)
     bins = [
         tensor(b"f16.weight", first_dims, 1, 0),
-        tensor(b"f32.weight", (2, 2), second_type, offset),
+        tensor(b"f32.weight", second_dims, second_type, offset),
         tensor(b"norm.weight", (2,), 0, 128),
     ]
     header = b"GGUF" + pack("IQQ", 3, len(bins), len(table)) + b"".join(table + bins)
@@ -78,6 +78,17 @@ class GGUFSource(unittest.TestCase):
         self.assertEqual(source.shapes["f32.weight"], (2, 2))
         with self.assertRaisesRegex(ValueError, "F16 or F32"):
             source.matrix("f32.weight")
+
+    def test_q8_rows(self):
+        for order in ("<", ">"):
+            raw = bytearray(fixture(order=order, second_type=8, second_dims=(32, 1)))
+            struct.pack_into(order + "e32b", raw, len(raw) - 72, .5, *range(-16, 16))
+            model = self.read(raw)
+            np.testing.assert_array_equal(model.rows("f32.weight", [0])[0], np.arange(-16, 16) / 2)
+            self.assertRaises(ValueError, model.rows, "f32.weight", [-1])
+            self.assertRaises(ValueError, model.rows, "f32.weight", [1])
+        truncated = self.read(fixture(second_type=8, second_dims=(32, 2)))
+        self.assertRaises(ValueError, truncated.rows, "f32.weight", [0])
 
     def test_invalid_layouts(self):
         valid = fixture()

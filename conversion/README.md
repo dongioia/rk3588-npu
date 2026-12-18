@@ -101,3 +101,9 @@ digest covers the concatenated binary SHA-256 digests of the W4 tiles.
 This is a streaming check. It leaves the original GGUF unchanged and
 does not save a new Gemma checkpoint. Gemma attention, normalization,
 tokenization and generation still require model-specific runtime work.
+
+## Optional scale search
+
+See the [Charsiu comparison and attribution](CHARSIU.md) for the
+three-model experiment and its limits. To opt in for a W4 matrix,
+use `blocks(matrix, 4, optimize=True)`. The default path is unchanged.

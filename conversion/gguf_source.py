@@ -79,9 +79,10 @@ class GGUF:
             self.architecture, alignment = self._metadata(header, metadata_count)
             tensors = self._tensors(header, tensor_count)
             data_start = (stream.tell() + alignment - 1) & -alignment
+            self._endian = header.endian
             self._matrices = self._index(tensors, header, data_start, alignment)
 
-        self.shapes = {name: shape for name, (shape, _, _) in self._matrices.items()}
+        self.shapes = {name: shape for name, (shape, _, _, _, _) in self._matrices.items()}
 
     @staticmethod
     def _metadata(header, count):
@@ -143,12 +144,28 @@ class GGUF:
                     raise ValueError(f"GGUF tensor exceeds its data bounds for {name}")
             if len(dims) == 2:
                 # GGML stores the column dimension first and it varies fastest.
-                matrices[name] = (dims[::-1], dtype, data_start + offset)
+                matrices[name] = (dims[::-1], dtype, data_start + offset, kind, end - offset)
         return matrices
 
     def matrix(self, name):
         """Return a read-only NumPy memmap with shape (rows, columns)."""
-        shape, dtype, offset = self._matrices[name]
+        shape, dtype, offset, _, _ = self._matrices[name]
         if dtype is None:
             raise ValueError(f"expected GGUF F16 or F32 matrix for {name}")
         return np.memmap(self._path, dtype=dtype, mode="r", offset=offset, shape=shape)
+
+    def rows(self, name, indices):
+        """Read selected F16, F32 or Q8_0 rows as float32."""
+        (n, k), dtype, offset, kind, available = self._matrices[name]
+        indices = np.asarray(indices)
+        if (indices.ndim != 1 or indices.dtype.kind not in "iu" or
+                np.any(indices < 0) or np.any(indices >= n)):
+            raise ValueError("invalid row indices")
+        if dtype is not None:
+            return self.matrix(name)[indices].astype(np.float32)
+        if kind != 8 or k % 32 or n * (k // 32) * 34 > available:
+            raise ValueError("expected complete Q8_0 blocks")
+        block = np.dtype([("scale", self._endian + "f2"), ("codes", "i1", (32,))])
+        selected = np.memmap(self._path, dtype=block, mode="r", offset=offset,
+                             shape=(n, k // 32))[indices]
+        return (selected["scale"].astype(np.float32)[..., None] * selected["codes"]).reshape(len(indices), k)
