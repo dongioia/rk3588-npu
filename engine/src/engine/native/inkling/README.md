@@ -1,5 +1,7 @@
 # Inkling 2 Mini CPU graph for RK3588
 
+[Four-core MoE optimization and joint dispatch](JOINT.md)
+
 [Four-core scheduling, long generation and GPU measurements](A76.md)
 
 I implemented the text graph for the exact Unsloth UD-IQ3_XXS checkpoint

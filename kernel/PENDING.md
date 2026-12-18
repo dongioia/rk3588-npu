@@ -52,3 +52,33 @@ and [displague's concurrent MoE split](https://github.com/displague/ggml-rocket/
 The latter is an independent comparison for future CPU/NPU overlap.
 I found it after implementing the CPU experiment. I imported no code or
 kernel changes in this review.
+
+## T5.17 GPU clock check, 18 December 2026
+
+I checked Panthor clock acquisition, the RK3588 GPU node, Rocket job
+submission and the Rockchip IOMMU source at the following revisions.
+This refresh covers four files per tree. It does not replace a full
+kernel diff.
+
+| Tree | Revision |
+|---|---|
+| Torvalds | f9a8dc781b30 |
+| linux-next | 1c7085b7b1c1 |
+| drm-next | 43e52d5ab5d7 |
+| drm-misc-next | 078561e859fc |
+| drm-misc-fixes | 8664f995fb9e |
+| Collabora rockchip-devel | 7ab4c4bc9 |
+
+In these snapshots I found neither the Panthor bus-clock field nor
+the matching four-clock RK3588 node. The open [Beryllium PR 10](https://github.com/beryllium-org/linux-beryllium/pull/10)
+describes the 850 MHz limit and the dependency on the bus clock.
+My source was the earlier local 7.4-beryllium branch carrying Jonas
+Karlman's RFC. I kept its four changes separate from the 18-patch
+Rocket series. See [the experiment](GPU-SCMI.md).
+
+The Collabora project returned no open merge requests. I also checked
+GitHub PR search and Mesa's open Rocket work including batching MR
+47275. Direct lore queries returned HTTP 403. The linux-rockchip
+and dri-devel GitHub archive searches still surfaced the RK3568 RFC
+v6 and Rocket v8 IOMMU discussion listed above. I could not establish
+the current mailing-list disposition of the complete GPU RFC.

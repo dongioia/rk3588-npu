@@ -51,3 +51,6 @@ lanes.cpp follows the same GGML ARM Q8_0 reduction order as vector.comp.
 one_planes.py adapts the local planes.py generator for four masked rows
 using the pinned rocket-userspace source. Upstream notices remain in
 the generated translation unit.
+
+value.inc shares the GGML ARM lane reconstruction with lanes.cpp.
+joint.cpp uses the same pinned provider and original GPU shader.

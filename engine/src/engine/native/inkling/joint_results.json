@@ -1,0 +1,152 @@
+{
+  "porto_96": [
+    {
+      "mode": 0,
+      "ms": 327.277,
+      "attention": 105.25,
+      "moe": 190.788,
+      "head": 18.7804,
+      "last": 220,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 1,
+      "ms": 323.024,
+      "attention": 105.098,
+      "moe": 186.554,
+      "head": 18.7438,
+      "last": 220,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 1,
+      "ms": 323.242,
+      "attention": 105.125,
+      "moe": 186.697,
+      "head": 18.7651,
+      "last": 220,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 0,
+      "ms": 326.682,
+      "attention": 104.96,
+      "moe": 190.527,
+      "head": 18.7443,
+      "last": 220,
+      "gpu_jobs": 0
+    }
+  ],
+  "queue_96": [
+    {
+      "mode": 0,
+      "ms": 330.834,
+      "attention": 106.658,
+      "moe": 191.774,
+      "head": 18.7726,
+      "last": 149910,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 1,
+      "ms": 326.008,
+      "attention": 106.77,
+      "moe": 187.189,
+      "head": 18.7706,
+      "last": 149910,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 1,
+      "ms": 325.828,
+      "attention": 106.517,
+      "moe": 187.239,
+      "head": 18.7715,
+      "last": 149910,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 0,
+      "ms": 329.736,
+      "attention": 106.531,
+      "moe": 191.356,
+      "head": 18.7483,
+      "last": 149910,
+      "gpu_jobs": 0
+    }
+  ],
+  "joint_porto_12": [
+    {
+      "mode": 0,
+      "ms": 328.234,
+      "attention": 105.567,
+      "moe": 190.63,
+      "head": 18.7927,
+      "last": 837,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 1,
+      "ms": 325.48,
+      "attention": 105.938,
+      "moe": 187.232,
+      "head": 18.9119,
+      "last": 837,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 2,
+      "ms": 326.698,
+      "attention": 106.147,
+      "moe": 188.131,
+      "head": 18.8059,
+      "last": 837,
+      "gpu_jobs": 288
+    },
+    {
+      "mode": 3,
+      "ms": 334.949,
+      "attention": 112.135,
+      "moe": 190.434,
+      "head": 18.8577,
+      "last": 837,
+      "gpu_jobs": 288
+    },
+    {
+      "mode": 3,
+      "ms": 332.038,
+      "attention": 110.075,
+      "moe": 189.478,
+      "head": 18.8847,
+      "last": 837,
+      "gpu_jobs": 288
+    },
+    {
+      "mode": 2,
+      "ms": 325.209,
+      "attention": 105.697,
+      "moe": 187.003,
+      "head": 18.9702,
+      "last": 837,
+      "gpu_jobs": 288
+    },
+    {
+      "mode": 1,
+      "ms": 325.088,
+      "attention": 105.213,
+      "moe": 187.707,
+      "head": 18.8624,
+      "last": 837,
+      "gpu_jobs": 0
+    },
+    {
+      "mode": 0,
+      "ms": 327.864,
+      "attention": 105.261,
+      "moe": 190.529,
+      "head": 18.8426,
+      "last": 837,
+      "gpu_jobs": 0
+    }
+  ]
+}

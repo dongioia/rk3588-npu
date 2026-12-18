@@ -111,7 +111,7 @@ struct Down {
     }
     T apply(ggml_context *c,T weight,T x,T ids,T sc){
         int n=ids->ne[1];
-        require(n>=127 && n<=128 && ids->type==GGML_TYPE_I32 && ids->ne[0]==8 &&
+        require((n==1 || n>=127) && n<=128 && ids->type==GGML_TYPE_I32 && ids->ne[0]==8 &&
                 ggml_nelements(ids)==8*n && x->type==GGML_TYPE_F32 && x->ne[0]==K &&
                 x->ne[1]==8 && x->ne[2]==n && x->ne[3]==1 && ggml_is_contiguous(x) &&
                 weight->ne[0]==K && weight->ne[1]==H && weight->ne[2]==128 &&

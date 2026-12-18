@@ -1,5 +1,7 @@
 # RK3588 kernel qualification
 
+[Separate Panthor and GPU clock experiment](GPU-SCMI.md)
+
 I use a patched upstream kernel. Linux documents the [Rocket driver](https://docs.kernel.org/accel/rocket/index.html)
 for RK3588. It powers the NPU, maps buffers and submits work. The
 userspace runtime handles the model and its operations. My engine

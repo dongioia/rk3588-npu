@@ -128,6 +128,9 @@ struct History {
 #endif
 #ifdef INKLING_MALI_GATE
 #include "mali.inc"
+#ifdef INKLING_PAIR
+#include "value.inc"
+#endif
 #endif
 struct Session {
 #ifdef INKLING_MALI_GATE
@@ -141,6 +144,11 @@ struct Session {
     Vec projection_rows;
     int substituted=0;
 #endif
+#ifdef INKLING_PAIR
+    std::unique_ptr<PairKV> pair;
+    bool use_pair=false;
+#endif
+    bool single_down=false;
     bool lean_decode=false;
     uint64_t avoided=0;
     Weights w;
@@ -246,6 +254,9 @@ struct Step {
         require(ggml_graph_compute(graph, &plan) == GGML_STATUS_SUCCESS,
                 "GGML execution");
 #ifdef INKLING_MALI_GATE
+        #ifdef INKLING_PAIR
+        if(s.use_pair && s.pair->error)std::rethrow_exception(s.pair->error);
+#endif
         if(s.gpu && s.gate->failure)std::rethrow_exception(s.gate->failure);
 #endif
         s.times[section] += std::chrono::duration<double>(Clock::now() - start).count();
@@ -347,7 +358,21 @@ struct Step {
                 a = ggml_mul(c, a, weight(gain));
             return ggml_scale(c, ggml_l2_norm(c, a, cap), cap);
         };
+#ifdef INKLING_PAIR
+        T pair=nullptr;
+        if(layer==0 && n==1 && s.use_pair){
+            require(device && s.pair && !msgs && s.threads==4,"KV dispatch");
+            auto buf=ggml_new_tensor_2d(c,GGML_TYPE_F32,2048,1);
+            pair=ggml_map_custom2_inplace(c,buf,in[0],PairKV::run,4,s.pair.get());
+        }
+#endif
         auto kv = [&](int i, std::string k) {
+#ifdef INKLING_PAIR
+            if(pair){
+                auto y=ggml_view_2d(c,pair,1024,1,4096,(i-1)*4096);
+                return conv(y,k+"_conv",h.taps[i-1],nullptr);
+            }
+#endif
             return conv(mm(k, in[i]), k + "_conv", h.taps[i - 1],
                         local ? nullptr : mm(k + "_conv_proj", in[i]));
         };
@@ -411,7 +436,7 @@ struct Step {
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
 #ifdef INKLING_ADAPTIVE
-            if (s.adaptive && s.adaptive->use_down && n >= 127 && key == "ffn_down_exps" &&
+            if (s.adaptive && s.adaptive->use_down && (n >= 127 || (s.single_down && n==1)) && key == "ffn_down_exps" &&
                 weight(key)->type == GGML_TYPE_NVFP4)
                 return s.adaptive->down.apply(c,weight(key),data,ids,scale);
             if (s.adaptive && n >= 127 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
@@ -567,9 +592,11 @@ extern "C" void *ink_open(const char *file, int threads) {
 extern "C" int ink_cache(Session *s,size_t mib) {
     if(mib>512 || s->position || s->poisoned)return -1;
     s->adaptive.reset();
+    s->single_down=false;
     s->lean_decode=false;
     try {
         if(mib)s->adaptive=std::make_unique<Adaptive>(mib<<20);
+        s->single_down=bool(mib) && s->threads==4;
         s->lean_decode=bool(mib) && (!s->threads || s->threads==4);
         return 0;
     } catch(const std::bad_alloc &){return -1;}
