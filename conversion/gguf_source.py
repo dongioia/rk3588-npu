@@ -80,7 +80,10 @@ class GGUF:
             tensors = self._tensors(header, tensor_count)
             data_start = (stream.tell() + alignment - 1) & -alignment
             self._endian = header.endian
-            self._matrices = self._index(tensors, header, data_start, alignment)
+            self._tensors_by_name = self._index(tensors, header, data_start, alignment)
+            self._matrices = {key: item for key, item in self._tensors_by_name.items()
+                              if len(item[0]) == 2}
+            self.tensor_shapes = {key: item[0] for key, item in self._tensors_by_name.items()}
 
         self.shapes = {name: shape for name, (shape, _, _, _, _) in self._matrices.items()}
 
@@ -142,14 +145,19 @@ class GGUF:
                 dtype = np.dtype(header.endian + _FLOAT_DTYPES[kind])
                 if math.prod(dims) * dtype.itemsize > end - offset:
                     raise ValueError(f"GGUF tensor exceeds its data bounds for {name}")
-            if len(dims) == 2:
-                # GGML stores the column dimension first and it varies fastest.
-                matrices[name] = (dims[::-1], dtype, data_start + offset, kind, end - offset)
+            # GGML stores the fastest axis first.
+            matrices[name] = (dims[::-1], dtype, data_start + offset, kind, end - offset)
         return matrices
 
     def matrix(self, name):
         """Return a read-only NumPy memmap with shape (rows, columns)."""
-        shape, dtype, offset, _, _ = self._matrices[name]
+        if name not in self._matrices:
+            raise KeyError(name)
+        return self.tensor(name)
+
+    def tensor(self, name):
+        """Map a dense float tensor in NumPy axis order without copying."""
+        shape, dtype, offset, _, _ = self._tensors_by_name[name]
         if dtype is None:
             raise ValueError(f"expected GGUF F16 or F32 matrix for {name}")
         return np.memmap(self._path, dtype=dtype, mode="r", offset=offset, shape=shape)

@@ -79,6 +79,14 @@ class GGUFSource(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "F16 or F32"):
             source.matrix("f32.weight")
 
+    def test_vector_view(self):
+        source = self.read(fixture())
+        self.assertNotIn("norm.weight", source.shapes)
+        self.assertEqual(source.tensor_shapes["norm.weight"], (2,))
+        norm = source.tensor("norm.weight")
+        np.testing.assert_array_equal(norm, [1., 1.])
+        self.assertFalse(norm.flags.writeable)
+
     def test_q8_rows(self):
         for order in ("<", ">"):
             raw = bytearray(fixture(order=order, second_type=8, second_dims=(32, 1)))

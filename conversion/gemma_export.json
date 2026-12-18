@@ -1,0 +1,13 @@
+{
+  "architecture": "gemma3",
+  "source_sha256": "5665df6aa84eb9d44ec93e08f155530618b7260e0db4d3170ace6a01adbc0256",
+  "scale_method": "absmax",
+  "projections": 238,
+  "norms": 205,
+  "tensors": 920,
+  "files": {
+    "model.safetensors": "57fa7b54893a517837fd4d0be1549380cec101b5d6170f96fb9351926d7b1b69",
+    "config.json": "275b8e6a9d69ebb119ce2acb25fcb4a094ecf66f1da5033b65ec29d824dd837d"
+  },
+  "bytes": 2952459789
+}

@@ -107,3 +107,30 @@ tokenization and generation still require model-specific runtime work.
 See the [Charsiu comparison and attribution](CHARSIU.md) for the
 three-model experiment and its limits. To opt in for a W4 matrix,
 use `blocks(matrix, 4, optimize=True)`. The default path is unchanged.
+
+## Gemma 3 text checkpoint
+
+I exported the same F16 Gemma 3 4B IT GGUF to a new directory. The output
+contains 238 W4 projections, 205 floating normalization vectors and one
+shared F16 embedding. I preserved the GGUF query and key row order and
+the effective norm gains. Adding one to those gains again would change
+the graph. See the [export manifest](gemma_export.json).
+
+```sh
+python3 gemma_export.py "$GEMMA_F16" gemma-direct
+python3 verify_export.py "$GEMMA_F16" gemma-direct 4a2b06ccfa7dd53f2f8dc0a09dd97f7804068ca373c4862d4db12e924bcd3a44
+```
+
+The digest is specific to the source file in the manifest and the default
+scale policy. I compared the embedding and all normalization vectors to
+the original, decoded the stored W4 projections and recovered the exact
+GGUF digest used in the direct CPU evaluation. The optional exporter flag
+`--fit` chooses scales by row and produces a different digest.
+
+This adapter targets the 34-block Gemma 3 4B text layout. The configuration
+assumes a 1,024-token local window, every sixth block global, local RoPE
+base 10,000 and global base 1,000,000 with linear scaling by eight.
+I checked these values against the source GGUF and llama.cpp 5f436dd.
+Shape checks alone cannot validate a different model's RoPE policy.
+Use pretokenized input for these checks. The export does not package a
+tokenizer, stop-token policy, chat template or vision tower.
