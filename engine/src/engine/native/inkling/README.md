@@ -145,3 +145,5 @@ less than 5 GiB available or any new swap-out. The reproduction script
 does not configure system policy or hardware monitoring.
 
 I measured [expert quantization and replay error](EXPERTS.md) separately.
+
+I verified [original expert scales and ARM reductions](BLOCKS.md) on the layer 11 sample.

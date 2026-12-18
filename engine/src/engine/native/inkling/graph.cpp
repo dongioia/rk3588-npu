@@ -137,7 +137,14 @@ struct Session {
 #ifdef INKLING_REPLAY
 T replay_gate(ggml_context *, T, int);
 #endif
+#ifdef INKLING_BLOCK_TEST
+struct Step;
+T block_probe(Step &, T, T, T, bool);
+#endif
 struct Step {
+#ifdef INKLING_BLOCK_TEST
+    bool probe_first = false;
+#endif
     Session &s;
     int n, pos, layer;
     std::string prefix;
@@ -313,6 +320,9 @@ struct Step {
             return ggml_scale(c, ggml_tanh(c, ggml_scale(c, a, 1.f / t)), t);
         };
         auto gu = expert("ffn_gate_up_exps", ggml_reshape_3d(c, x, H, 1, n));
+#ifdef INKLING_BLOCK_TEST
+        if (probe_first) gu = block_probe(*this, gu, ids, x, false);
+#endif
 #ifdef INKLING_REPLAY
         gu = replay_gate(c, gu, layer);
 #endif
@@ -323,6 +333,9 @@ struct Step {
         auto hidden =
             ggml_mul(c, ggml_mul(c, cap(gate, 4), ggml_sigmoid(c, gate)), cap(half(1), 25));
         auto projected = expert("ffn_down_exps", hidden);
+#ifdef INKLING_BLOCK_TEST
+        if (probe_first) projected = block_probe(*this, projected, ids, hidden, true);
+#endif
 #ifdef INKLING_CALIBRATE
         selected = ids;
         normalized = x;
@@ -403,6 +416,9 @@ void forward(Session &s, const int *tokens, int n, const unsigned char *plan, fl
         }
         {
             Step F(s, n, p);
+#ifdef INKLING_BLOCK_TEST
+            F.probe_first = visit == 11 && s.position == 0 && n == 128;
+#endif
             auto skip = F.input(x);
             auto depth = F.mix(blocks, skip, "ffn_res_query");
             auto a = ggml_reshape_2d(F.c, depth, H, n);

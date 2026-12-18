@@ -28,3 +28,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+blocks.cpp adapts the IQ3_XXS and NVFP4 decoding conventions from
+ggml/src/ggml-quants.c and ggml/src/ggml-impl.h and the reduction order
+from ggml/src/ggml-cpu/arch/arm/quants.c at the revision above. The
+codebooks in ggml/src/ggml-common.h are included from that checkout.
