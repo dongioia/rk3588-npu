@@ -134,6 +134,9 @@ struct Session {
     std::vector<uint8_t> scratch;
     explicit Session(const char *path, int n) : w(path), threads(n) { ggml_cpu_init(); }
 };
+#ifdef INKLING_REPLAY
+T replay_gate(ggml_context *, T, int);
+#endif
 struct Step {
     Session &s;
     int n, pos, layer;
@@ -260,7 +263,12 @@ struct Step {
         auto r = clip(mm("attn_rel", in[0]), 16, 24, 8, "attn_rel_clip");
         // Before token 257 only the first 256 relative distances can be visible.
         auto table = weight("attn_rel_bias");
+#ifdef INKLING_CALIBRATE
+        // Keep the full-table calibration baseline reproducible.
+        const int bins = 1024;
+#else
         const int bins = pos + n <= 256 ? 256 : 1024;
+#endif
         if (bins < 1024)
             table = ggml_view_2d(c, table, 16, bins, table->nb[1], 0);
         auto bias = ggml_mul_mat(c, ggml_pad(c, table, 0, 1, 0, 0), r);
@@ -305,6 +313,9 @@ struct Step {
             return ggml_scale(c, ggml_tanh(c, ggml_scale(c, a, 1.f / t)), t);
         };
         auto gu = expert("ffn_gate_up_exps", ggml_reshape_3d(c, x, H, 1, n));
+#ifdef INKLING_REPLAY
+        gu = replay_gate(c, gu, layer);
+#endif
         auto half = [&](int i) {
             return ggml_view_3d(c, gu, 1152, 8, n, gu->nb[1], gu->nb[2], i * 1152 * 4);
         };
@@ -386,7 +397,8 @@ void forward(Session &s, const int *tokens, int n, const unsigned char *plan, fl
             x = a.result(y, 1);
             if (msg) {
                 auto f = static_cast<float *>(msg->data);
-                messages.assign(f, f + 4 * H * n);
+                require(f != nullptr, "loop message data");
+                messages = Vec(f, f + 4 * H * n);
             }
         }
         {

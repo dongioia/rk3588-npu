@@ -143,3 +143,5 @@ run with CPUs 0–7 allowed. Verify CPU numbering on other boards.
 I used the project's separate hardware monitor, stopping at 80 °C,
 less than 5 GiB available or any new swap-out. The reproduction script
 does not configure system policy or hardware monitoring.
+
+I measured [expert quantization and replay error](EXPERTS.md) separately.
