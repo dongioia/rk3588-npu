@@ -78,3 +78,26 @@ using them. They identify the deployed files, not a check of their origin.
 | tokenizer.json | 5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42 |
 | tokenizer_config.json | 316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8 |
 | chat_template.jinja | a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715 |
+
+## Gemma 3 matrix portability
+
+I used the same block codec on a local Gemma 3 4B IT F16 GGUF v3 derived
+from BF16. The [input and result hashes](gemma_check.json) identify the run.
+Build pack.so as above, then run on the board with NumPy.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 gguf_check.py "$GEMMA_F16" pack.so
+python3 -m unittest discover -s . -p test_gguf_source.py
+python3 -m unittest discover -s . -p test_matrix_codec.py
+```
+
+I mapped the input read-only and converted 238 projections across 34 blocks
+to W4, plus the embedding to W8. The verifier decoded all 3,879,895,040
+codes and checked the half-step error bound. For each W4 matrix it also
+compared the native ARM64 packer against the NumPy layout. Hashes follow
+sorted tensor names, with scales and packed bytes in row order. The native
+digest covers the concatenated binary SHA-256 digests of the W4 tiles.
+
+This is a streaming check. It leaves the original GGUF unchanged and
+does not save a new Gemma checkpoint. Gemma attention, normalization,
+tokenization and generation still require model-specific runtime work.

@@ -1,0 +1,12 @@
+{
+  "architecture": "gemma3",
+  "source_sha256": "5665df6aa84eb9d44ec93e08f155530618b7260e0db4d3170ace6a01adbc0256",
+  "codes": {
+    "4": 3208642560,
+    "8": 671252480
+  },
+  "matrices": 239,
+  "packed_sha256": "882d054a801cddbbf64d86fd76e4795ca9268baaa2615b5b2ce9ae130a3fe956",
+  "scales_sha256": "f57a5c6a16b9e03f527bee95850bc48cfc9315dd45c0ba1efb9b2a794a4944ae",
+  "native_digest_sha256": "69268ea18378166fea6675bf719c460cbaa867b21750c8af53cd1621c87c088d"
+}
