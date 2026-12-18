@@ -97,6 +97,19 @@ struct Weights {
 struct History {
     std::vector<ggml_fp16_t> k, v;
     std::array<Vec, 4> taps;
+    int base = 0;
+    void advance(int position, bool local) {
+        // Keep the entire batch's causal window in chronological order.
+        int next = local ? std::max(0, position - 1023) / 128 * 128 : 0;
+        if (next == base) return;
+        require(next > base && next <= position, "window order");
+        for (auto *buf : {&k, &v}) {
+            require(buf->size() >= size_t(position-base)*KV, "short KV state");
+            std::memmove(buf->data(), buf->data() + (next-base)*KV,
+                         size_t(position-next)*KV*sizeof(ggml_fp16_t));
+        }
+        base = next;
+    }
 };
 struct Session {
     Weights w;
@@ -105,6 +118,20 @@ struct Session {
     int position = 0, threads;
     double times[4]{};
     bool poisoned = false;
+    struct Pool {
+        ggml_threadpool_t handle = nullptr;
+        ~Pool() { if (handle) ggml_threadpool_free(handle); }
+    } pools[9];
+    ggml_threadpool_t pool(int workers) {
+        auto &p = pools[workers].handle;
+        if (!p) {
+            auto params = ggml_threadpool_params_default(workers);
+            p = ggml_threadpool_new(&params);
+            require(p != nullptr, "thread pool");
+        }
+        return p;
+    }
+    std::vector<uint8_t> scratch;
     explicit Session(const char *path, int n) : w(path), threads(n) { ggml_cpu_init(); }
 };
 struct Step {
@@ -132,7 +159,11 @@ struct Step {
         auto start = Clock::now();
         // Zero selects four big cores, adding the four little cores only for long MoE batches.
         int workers = s.threads ? s.threads : (section == 2 && n == 128 ? 8 : 4);
-        require(ggml_graph_compute_with_ctx(c, graph, workers) == GGML_STATUS_SUCCESS,
+        auto plan = ggml_graph_plan(graph, workers, s.pool(workers));
+        if (s.scratch.size() < plan.work_size)
+            s.scratch.resize(plan.work_size);
+        plan.work_data = s.scratch.data();
+        require(ggml_graph_compute(graph, &plan) == GGML_STATUS_SUCCESS,
                 "GGML execution");
         s.times[section] += std::chrono::duration<double>(Clock::now() - start).count();
         ggml_graph_clear(graph);
@@ -184,13 +215,17 @@ struct Step {
         return ggml_scale(c, ggml_add(c, x, y), 1.f / sqrtf(taps ? 9.f : 5.f));
     }
     std::vector<std::pair<Vec *, T>> saved;
-    T cached(T x, std::vector<ggml_fp16_t> &mem, int len) {
-        mem.resize(size_t(len) * KV);
+    T cached(T x, std::vector<ggml_fp16_t> &mem, int len, int offset) {
+        if (mem.size() < size_t(len) * KV) {
+            // Avoid vector doubling from 1,024 to 2,048 on sliding layers.
+            mem.reserve(size_t(len) * KV);
+            mem.resize(size_t(len) * KV);
+        }
         ggml_set_no_alloc(c, true);
         auto full = ggml_new_tensor_3d(c, GGML_TYPE_F16, 128, 8, len);
         ggml_set_no_alloc(c, false);
         full->data = mem.data();
-        auto dst = ggml_view_3d(c, full, 128, 8, n, 256, KV * 2, pos * KV * 2);
+        auto dst = ggml_view_3d(c, full, 128, 8, n, 256, KV * 2, offset * KV * 2);
         ggml_build_forward_expand(graph, ggml_cpy(c, x, dst));
         return ggml_permute(c, full, 0, 2, 1, 3);
     }
@@ -225,18 +260,21 @@ struct Step {
         auto r = clip(mm("attn_rel", in[0]), 16, 24, 8, "attn_rel_clip");
         auto bias = ggml_mul_mat(c, ggml_pad(c, weight("attn_rel_bias"), 0, 1, 0, 0), r);
         bias = ggml_sub(c, bias, ggml_reshape_3d(c, mm("attn_sink_proj", in[0]), 1, 24, n));
-        int len = (pos + n + 255) / 256 * 256;
+        h.advance(pos, local);
+        const int offset = pos - h.base;
+        int len = (offset + n + 255) / 256 * 256;
+        require(!local || len <= 1280, "window overflow");
         auto mask = ggml_new_tensor_2d(c, GGML_TYPE_F16, len, n);
         auto dist = ggml_new_tensor_2d(c, GGML_TYPE_I32, len, n);
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < len; ++j) {
-                int d = pos + i - j;
+                int d = offset + i - j;
                 static_cast<int *>(dist->data)[i * len + j] = d >= 0 && d < 1024 ? d : 1024;
                 static_cast<ggml_fp16_t *>(mask->data)[i * len + j] =
                     (d < 0 || (local && d >= 1024)) ? 0xfc00 : 0;
             }
-        auto z = ggml_flash_attn_ext(c, ggml_permute(c, q, 0, 2, 1, 3), cached(k, h.k, len),
-                                     cached(v, h.v, len), mask, 1.f / sqrtf(128), 0, 0);
+        auto z = ggml_flash_attn_ext(c, ggml_permute(c, q, 0, 2, 1, 3), cached(k, h.k, len, offset),
+                                     cached(v, h.v, len, offset), mask, 1.f / sqrtf(128), 0, 0);
         ggml_flash_attn_ext_set_bias(z, bias, dist);
         ggml_flash_attn_ext_set_sinks(z, ggml_fill(c, ggml_new_tensor_1d(c, GGML_TYPE_F32, 24), 0));
         ggml_prec_set_acc(z, GGML_PREC_F32);
@@ -244,6 +282,9 @@ struct Step {
             ggml_mul(c, ggml_reshape_2d(c, z, 3072, n), ggml_sigmoid(c, mm("attn_gate", in[0])));
         return conv(mm("attn_output", a), "attn_post_conv", h.taps[2]);
     }
+#ifdef INKLING_CALIBRATE
+    T selected{}, normalized{}, activated{}, gate_up{}, down{};
+#endif
     T moe(T x) {
         auto p = ggml_sigmoid(c, mm("ffn_gate_inp", x));
         auto ids = ggml_argsort_top_k(c, ggml_add(c, p, s.w.get(prefix + "exp_probs_b.bias")), 8);
@@ -265,7 +306,15 @@ struct Step {
         auto gate = half(0);
         auto hidden =
             ggml_mul(c, ggml_mul(c, cap(gate, 4), ggml_sigmoid(c, gate)), cap(half(1), 25));
-        auto values = ggml_mul(c, expert("ffn_down_exps", hidden), weights);
+        auto projected = expert("ffn_down_exps", hidden);
+#ifdef INKLING_CALIBRATE
+        selected = ids;
+        normalized = x;
+        activated = hidden;
+        gate_up = gu;
+        down = projected;
+#endif
+        auto values = ggml_mul(c, projected, weights);
         T out = nullptr;
         for (int j = 0; j < 8; ++j) {
             auto part = ggml_view_2d(c, values, H, n, values->nb[2], j * values->nb[1]);
@@ -283,6 +332,9 @@ struct Step {
     }
 };
 
+#ifdef INKLING_CALIBRATE
+void collect(Step &, int);
+#endif
 using Trace = void (*)(int, const float *, int);
 void forward(Session &s, const int *tokens, int n, const unsigned char *plan, float *out,
              Trace trace) {
@@ -345,6 +397,9 @@ void forward(Session &s, const int *tokens, int n, const unsigned char *plan, fl
             auto y = F.moe(F.norm(a, "ffn_norm"));
             y = F.conv(y, "ffn_post_conv", hist.taps[3]);
             x = F.result(ggml_add(F.c, skip, y), 2);
+#ifdef INKLING_CALIBRATE
+            collect(F,slot);
+#endif
         }
         if (trace)
             trace(slot, x.data(), n * H);

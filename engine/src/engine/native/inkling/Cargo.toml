@@ -15,3 +15,7 @@ path = "bench.rs"
 [[bin]]
 name = "inkling-check"
 path = "check.rs"
+
+[[bin]]
+name = "inkling-long"
+path = "long.rs"

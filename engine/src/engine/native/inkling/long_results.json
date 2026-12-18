@@ -1,0 +1,42 @@
+{
+  "positions": [
+    128,
+    256,
+    384,
+    512,
+    640,
+    768,
+    896,
+    1024,
+    1025,
+    1152,
+    1280,
+    1408,
+    1536,
+    1664,
+    1792,
+    1920,
+    2048
+  ],
+  "max_abs_logit_error": 0,
+  "top1_matches": 17,
+  "logits_compared": 3400986,
+  "kv_capacity_bytes": 276824064,
+  "guard": {
+    "ref": {
+      "max_mC": 71153,
+      "min_available_KiB": 21286196,
+      "new_swap_out": 0
+    },
+    "long": {
+      "max_mC": 71153,
+      "min_available_KiB": 21291960,
+      "new_swap_out": 0
+    },
+    "window": {
+      "max_mC": 68384,
+      "min_available_KiB": 21406220,
+      "new_swap_out": 0
+    }
+  }
+}

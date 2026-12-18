@@ -20,9 +20,28 @@ I keep FP16 K/V and convolution history per visit. Scratch storage is
 reused between phases.
 
 One sequence, batches of 1–128 tokens, at most 2,048 positions. The
-API returns last-token logits. Reset clears all pass state. Only the
-first 144 input positions were exercised here. Longer contexts and
-the local window boundary need separate validation. The loader assumes
+API returns last-token logits. Reset clears all pass state. I also replayed 2,048 tokens
+from WikiText-2 against the same CPU reference. I checked the last
+logits at each 128-token boundary and at position 1,025, then verified
+the engine refused token 2,049. All 17 argmaxes and all 3,400,986 logits
+matched exactly. The reference and engine use the same GGML kernels.
+
+I keep the eight global histories intact. For each of 40 local histories
+I discard complete 128-token blocks outside the 1,024-token causal
+window. I retain the full window needed by the first query of a batch.
+With 256-position padding the local allocation is at most 1,280 slots.
+I measured 264 MiB of combined K/V capacity on the board, down from a
+384 MiB full-history payload. The figure excludes scratch space,
+convolution, weights and allocator overhead. The window test checks both
+buffers for every fixed batch size from 1 to 128. I reuse CPU thread
+pools and graph scratch storage within a session.
+
+Run `bash verify_long.sh MODEL WIKI_TEST_RAW NEW_DIRECTORY` with
+the environment and external guard described below. I recorded
+[the long-context checks](long_results.json) separately from timing.
+I did other build work during this replay and excluded its times.
+
+The loader assumes
 a trusted, immutable file. Verify the SHA-256 before calling unsafe
 open. The shape checks alone cannot validate a different model.
 
