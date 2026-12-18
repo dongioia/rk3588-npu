@@ -1,0 +1,17 @@
+[package]
+name = "rk_inkling_cpu"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+rust-version = "1.95"
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "inkling-bench"
+path = "bench.rs"
+
+[[bin]]
+name = "inkling-check"
+path = "check.rs"

@@ -17,6 +17,7 @@ model-qwen35 = []
 model-minicpmv47 = []
 model-ling3tiny = []
 model-gemma3 = []
+inkling-cpu = ["dep:rk_inkling_cpu"]
 
 [[example]]
 name = "kda_check_cost"
@@ -99,6 +100,7 @@ path = "tests/tools/vision_profile.rs"
 test = false
 
 [dependencies]
+rk_inkling_cpu = { path = "native/inkling", optional = true }
 anyhow = "1"
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "signal", "time"] }

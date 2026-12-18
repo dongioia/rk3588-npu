@@ -4,6 +4,8 @@ pub mod api;
 pub mod bench;
 pub mod cli;
 pub mod engine;
+#[cfg(feature = "inkling-cpu")]
+pub use rk_inkling_cpu as inkling;
 pub mod input;
 pub mod layers;
 pub mod model;

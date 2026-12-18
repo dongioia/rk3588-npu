@@ -1,0 +1,103 @@
+# Inkling 2 Mini CPU graph for RK3588
+
+I implemented the text graph for the exact Unsloth UD-IQ3_XXS checkpoint
+in [components.yaml](../../../../../components.yaml). The engine exposes
+`inkling::Session` with Cargo feature `inkling-cpu`. This is a token-ID
+API. The production server, model registry and Rocket path stay unchanged.
+The native code uses GGML CPU operators including the mixed GGUF
+matrix kernels. Only the reference program links libllama. See
+[NOTICE](NOTICE) for authorship and the upstream license.
+
+## Execution
+
+Rust maps 48 visits onto 24 physical blocks and 48 independent state
+slots. Each middle pass restarts at the prelude and mixes messages from
+the previous pass into Q, K, V and the expert input. The CPU graph
+implements depth mixing, gated residuals, short convolutions, local
+and global attention with relative bias, eight selected experts out
+of 128 and the capped output projection. I map the weights once.
+I keep FP16 K/V and convolution history per visit. Scratch storage is
+reused between phases.
+
+One sequence, batches of 1–128 tokens, at most 2,048 positions. The
+API returns last-token logits. Reset clears all pass state. Only the
+first 144 input positions were exercised here. Longer contexts and
+the local window boundary need separate validation. The loader assumes
+a trusted, immutable file. Verify the SHA-256 before calling unsafe
+open. The shape checks alone cannot validate a different model.
+
+## CPU validation on the ROCK 5B+
+
+I used llama.cpp v1.2.0, revision 7b923e60af99239b876f33c192b736623ab573cf,
+with extra weight buffers disabled, and the same GGML libraries in
+both graphs. I replayed 8 and 128 tokens from the [earlier CPU
+test](../../../../../conversion/inkling-cpu.md), then two forced single
+tokens after each prompt. The harness compared every layer output
+in each evaluation and all 200,058 final logits. The first run used
+four big cores. I repeated the check with mixed scheduling and again
+with the release Cargo binary. I checked the optional dependency in
+the parent Cargo tree and built and tested the CPU crate separately.
+
+All 288 state arrays and 1,200,348 logits per comparison matched with
+zero maximum absolute error. All six argmax tokens matched. Acceptance
+requires finite values, matching argmax and maximum absolute error at
+most 0.001 for logits and states. Sharing CPU kernels isolates graph
+construction and state management. It does not independently validate
+the arithmetic inside those kernels or any future NPU conversion.
+
+## Scheduling experiment
+
+I timed the graph after checking the outputs. The two configurations
+used the same Rust and C++ execution code, the same mapped model and
+the same input. I alternated mixed, big, big, mixed, mixed, big in
+fresh processes with warm file pages. Each run processed 128 tokens
+then ran 16 more greedy decode steps. All six runs produced the same
+17 token IDs as the T5.3 reference. I excluded loading and tokenization.
+The preliminary all-core sweep overlapped build preparation at the end.
+I excluded that sweep from the performance results.
+
+| Median of three runs | A76 only | Mixed |
+| --- | ---: | ---: |
+| Prompt through first token, seconds | 27.812 | 24.649 |
+| Prompt range, seconds | 27.786–27.828 | 24.628–24.675 |
+| Attention phase, seconds | 5.844 | 5.860 |
+| Expert phase, seconds | 21.835 | 18.641 |
+| Decode, tokens/s | 3.017 | 3.036 |
+| Decode range, tokens/s | 2.996–3.051 | 3.024–3.041 |
+
+I use four A76 threads for attention and decode. Thread count zero
+opts into eight workers for the expert phase of exactly 128-token
+batches, with A76 cores first in the OpenMP placement list. This cut
+median prompt time by 11.4%. Expert timing includes routing, depth
+mixing, feed-forward convolution and residual operations. The two
+decode ranges overlap. The earlier llama.cpp reference achieved
+3.22 tokens/s on this sample. Its timing method and run order differ,
+so I would repeat a paired comparison before claiming a speed advantage.
+The next optimization target is expert execution during decode. Test
+packing and transfer overhead before scheduling projections on Rocket.
+
+[Raw aggregate measurements](results.json) contain no token IDs or weights.
+
+## Reproduction
+
+Use a native Linux RK3588 host, Rust 1.95 or later, a C++17 compiler,
+Python with NumPy and the CPU-only GGML build described in the earlier
+CPU test. Set INKLING_GGML to that source tree with libraries in
+build/bin. The input file is the 256 little-endian i32 IDs written by
+inkling_probe.cpp from WikiText-2 raw test. The script checks both hashes.
+Use a fresh private output directory and keep the raw traces private.
+
+```sh
+export INKLING_GGML=/path/to/llama.cpp
+bash verify.sh "$MODEL" "$INPUT" "$NEW_DIRECTORY"
+```
+
+The script runs the stand-alone CPU crate. For the parent engine append
+`--features inkling-cpu` to CARGO_FLAGS in its normal build and include
+the GGML library directory in LD_LIBRARY_PATH. When invoking the API
+directly, set OMP_NUM_THREADS=4, OMP_PROC_BIND=close and
+OMP_PLACES='{4},{5},{6},{7},{0},{1},{2},{3}' before starting a mixed
+run with CPUs 0–7 allowed. Verify CPU numbering on other boards.
+I used the project's separate hardware monitor, stopping at 80 °C,
+less than 5 GiB available or any new swap-out. The reproduction script
+does not configure system policy or hardware monitoring.

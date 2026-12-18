@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+use std::{env, path::PathBuf, process::Command};
+
+fn main() {
+    println!("cargo:rerun-if-env-changed=INKLING_GGML");
+    println!("cargo:rerun-if-env-changed=CXX");
+    println!("cargo:rerun-if-env-changed=AR");
+    println!("cargo:rerun-if-changed=graph.cpp");
+    let root = PathBuf::from(
+        env::var_os("INKLING_GGML").expect("set INKLING_GGML to the pinned llama.cpp checkout"),
+    )
+    .canonicalize()
+    .unwrap();
+    let include = root.join("ggml/include");
+    let libs = root
+        .join("build/bin")
+        .canonicalize()
+        .expect("build GGML first");
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed={}", include.display());
+    let object = out.join("inkling.o");
+    assert!(
+        Command::new(env::var_os("CXX").unwrap_or_else(|| "c++".into()))
+            .args(["-std=c++17", "-O3", "-fPIC", "-Wall", "-Wextra", "-I"])
+            .arg(include)
+            .args(["-c", "graph.cpp", "-o"])
+            .arg(&object)
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new(env::var_os("AR").unwrap_or_else(|| "ar".into()))
+            .arg("crs")
+            .arg(out.join("libinkling.a"))
+            .arg(object)
+            .status()
+            .unwrap()
+            .success()
+    );
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-search=native={}", libs.display());
+    println!("cargo:rustc-link-lib=static=inkling");
+    for name in ["ggml", "ggml-cpu", "ggml-base", "stdc++"] {
+        println!("cargo:rustc-link-lib=dylib={name}");
+    }
+}

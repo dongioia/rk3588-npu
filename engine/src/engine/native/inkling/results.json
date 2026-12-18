@@ -1,0 +1,113 @@
+{
+  "oracle": "llama.cpp 7b923e60af99239b876f33c192b736623ab573cf",
+  "input_sha256": "d2b7b84b122572f67d81838f171538e57383941c9d050862fad9bd2354fdedd4",
+  "checks": [
+    {
+      "prompt": 8,
+      "step": 0,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 8,
+      "step": 1,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 8,
+      "step": 2,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 0,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 1,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 2,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    }
+  ],
+  "slots_per_check": 48,
+  "logits_per_check": 200058,
+  "greedy_sha256": "c37a65cb8f317b8b25c4303b1437192bc7e001476e7d07fa6d6a424e488d7fc9",
+  "runs": [
+    {
+      "mode": "mixed",
+      "prompt_s": 24.64858179,
+      "attention_s": 5.843273279000001,
+      "moe_s": 18.671514474000002,
+      "decode_s": 5.270187094,
+      "tps": 3.0359453496851514
+    },
+    {
+      "mode": "big",
+      "prompt_s": 27.785801851,
+      "attention_s": 5.829304037999999,
+      "moe_s": 21.823092006,
+      "decode_s": 5.303190126,
+      "tps": 3.017051929093896
+    },
+    {
+      "mode": "big",
+      "prompt_s": 27.827794503,
+      "attention_s": 5.844802451,
+      "moe_s": 21.851358173999998,
+      "decode_s": 5.339978816,
+      "tps": 2.996266567960857
+    },
+    {
+      "mode": "mixed",
+      "prompt_s": 24.674869616,
+      "attention_s": 5.898128250999999,
+      "moe_s": 18.641016462000003,
+      "decode_s": 5.291182196,
+      "tps": 3.023898895807367
+    },
+    {
+      "mode": "mixed",
+      "prompt_s": 24.62771279,
+      "attention_s": 5.860212554,
+      "moe_s": 18.633301389999996,
+      "decode_s": 5.260855039,
+      "tps": 3.0413307117166513
+    },
+    {
+      "mode": "big",
+      "prompt_s": 27.812221834,
+      "attention_s": 5.8437539360000015,
+      "moe_s": 21.835356125000004,
+      "decode_s": 5.243362751,
+      "tps": 3.0514768403060657
+    }
+  ]
+}

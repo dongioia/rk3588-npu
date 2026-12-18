@@ -8,6 +8,10 @@ This is a snapshot of the source as I last built and measured it, not a
 tidy project. It works for one workload I qualified (512 prompt tokens
 in, 129 out, greedy). Treat it as experimental.
 
+I also built a separate [Inkling 2 Mini CPU graph](src/engine/native/inkling/README.md)
+behind the optional `inkling-cpu` feature. Its numerical checks use
+Unsloth UD-IQ3_XXS. The Rocket service above remains unchanged.
+
 ## Where it comes from
 
 The engine is a derivative of two projects by happyme531:
