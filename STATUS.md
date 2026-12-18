@@ -1,6 +1,16 @@
 # Status
 
-## Done
+## Current scope
+
+| Path | What I verified | Open question |
+| --- | --- | --- |
+| [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
+| [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
+| [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
+| [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | Full-model gains from expert selection |
+| [Inkling projections](engine/src/engine/native/inkling/STREAM.md) | Two projections of one expert, exact replay | Wider coverage and setup cost |
+
+## Earlier checks
 
 - I compared the two resident services on the same board and kernel. See [measurements](results/resident-http.md) and [samples](results/resident-http.json).
 
@@ -24,7 +34,7 @@
 
 ## In progress
 
-I still need independent quality measurements for the current Rocket worker. The available perplexity data cover the older BSP engine.
+I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an independent reference](results/g1-reference.md). These tests leave quality on other tasks open.
 
 ## Blocked
 
@@ -33,7 +43,7 @@ I still need independent quality measurements for the current Rocket worker. The
 
 ## Next
 
-I plan to measure short prompts near batch boundaries and check whether smaller prefill batches preserve the reference IDs.
+I measured [short prompts](results/tail-sweep.md). Next I want to test expert reuse with bounded memory and time complete prompts and generation separately.
 
 ## Later
 

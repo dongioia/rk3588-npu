@@ -26,6 +26,8 @@ tags are left as they wrote them.
 
 ## What they apply to
 
+See [qualification status](STATUS.md) for the tested configurations and open checks.
+
 Two different things, recorded separately.
 
 The recorded application result is in `results/kernel-series.txt`: the
@@ -37,7 +39,7 @@ My base is the same tag plus 42 commits of my own on branch
 `7.4-beryllium` (`de58dc5fc7ef0b1fd9d98c809d852cb5dfc8237f`), which I
 have not published. The tag commit, my base commit and the distance
 from the tag are recorded in `results/kernel-base.txt` at the root of
-this repository. The kernel the measurements were taken on was my base
+this repository. The kernel for the earlier measurements was my base
 with the series on top, plus the board-debug patch below.
 
 From a clean checkout at the tag:
