@@ -1,0 +1,56 @@
+{
+  "source_sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+  "output_sha256": "b84298134d20c982519a9541e3c9fa5e3dc7fae6a0de5cabbe9642de46ab775d",
+  "torch": "2.15.0",
+  "safetensors": "0.8.0",
+  "metrics": {
+    "linear_attn.in_proj_a": {
+      "codes_sha256": "902a90e5cf22c2f8ecd82ae763693f206630dea0387a8654bdd29bcd152a29e3",
+      "max_abs": 0.000875818426720798,
+      "squared_error": 0.005514752951365628,
+      "squared_source": 54.99932883313393
+    },
+    "linear_attn.in_proj_b": {
+      "codes_sha256": "5cb22f53305a608ad5ab3e914c675340f00e30d7bf0848fe7478b74a0f3a2ead",
+      "max_abs": 0.00063323974609375,
+      "squared_error": 0.0031971153001235843,
+      "squared_source": 10.703635428431408
+    },
+    "linear_attn.in_proj_qkv": {
+      "codes_sha256": "feb0ec19a9a8951cb5f43ccc8624824d278cebfeadf4d172c9cc6f8b9a224af6",
+      "max_abs": 0.0278494693338871,
+      "squared_error": 140.7600974940745,
+      "squared_source": 3670.305538695068
+    },
+    "linear_attn.in_proj_z": {
+      "codes_sha256": "6936d2049b24a8020822c047efee2bb75ebe01ad88afb10842d8701906f5724d",
+      "max_abs": 0.027587890625,
+      "squared_error": 77.78530466238595,
+      "squared_source": 2116.076640948594
+    },
+    "linear_attn.out_proj": {
+      "codes_sha256": "ec3970126c50e3eeb02eb4ad1044e7e1bea0191168d0b7eb04da6fc353406f24",
+      "max_abs": 0.0294189453125,
+      "squared_error": 53.54844654863952,
+      "squared_source": 1533.296295780237
+    },
+    "mlp.down_proj": {
+      "codes_sha256": "b59ffb707e6dae68e5cf922d6b71292d6440461fee640ad4bdfd4e47c8720c4c",
+      "max_abs": 0.026611328125,
+      "squared_error": 58.327363491142634,
+      "squared_source": 1708.0736489828655
+    },
+    "mlp.gate_proj": {
+      "codes_sha256": "c7a014eb3beab3d84541660abdcc78060b97760cdbf09886f42b16a18898b49a",
+      "max_abs": 0.0182407908141613,
+      "squared_error": 49.280526673789836,
+      "squared_source": 1928.988128507237
+    },
+    "mlp.up_proj": {
+      "codes_sha256": "2843e5153869545c1ff7c69f2bc12295fdd35e694a6c3a540ef6ba27dc535b1e",
+      "max_abs": 0.006927490234375,
+      "squared_error": 41.918871331563494,
+      "squared_source": 1681.225186347364
+    }
+  }
+}

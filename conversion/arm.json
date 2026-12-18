@@ -1,0 +1,78 @@
+{
+  "linear_attn.in_proj_a": {
+    "direct": {
+      "codes_sha256": "902a90e5cf22c2f8ecd82ae763693f206630dea0387a8654bdd29bcd152a29e3"
+    },
+    "installed": {
+      "codes_sha256": "7d33b08531ab76bb332670cbc1e19bec06d8a97d98bf2156102918692c368a67"
+    }
+  },
+  "linear_attn.in_proj_b": {
+    "direct": {
+      "codes_sha256": "5cb22f53305a608ad5ab3e914c675340f00e30d7bf0848fe7478b74a0f3a2ead"
+    },
+    "installed": {
+      "codes_sha256": "0d226aa882e64cb58d0dc61be6abf1f4199bcda1d8b32a739dc4076d20fc186f"
+    }
+  },
+  "linear_attn.in_proj_qkv": {
+    "direct": {
+      "codes_sha256": "feb0ec19a9a8951cb5f43ccc8624824d278cebfeadf4d172c9cc6f8b9a224af6",
+      "native_sha256": "b76a4f063dc5b41f2bdb39ab9afab99287fa8052efb302f60590b352b56404e0"
+    },
+    "installed": {
+      "codes_sha256": "3c89bf8ac9a88025034d41bf5a621f5d6dfd764950d497735edc49d0285cd62e",
+      "native_sha256": "20a77c22205e8247768a7b71f93bf994a451a37436dfdbfd051d79093d95b236"
+    }
+  },
+  "linear_attn.in_proj_z": {
+    "direct": {
+      "codes_sha256": "6936d2049b24a8020822c047efee2bb75ebe01ad88afb10842d8701906f5724d",
+      "native_sha256": "39cd3ef6613e10c350fac9cec82fb2ba237cbae841c1ae343fe88111e6229388"
+    },
+    "installed": {
+      "codes_sha256": "366abf03bce87d27fb2656232113b48c6a26ffa90dfdefd023f9d22cef7f78ab",
+      "native_sha256": "cc5c71fabd29f75cf8b38a2774fb529556a1fcd3bf5003bcfc9308b145c78553"
+    }
+  },
+  "linear_attn.out_proj": {
+    "direct": {
+      "codes_sha256": "ec3970126c50e3eeb02eb4ad1044e7e1bea0191168d0b7eb04da6fc353406f24",
+      "native_sha256": "f5f5ce785b456325e37f81f81a7733a22a331dd72706849aa8d17f34f3713e79"
+    },
+    "installed": {
+      "codes_sha256": "19aaab07972610f615e37ed8736cfe26eb4270e2c20883c7f31d7cc65765355a",
+      "native_sha256": "c8596ee6f33dcec4f3ef068af2e625e9ec6d629556e38f0ce30181b25efae602"
+    }
+  },
+  "mlp.gate_proj": {
+    "direct": {
+      "codes_sha256": "c7a014eb3beab3d84541660abdcc78060b97760cdbf09886f42b16a18898b49a",
+      "native_sha256": "e4b95c71fa9a7624e3287482dbc1a448a8c5f8501c11e6fbc8eef6eb6402e089"
+    },
+    "installed": {
+      "codes_sha256": "fc465ca520ecdda1a96bcdae299f921d18ae387f6dccac3e8ae943a44c1274e0",
+      "native_sha256": "20b11c3105175273871798f6ad072ad7729b053a58818265086d5e57bea18203"
+    }
+  },
+  "mlp.up_proj": {
+    "direct": {
+      "codes_sha256": "2843e5153869545c1ff7c69f2bc12295fdd35e694a6c3a540ef6ba27dc535b1e",
+      "native_sha256": "1c6f31b3f3b623864fb5549fd32a9cd6fc1df2ba4618e99c555f0be88fec501d"
+    },
+    "installed": {
+      "codes_sha256": "a8464bd61b4f6060248eb586b224f00eb808b0411c7cbaae33beca1429ec4bcc",
+      "native_sha256": "7d4799bb95849da2674eb3917790db49627338fa4627ecc4be831fb1a2d24877"
+    }
+  },
+  "mlp.down_proj": {
+    "direct": {
+      "codes_sha256": "b59ffb707e6dae68e5cf922d6b71292d6440461fee640ad4bdfd4e47c8720c4c",
+      "native_sha256": "df3ff0e140394f1cbc23be135e2b2332a0ad0f71b23b9b584a65d2fd8bfcdab8"
+    },
+    "installed": {
+      "codes_sha256": "b18f072cb9148db53e253983915187f763c0bc5d279161321bbc233fe88a41d3",
+      "native_sha256": "9d51aa3408442cf4f70494da9c3b6dbaa395f426d926d17173776174e546df16"
+    }
+  }
+}
