@@ -69,3 +69,15 @@ The provider returned to 200 MHz with an empty restoration error list.
 On the first return to the ordinary kernel the guard stopped for a
 boot-time audit suppression. No CPU benchmark ran on that boot. A
 fresh ordinary boot passed the unmodified guard before CPU validation.
+
+## Clock check
+
+A second Mali run with 25 ms polling returned the same output hash.
+All 60 observations showed a GPU devfreq value of 1 GHz, the highest
+advertised step, with minimum and maximum both set to 1 GHz. Projection
+times were 474.168, 477.702 and 461.580 ms. The NPU operating-point
+table also ends at 1 GHz. During the dedicated Rocket run the monitor
+checked the SCMI clock and devfreq bounds, reusing readings between
+polls. The 871 records are not 871 independent frequency reads.
+Each backend was qualified separately. These measurements do not
+establish simultaneous sustained peak frequency on all three devices.

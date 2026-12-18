@@ -1,9 +1,9 @@
 # Adaptive Inkling expert execution on RK3588
 
 I added an optional execution path to the native Inkling session. It runs
-the full text model with the pinned Unsloth UD-IQ3_XXS GGUF. Only
-128-token IQ3_XXS gate/up operations use this selector. Everything else,
-including single-token decode, keeps the existing GGML implementation.
+the full text model with the pinned Unsloth UD-IQ3_XXS GGUF. The
+IQ3_XXS selector handles 127 and 128 tokens. Single-token decode keeps
+the GGML kernels with [phase-specific threading](SCHEDULE.md).
 The default build and resident Qwen service remain unchanged.
 
 ## Resource selection
@@ -87,7 +87,10 @@ panels, and uppercase A and B share one cache, initially empty. Each
 case uses cores 0–7 for the large MoE phases and the existing four-worker
 policy elsewhere. I used the same compiler options for every timed mode.
 
-## Full-model results on 18 December 2026
+## Historical T5.12 results on 18 December 2026
+
+These runs used the previous four-thread decode policy at d7bc515.
+For the current implementation see [T5.13](SCHEDULE.md).
 
 Median seconds per phase and per complete request. Each total is the
 median of paired sums. The last column is the generation rate.

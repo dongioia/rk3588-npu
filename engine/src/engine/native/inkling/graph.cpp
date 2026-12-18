@@ -186,6 +186,12 @@ struct Step {
         auto start = Clock::now();
         // Zero selects four big cores, adding the four little cores only for long MoE batches.
         int workers = s.threads ? s.threads : (section == 2 && n == 128 ? 8 : 4);
+#ifdef INKLING_ADAPTIVE
+        // Keep attention and the vocabulary head on the big cores.
+        if (!s.threads && s.adaptive && section == 2 &&
+            (n == 127 || (n == 1 && s.adaptive->wide_decode)))
+            workers = 8;
+#endif
         auto plan = ggml_graph_plan(graph, workers, s.pool(workers));
         if (s.scratch.size() < plan.work_size)
             s.scratch.resize(plan.work_size);
@@ -332,7 +338,7 @@ struct Step {
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
 #ifdef INKLING_ADAPTIVE
-            if (s.adaptive && n == 128 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
+            if (s.adaptive && n >= 127 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
                 return s.adaptive->gate(c, layer, weight(key), data, ids, scale);
 #endif
 #ifdef INKLING_HYBRID

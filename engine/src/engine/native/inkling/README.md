@@ -15,6 +15,10 @@ for selected IQ3 prefill rows and GGML for the others. See the
 [measured runs](adaptive_results.json) for comparisons with and
 without packed-weight retention. The default feature stays unchanged.
 
+See [phase-specific threading and context tests](SCHEDULE.md) for the
+current policy and [dense projection measurements](DENSE.md) for the
+standalone Mali and Rocket path.
+
 ## Execution
 
 Rust maps 48 visits onto 24 physical blocks and 48 independent state

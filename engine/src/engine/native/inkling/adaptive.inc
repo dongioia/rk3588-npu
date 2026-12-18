@@ -29,6 +29,9 @@ struct Adaptive {
     int32_t lut[256][16];
     block_q8_K input[N][9];
     Work work[E];
+    // Runtime defaults. Qualification tools can restore the four-core control.
+    bool wide_decode=true;
+    int rows=N;
     int jobs=0, layer=0;
     T w=nullptr, scales=nullptr;
     std::atomic<int> cursor{0};
@@ -75,17 +78,23 @@ struct Adaptive {
         ++stats.visits;
         if(++tick%32==0)for(auto &d:demand)d/=2;
         int count[E]{},rank[E];
+        // One reverse scan constructs stable per-expert lists. Index zero is
+        // the end marker and the stored indices are one-based.
+        int head[E]{},next[8*N];
+        stats.ggml_rows+=8*rows;
         Slot *hit[E]{};
-        for(int i=0;i<8*N;i++){
+        for(int i=8*rows-1;i>=0;--i){
             if(ids[i]<0 || ids[i]>=E)return;
             ++count[ids[i]];
+            next[i]=head[ids[i]];
+            head[ids[i]]=i+1;
         }
         auto quant=ggml_get_type_traits_cpu(GGML_TYPE_Q8_K)->from_float;
         if(!quant)return;
         bool repeat[E]{};
         for(int e=0;e<E;e++){
             rank[e]=e;
-            if(count[e]>N)return;
+            if(count[e]>rows)return;
             repeat[e]=demand[layer*E+e]!=0;
             demand[layer*E+e]+=count[e];
         }
@@ -127,7 +136,7 @@ struct Adaptive {
             job.hit=resident;
             job.packed=s?s->data.get():nullptr;
             job.scale=scales?static_cast<float*>(scales->data)[e]:1.f;
-            for(int i=0;i<8*N;i++)if(ids[i]==e){
+            for(int i=head[e]-1;i>=0;i=next[i]-1){
                 int token=i/8;
                 if(!encoded[token]){
                     quant(x+token*H,input[token],H);
@@ -137,8 +146,8 @@ struct Adaptive {
                 ids[i]=-1;
             }
             stats.arm_rows+=job.count;
+            stats.ggml_rows-=job.count;
         }
-        stats.ggml_rows=stats.visits*8*N-stats.arm_rows;
     }
     void compute(const Work &job,int j,float *out)const{
         Panel local;
@@ -180,7 +189,7 @@ struct Adaptive {
     }
     static void mask(T dst,const ggml_tensor *ids,const ggml_tensor *x,int ith,int,void *ctx){
         if(ith)return;
-        memcpy(dst->data,ids->data,8*N*4);
+        memcpy(dst->data,ids->data,ggml_nbytes(ids));
         static_cast<Adaptive*>(ctx)->route(static_cast<int32_t*>(dst->data),static_cast<const float*>(x->data));
     }
     static void fill(T dst,const ggml_tensor *,const ggml_tensor *,int,int,void *ctx){
@@ -195,12 +204,12 @@ struct Adaptive {
     T gate(ggml_context *c,int l,T weights,T x,T ids,T scale){
         require(l>=0 && l<24 && weights->ne[0]==H && weights->ne[1]==H &&
                 weights->ne[2]==E && ggml_is_contiguous(weights) &&
-                x->type==GGML_TYPE_F32 && x->ne[0]==H && x->ne[1]==1 && x->ne[2]==N &&
+                x->type==GGML_TYPE_F32 && x->ne[0]==H && x->ne[1]==1 && (x->ne[2]==N || x->ne[2]==N-1) && x->ne[3]==1 &&
                 ggml_is_contiguous(x) && ids->type==GGML_TYPE_I32 &&
-                ids->ne[0]==8 && ids->ne[1]==N,"adaptive layout");
+                ids->ne[0]==8 && ids->ne[1]==x->ne[2] && ggml_nelements(ids)==8*x->ne[2],"adaptive layout");
         require(!scale || (scale->type==GGML_TYPE_F32 && ggml_nelements(scale)==E &&
                 ggml_is_contiguous(scale)),"adaptive scales");
-        layer=l;w=weights;scales=scale;
+        rows=x->ne[2];layer=l;w=weights;scales=scale;
         auto cold=ggml_map_custom2(c,ggml_cont(c,ids),x,mask,1,this);
         auto y=ggml_mul_mat_id_ext(c,w,x,cold,scale,nullptr);
         require(ggml_is_contiguous(y),"adaptive output");
