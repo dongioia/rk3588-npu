@@ -1,0 +1,93 @@
+{
+  "prompt_s_decode_tps": {
+    "short": [
+      [
+        24.252451355,
+        3.07569
+      ],
+      [
+        24.297383153,
+        3.08967
+      ],
+      [
+        24.2735859,
+        3.08374
+      ]
+    ],
+    "base": [
+      [
+        24.615765054,
+        3.05821
+      ],
+      [
+        24.647688041,
+        3.06327
+      ],
+      [
+        24.5877836,
+        3.0612
+      ]
+    ]
+  },
+  "guard": {
+    "max_mC": 71153,
+    "min_available_KiB": 21411388,
+    "new_swap_out": 0
+  },
+  "checks": [
+    {
+      "prompt": 8,
+      "step": 0,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 8,
+      "step": 1,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 8,
+      "step": 2,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 0,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 1,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    },
+    {
+      "prompt": 128,
+      "step": 2,
+      "max_error": 0.0,
+      "top1_match": true,
+      "mean_error": 0.0,
+      "max_hidden": 0.0,
+      "divergent_slots": []
+    }
+  ]
+}

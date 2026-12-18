@@ -258,7 +258,12 @@ struct Step {
         auto k = clip(kv(1, "attn_k"), 128, 8, sqrtf(512), nullptr);
         auto v = ggml_rms_norm(c, ggml_reshape_3d(c, kv(2, "attn_v"), 128, 8, n), 1e-6f);
         auto r = clip(mm("attn_rel", in[0]), 16, 24, 8, "attn_rel_clip");
-        auto bias = ggml_mul_mat(c, ggml_pad(c, weight("attn_rel_bias"), 0, 1, 0, 0), r);
+        // Before token 257 only the first 256 relative distances can be visible.
+        auto table = weight("attn_rel_bias");
+        const int bins = pos + n <= 256 ? 256 : 1024;
+        if (bins < 1024)
+            table = ggml_view_2d(c, table, 16, bins, table->nb[1], 0);
+        auto bias = ggml_mul_mat(c, ggml_pad(c, table, 0, 1, 0, 0), r);
         bias = ggml_sub(c, bias, ggml_reshape_3d(c, mm("attn_sink_proj", in[0]), 1, 24, n));
         h.advance(pos, local);
         const int offset = pos - h.base;
@@ -269,7 +274,7 @@ struct Step {
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < len; ++j) {
                 int d = offset + i - j;
-                static_cast<int *>(dist->data)[i * len + j] = d >= 0 && d < 1024 ? d : 1024;
+                static_cast<int *>(dist->data)[i * len + j] = d >= 0 && d < bins ? d : bins;
                 static_cast<ggml_fp16_t *>(mask->data)[i * len + j] =
                     (d < 0 || (local && d >= 1024)) ? 0xfc00 : 0;
             }

@@ -97,6 +97,29 @@ packing and transfer overhead before scheduling projections on Rocket.
 
 [Raw aggregate measurements](results.json) contain no token IDs or weights.
 
+## Short prompts
+
+When the batch ends at or before position 256, I project only the
+first 256 relative-distance bins and one masked bin. All visible
+distances fit in that prefix. Longer batches retain the original table.
+I checked the same 288 hidden outputs and 1,200,348 logits as above.
+All matched exactly. The 2,048-token run above preceded this change.
+
+I alternated short, base, base, short, short, base on the same board,
+using mixed scheduling and 128 prompt tokens plus 16 decode steps.
+Base is the full table at commit bce1d22. Every run matched the 17
+reference IDs. I excluded an earlier series that overlapped calibration.
+
+| Median of three | Full table | Short prefix |
+| --- | ---: | ---: |
+| Prompt, seconds | 24.616 | 24.274 |
+| Decode, tokens/s | 3.061 | 3.084 |
+
+[Paired measurements](short_results.json) show a
+1.39% prompt time reduction on this input.
+The decode difference is small. I would test more prompts before
+generalizing it.
+
 ## Reproduction
 
 Use a native Linux RK3588 host, Rust 1.95 or later, a C++17 compiler,
