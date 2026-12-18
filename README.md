@@ -34,6 +34,8 @@ I compared [eight application prompts](results/auto-http.md) and ran a
 On [32 fixed windows](results/window-ppl.md) I measured perplexity of
 8.59291 with Rocket and a CPU output projection, versus 8.56884 on the open BSP path.
 
+I keep the [weight conversion experiments](conversion/README.md) separate from the benchmark checkpoint.
+
 I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
 | Part | State |

@@ -38,3 +38,43 @@ The [direct conversion](report.json) has a relative Frobenius error of
 normalization gains, rotates the residual basis and uses calibrated QQQ.
 All eight code hashes differ between the two recipes. Do not mix the
 two sets of layers. The service benchmarks apply only to C7.
+
+## Text checkpoint
+
+I used both official shards and the original config.json from the revision
+above. Keep the upstream filenames in a single directory. The destination
+must be new. No model data is included here.
+
+```sh
+OMP_NUM_THREADS=2 python3 qwen_text.py "$SOURCE" text "$SOURCE/config.json"
+```
+
+The converter emits 32 decoder shards, one embedding and norm shard,
+one output shard, the tensor index, configuration and a [manifest](qwen_manifest.json).
+It leaves the input embedding in its original precision and derives a
+separate W8 output projection from the same tied source weights. The W8
+policy also covers the two small recurrent projections and the down
+projection in layers 1, 14 and 28. I verified every scale and code with
+PyTorch against the shared NumPy codec, then reopened the files. Both
+runs produced identical weight files and index. I corrected the compressed
+status field in the second configuration.
+
+| Scope | Result |
+|---|---:|
+| W4 / W8 projections | 197 / 52 |
+| Quantized weights including the output projection | 4,204,789,760 |
+| Stored tensors | 925 |
+| Bytes including configuration and index, excluding manifest | 3,736,675,867 |
+
+The output covers the text weights only. I excluded vision and optional
+multi-token prediction. The output configuration retains upstream fields
+describing those components. I did not load it as an inference service.
+The tokenizer and template are separate inputs. To compare against the
+resident service, check the following SHA-256 digests of its assets before
+using them. They identify the deployed files, not a check of their origin.
+
+| File | SHA-256 |
+|---|---|
+| tokenizer.json | 5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42 |
+| tokenizer_config.json | 316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8 |
+| chat_template.jinja | a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715 |
