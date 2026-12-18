@@ -27,6 +27,9 @@ void g1w8_rocket_i8_weights_free(void *, void *);
 int g1w8_planes(void *, const int8_t *, int32_t *, void *);
 void g1w8_ledger(uint64_t *);
 }
+#ifdef LX_MIDDLE
+#include "middle/middle.inc"
+#else
 constexpr int V = 151936, H = 1536, N = 384, G = 8192, B = 6;
 int unpack(const block_q6_K &w, int k) {
     int l = w.ql[k / 128 * 64 + k % 64] >> (k % 128 / 64 * 4);
@@ -149,6 +152,7 @@ int hook(ggml_tensor *t, int ith, int finish) {
     }
     return G + N;
 }
+#endif
 using Token = llama_token;
 const string questions[] = {"show the current date", "show disk space in human readable format",
                             "mostra i 5 processi che consumano più memoria",
@@ -289,16 +293,35 @@ int main(int argc, char **argv) {
             llama_memory_clear(llama_get_memory(ctx), true);
             cache.clear();
             auto file = fopen(argv[4], write ? "wb" : "rb");
+#ifdef LX_MIDDLE
+            require(file, "oracle");
+
+            request("print the hostname", file, -1, backend);
+            if (active) {
+                require(active->calls == 3, "warm tiles");
+                active->reset();
+            }
+#else
             require(file, "oracle");
             int before = head ? head->calls : 0;
             request("print the hostname", file, -1, backend);
+#endif
             for (int i = 0; i < int(size(questions)); i++)
                 request(questions[i], file, i, backend);
             long total = ftell(file) / sizeof(Frame);
             require(write || fgetc(file) == EOF, "oracle length");
+#ifdef LX_MIDDLE
+            require(!fclose(file), "close");
+            if (active) {
+                require(active->calls == 15, "dispatch count");
+                active->report();
+                active->reset();
+            }
+#else
             require(!fclose(file), "close");
             if (active)
                 require(active->calls - before == total, "dispatch count");
+#endif
             cout << "verified " << backend << " " << total << endl;
         }
     }

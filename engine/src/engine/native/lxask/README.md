@@ -1,5 +1,7 @@
 # T5.18 — Resident lxask on RK3588
 
+I tested an optional [four-token intermediate split](MIDDLE.md) in T5.19.
+
 I kept four A76 cores as the default. Adding Mali and Rocket raised
 mean latency by 13.84 ms (1.45%). Only the date request finished
 faster on both hybrid passes. That difference is too small to

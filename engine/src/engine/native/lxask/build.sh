@@ -22,14 +22,21 @@ prompt = Path(sys.argv[1]).read_text().split('pub const ANSWER_SYSTEM: &str = "'
 Path('prompt').write_text(prompt.replace(chr(92)+chr(10), '')+'\n')
 PY
 echo '616e1e8d35d6743ee29a842315b1141b78e334c12d221fd273f3baab736edea9  prompt' | sha256sum -c -
-glslangValidator -V --target-env vulkan1.3 "$src/vector.comp" --vn triad_spv -o triad_spv.h
-python3 -IB "$src/prepare.py" "$src/../inkling"
-python3 -IB "$src/adapt.py" "$k/build"
+variant="$src"
+flags=()
+case "${LX_SPLIT:-head}" in
+    middle) variant="$src/middle"; flags=(-DLX_MIDDLE -ffp-contract=off) ;;
+    head) ;;
+    *) exit 2 ;;
+esac
+glslangValidator -V --target-env vulkan1.3 "$variant/vector.comp" --vn triad_spv -o triad_spv.h
+python3 -IB "$variant/prepare.py" "$src/../inkling"
+python3 -IB "$variant/adapt.py" "$k/build"
 python3 -IB planes.py "$r/src/rocket_prepacked_int8.c"
 cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
     -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o
 objcopy --redefine-syms="$out/w8-syms" planes.o p.o
-g++ -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -I. \
+g++ "${flags[@]}" -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -I. \
     -I"$k/src/ggml/include" -I"$k/src/ggml/src" -I"$k/src/include" \
     -Wno-missing-field-initializers "$src/lx.cpp" p.o "$out/w8-ledger.o" "$out/libw8-provider.a" \
     -Wl,--wrap=g1w8_rocket_submit_tasks_pre -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" \

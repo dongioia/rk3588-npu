@@ -1,0 +1,15 @@
+#version 460
+#extension GL_EXT_integer_dot_product : require
+// SPDX-License-Identifier: AGPL-3.0-only
+layout(local_size_x=64) in;
+layout(binding=0) readonly buffer X { int x[]; };
+layout(binding=1) readonly buffer W { int w[]; };
+layout(binding=2) writeonly buffer Y { int y[]; };
+void main(){
+    int n=int(gl_NumWorkGroups.x)*64;
+    int j=int(gl_GlobalInvocationID.x), g=int(gl_GlobalInvocationID.z);
+    int r=int(gl_GlobalInvocationID.y);
+    int d=0;
+    for(int k=0;k<8;k++) d+=dotPacked4x8EXT(x[(r*48+g)*8+k],w[(8*g+k)*n+j]);
+    y[(g*4+r)*n+j]=d;
+}

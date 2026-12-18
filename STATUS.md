@@ -7,6 +7,7 @@
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
+| [lxask intermediate projections](engine/src/engine/native/lxask/MIDDLE.md) | Three Q4_K layers, exact logits, 2.05% higher latency | Batch size and host waits |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | Five requests, bitwise logits on four A76 cores and mixed hardware | 1.45% higher hybrid latency |
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | More inputs and faster device dispatch |
 | [Inkling on four A76 cores](engine/src/engine/native/inkling/A76.md) | 192 steps per text, identical logits and per-phase comparisons | Expert weight traffic and worker imbalance |
