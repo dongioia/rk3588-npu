@@ -1,5 +1,7 @@
 # Grouped expert projections on RK3588
 
+See [T5.15](GENERATION.md) for subsequent single-token changes.
+
 ## Why change the plan
 
 The [previous full-model run](SCHEDULE.md) spent approximately 71% of

@@ -9,6 +9,7 @@
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | More inputs and formats |
 | [Inkling projections](engine/src/engine/native/inkling/STREAM.md) | Two projections of one expert, exact replay | Wider coverage and setup cost |
+| [Inkling generation](engine/src/engine/native/inkling/GENERATION.md) | Two original 96-step prompts, CPU and experimental concurrent Mali gates | Setup amortization, DDR counters and wider coverage |
 | [Inkling grouped projections](engine/src/engine/native/inkling/GROUPED.md) | Matched full-model CPU controls and long context | Single-token latency and unseen workloads |
 | [Inkling phase scheduling](engine/src/engine/native/inkling/SCHEDULE.md) | 127-token tail, 2,048 positions and single-token MoE threading | More corpora and sustained generation |
 | [Inkling adaptive CPU execution](engine/src/engine/native/inkling/ADAPTIVE.md) | Two full-graph prompts, bitwise comparisons and bounded multi-expert cache | Longer workloads and device dispatch |

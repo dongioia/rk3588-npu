@@ -10,6 +10,11 @@ matrix kernels. Only the reference program links libllama. See
 
 ## Optional adaptive execution
 
+[Single-token generation](GENERATION.md) uses borrowed state buffers,
+shorter visible attention ranges and a 4/7/6 CPU schedule with automatic
+threading and a positive cache budget. A separate Vulkan experiment
+tests concurrent attention gates. It is not linked by Cargo.
+
 [Grouped NVFP4 execution](GROUPED.md) shares each decoded weight
 block across up to eight routes. The IQ3 selector now switches to
 ARM at four rows. Both changes apply to 127 and 128 tokens only.
@@ -99,7 +104,7 @@ I excluded that sweep from the performance results.
 | Decode, tokens/s | 3.017 | 3.036 |
 | Decode range, tokens/s | 2.996–3.051 | 3.024–3.041 |
 
-I use four A76 threads for attention and decode. Thread count zero
+In this earlier experiment I used four A76 threads for attention and decode. Thread count zero
 opts into eight workers for the expert phase of exactly 128-token
 batches, with A76 cores first in the OpenMP placement list. This cut
 median prompt time by 11.4%. Expert timing includes routing, depth

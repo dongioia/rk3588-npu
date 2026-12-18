@@ -1,6 +1,6 @@
 # Phase scheduling on RK3588
 
-These results describe T5.13. See [T5.14](GROUPED.md) for the updated MoE path.
+For the current decode schedule see [T5.15](GENERATION.md). These results describe T5.13. See [T5.14](GROUPED.md) for the updated MoE path.
 
 For the optional [adaptive session](ADAPTIVE.md), choose automatic
 threading (zero), bind in order 4,5,6,7,0,1,2,3 and set a positive

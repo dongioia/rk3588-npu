@@ -16,7 +16,7 @@ struct IntegerQueue {
     VkCommandBuffer cmd{};
     VkFence fence{};
     double wait_start=0,wait_end=0;
-    IntegerQueue(int rows,int cols,int groups){
+    IntegerQueue(int rows,int cols,int groups,int banks=0){
         require(cols>0 && cols%64==0 && rows>0 && groups>0,"dispatch dimensions");
         VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         check(vkCreateInstance(&ci,nullptr,&instance));
@@ -45,6 +45,7 @@ struct IntegerQueue {
         VkDescriptorSetLayoutBinding bindings[3]{};
         VkDescriptorBufferInfo info[3]{};
         VkDeviceSize sizes[]={size_t(rows)*32*groups,size_t(cols)*32*groups,size_t(rows)*cols*groups*4};
+        if(banks){sizes[0]=size_t(rows)*36*groups+4;sizes[1]=size_t(cols)*36*groups*banks;sizes[2]=size_t(rows)*cols*4;}
         for(unsigned i=0;i<3;i++){
             require(sizes[i]<=prop.limits.maxStorageBufferRange,"storage range");
             VkBufferCreateInfo b{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
@@ -105,7 +106,7 @@ struct IntegerQueue {
         check(vkBeginCommandBuffer(cmd,&begin));
         vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,pipeline);
         vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&set,0,nullptr);
-        vkCmdDispatch(cmd,cols/64,rows,groups);
+        vkCmdDispatch(cmd,cols/64,rows,banks?1:groups);
         VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
         barrier.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;barrier.dstAccessMask=VK_ACCESS_HOST_READ_BIT;
         vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,
@@ -114,13 +115,20 @@ struct IntegerQueue {
         VkFenceCreateInfo fc{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
         check(vkCreateFence(dev,&fc,nullptr,&fence));
     }
-    void dispatch(Clock::time_point epoch){
+    void submit_work(){
         check(vkResetFences(dev,1,&fence));
         VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
         submit.commandBufferCount=1;submit.pCommandBuffers=&cmd;
         check(vkQueueSubmit(queue,1,&submit,fence));
-        wait_start=ms(epoch);
+    }
+    void finish_work(){
+
         check(vkWaitForFences(dev,1,&fence,VK_TRUE,5000000000ULL));
+    }
+    void dispatch(Clock::time_point epoch){
+        submit_work();
+        wait_start=ms(epoch);
+        finish_work();
         wait_end=ms(epoch);
     }
     ~IntegerQueue(){

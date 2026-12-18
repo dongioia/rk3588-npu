@@ -42,3 +42,7 @@ qualification. Its generated file retains the upstream provider notices.
 down.inc adapts NVFP4 conventions from ggml/src/ggml-impl.h and
 ggml/src/ggml-cpu/arch/arm/quants.c at the revision above. The
 grouped work scheduling is original. See GROUPED.md for prior art.
+
+vector.comp follows the single-row Q8_0 lane order in the ARM GGML
+dot product in ggml/src/ggml-cpu/arch/arm/quants.c at the revision
+above. The Vulkan implementation and two text prompts are original.

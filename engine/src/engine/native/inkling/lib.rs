@@ -51,8 +51,8 @@ impl Session {
     }
 
     /// Configure the IQ3 gate cache before prefill. Zero restores plain GGML.
-    /// With automatic threading, a positive budget also enables eight MoE
-    /// workers for decode and the 127-token context tail on RK3588.
+    /// With automatic threading, a positive budget enables seven MoE
+    /// workers in decode and eight on the 127-token tail on RK3588.
     /// Reset keeps the packed weights. Reconfiguring clears the cache.
     #[cfg(feature = "adaptive")]
     pub fn set_expert_cache(&mut self, mib: usize) -> Result<(), &'static str> {

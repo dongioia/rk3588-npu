@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+void main(){
+    int j=int(gl_GlobalInvocationID.x);
+    int bank=x[648]*648*3072;
+    precise vec4 even=vec4(0),odd=vec4(0);
+    for(int g=0;g<72;++g){
+        ivec4 d=ivec4(0);
+        for(int k=0;k<8;k++){
+            int a=x[g*9+k],b=w[bank+(g*9+k)*3072+j];
+            for(int t=0;t<32;t+=8)
+                d[k%4]+=bitfieldExtract(a,t,8)*bitfieldExtract(b,t,8);
+        }
+        float f=intBitsToFloat(x[g*9+8])*intBitsToFloat(w[bank+(g*9+8)*3072+j]);
+        if(g%2==0)even+=vec4(d)*f;
+        else odd+=vec4(d)*f;
+    }
+    precise float s=((even.x+even.y)+(even.z+even.w))+((odd.x+odd.y)+(odd.z+odd.w));
+    y[j]=s;
+}

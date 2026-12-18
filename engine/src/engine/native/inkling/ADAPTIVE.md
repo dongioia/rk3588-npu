@@ -4,7 +4,7 @@ I added an optional execution path to the native Inkling session. It runs
 the full text model with the pinned Unsloth UD-IQ3_XXS GGUF. The
 [IQ3_XXS selector and grouped NVFP4 projection](GROUPED.md) handle
 127 and 128 tokens. Single-token decode keeps
-the GGML kernels with [phase-specific threading](SCHEDULE.md).
+the GGML kernels with [updated single-token scheduling](GENERATION.md).
 The default build and resident Qwen service remain unchanged.
 
 ## Resource selection

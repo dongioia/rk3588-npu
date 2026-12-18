@@ -24,6 +24,11 @@
 #include <atomic>
 #endif
 
+#ifdef INKLING_MALI_GATE
+#include <iostream>
+#include "triad_spv.h"
+#include <vulkan/vulkan.h>
+#endif
 namespace {
 using T = ggml_tensor *;
 using Vec = std::vector<float>;
@@ -121,10 +126,19 @@ struct History {
 #ifdef INKLING_ADAPTIVE
 #include "adaptive.inc"
 #endif
+#ifdef INKLING_MALI_GATE
+#include "mali.inc"
+#endif
 struct Session {
+#ifdef INKLING_MALI_GATE
+    std::unique_ptr<MaliGate> gate;
+    bool gpu=false;
+#endif
 #ifdef INKLING_ADAPTIVE
     std::unique_ptr<Adaptive> adaptive;
 #endif
+    bool lean_decode=false;
+    uint64_t avoided=0;
     Weights w;
     History state[48];
     std::unique_ptr<char[]> arena{new char[384u << 20]};
@@ -175,8 +189,21 @@ struct Step {
     T weight(std::string key) { return s.w.get(prefix + key + ".weight"); }
     T mm(const std::string &name, T x) { return ggml_mul_mat(c, weight(name), x); }
     T norm(T x, std::string name) { return ggml_mul(c, ggml_rms_norm(c, x, 1e-6f), weight(name)); }
+    // A one-token step finishes synchronously. Input storage stays live
+    // through result(), including x moved into the current depth bank.
+    T alias(const Vec &v,int width,int height) {
+        ggml_set_no_alloc(c,true);
+        T t=ggml_new_tensor_2d(c,GGML_TYPE_F32,width,height);
+        ggml_set_no_alloc(c,false);
+        t->data=const_cast<float*>(v.data());
+        return t;
+    }
     T input(const Vec &a) {
         require(a.size() == size_t(n * H), "state shape");
+        if(n==1 && s.lean_decode){
+            s.avoided+=a.size()*4;
+            return alias(a,H,n);
+        }
         auto t = ggml_new_tensor_2d(c, GGML_TYPE_F32, H, n);
         memcpy(t->data, a.data(), a.size() * 4);
         return t;
@@ -192,12 +219,17 @@ struct Step {
             (n == 127 || (n == 1 && s.adaptive->wide_decode)))
             workers = 8;
 #endif
+        if(!s.threads && n==1 && section==2 && s.lean_decode)workers=7;
+        if(!s.threads && n==1 && section==3 && s.lean_decode)workers=6;
         auto plan = ggml_graph_plan(graph, workers, s.pool(workers));
         if (s.scratch.size() < plan.work_size)
             s.scratch.resize(plan.work_size);
         plan.work_data = s.scratch.data();
         require(ggml_graph_compute(graph, &plan) == GGML_STATUS_SUCCESS,
                 "GGML execution");
+#ifdef INKLING_MALI_GATE
+        if(s.gpu && s.gate->failure)std::rethrow_exception(s.gate->failure);
+#endif
         s.times[section] += std::chrono::duration<double>(Clock::now() - start).count();
         ggml_graph_clear(graph);
     }
@@ -230,12 +262,16 @@ struct Step {
     T conv(T x, const std::string &name, Vec &past, T taps = nullptr) {
         int width = x->ne[0];
         past.resize(3 * width);
-        auto old = ggml_new_tensor_2d(c, GGML_TYPE_F32, 3, width);
-        memcpy(old->data, past.data(), past.size() * 4);
+        // The concat materializes the complete window before the history
+        // update. Only this copy destination may modify the aliased buffer.
+        bool direct=n==1 && s.lean_decode;
+        auto old=direct ? alias(past,3,width) : ggml_new_tensor_2d(c,GGML_TYPE_F32,3,width);
+        if(!direct)memcpy(old->data,past.data(),past.size()*4);
+        else s.avoided+=past.size()*8;
         auto all = ggml_concat(c, old, ggml_transpose(c, x), 0);
         auto last = ggml_view_2d(c, all, 3, width, all->nb[1], n * 4);
         ggml_build_forward_expand(graph, ggml_cpy(c, last, old));
-        saved.push_back({&past, old});
+        if(!direct)saved.push_back({&past, old});
         auto y = ggml_reshape_2d(c, ggml_ssm_conv(c, all, weight(name)), width, n);
         if (taps) {
             for (int j = 0; j < 4; ++j) {
@@ -277,6 +313,16 @@ struct Step {
                                                            "attn_v_inp_norm"}[i];
             in[i] = norm(control(a, msgs, i), key);
         }
+#ifdef INKLING_MALI_GATE
+        MaliGate *device=nullptr;
+        if(s.gpu && n==1 && s.gate->index[layer]){
+            device=s.gate.get();
+            device->bank=device->index[layer]-1;
+            require(device && ggml_is_contiguous(in[0]) && ggml_nelements(in[0])==H &&
+                    in[0]->type==GGML_TYPE_F32,"gate activation");
+            in[0]=ggml_map_custom1_inplace(c,in[0],MaliGate::launch,1,device);
+        }
+#endif
         auto clip = [&](T t, int dim, int heads, float cap, const char *gain) {
             auto a = ggml_reshape_3d(c, t, dim, heads, n);
             if (gain)
@@ -297,7 +343,8 @@ struct Step {
         // Keep the full-table calibration baseline reproducible.
         const int bins = 1024;
 #else
-        const int bins = pos + n <= 256 ? 256 : 1024;
+        const int bins = n==1 && s.lean_decode && pos<256
+            ? ((pos+16)/16)*16 : (pos+n<=256?256:1024);
 #endif
         if (bins < 1024)
             table = ggml_view_2d(c, table, 16, bins, table->nb[1], 0);
@@ -306,6 +353,8 @@ struct Step {
         h.advance(pos, local);
         const int offset = pos - h.base;
         int len = (offset + n + 255) / 256 * 256;
+        // Preserve the pinned split-KV partition for lengths >=512.
+        if(n==1 && s.lean_decode && len==256)len=offset+n;
         require(!local || len <= 1280, "window overflow");
         auto mask = ggml_new_tensor_2d(c, GGML_TYPE_F16, len, n);
         auto dist = ggml_new_tensor_2d(c, GGML_TYPE_I32, len, n);
@@ -321,8 +370,14 @@ struct Step {
         ggml_flash_attn_ext_set_bias(z, bias, dist);
         ggml_flash_attn_ext_set_sinks(z, ggml_fill(c, ggml_new_tensor_1d(c, GGML_TYPE_F32, 24), 0));
         ggml_prec_set_acc(z, GGML_PREC_F32);
-        auto a =
-            ggml_mul(c, ggml_reshape_2d(c, z, 3072, n), ggml_sigmoid(c, mm("attn_gate", in[0])));
+        T gate;
+#ifdef INKLING_MALI_GATE
+        if(device)gate=ggml_map_custom2_inplace(c,ggml_new_tensor_2d(c,GGML_TYPE_F32,3072,1),
+                                              z,MaliGate::collect,1,device);
+        else
+#endif
+        gate=mm("attn_gate",in[0]);
+        auto a=ggml_mul(c,ggml_reshape_2d(c,z,3072,n),ggml_sigmoid(c,gate));
         return conv(mm("attn_output", a), "attn_post_conv", h.taps[2]);
     }
 #ifdef INKLING_CALIBRATE
@@ -494,8 +549,10 @@ extern "C" void *ink_open(const char *file, int threads) {
 extern "C" int ink_cache(Session *s,size_t mib) {
     if(mib>512 || s->position || s->poisoned)return -1;
     s->adaptive.reset();
+    s->lean_decode=false;
     try {
         if(mib)s->adaptive=std::make_unique<Adaptive>(mib<<20);
+        s->lean_decode=bool(mib) && !s->threads;
         return 0;
     } catch(const std::bad_alloc &){return -1;}
 }
