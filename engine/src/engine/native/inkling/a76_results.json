@@ -1,0 +1,278 @@
+{
+  "a76_192": {
+    "porto": [
+      {
+        "mode": 0,
+        "ms": 335.652,
+        "attention": 113.187,
+        "moe": 189.69,
+        "head": 18.7106,
+        "last": 150434,
+        "avoided": 0,
+        "first96_ms": 326.88645833333334,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 1,
+        "ms": 333.41,
+        "attention": 112.496,
+        "moe": 189.632,
+        "head": 18.6865,
+        "last": 150434,
+        "avoided": 11179008,
+        "first96_ms": 324.26875,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 2,
+        "ms": 333.279,
+        "attention": 112.135,
+        "moe": 189.805,
+        "head": 18.6758,
+        "last": 150434,
+        "avoided": 11179008,
+        "first96_ms": 324.0229166666667,
+        "gpu_jobs": 6912
+      },
+      {
+        "mode": 2,
+        "ms": 333.293,
+        "attention": 112.151,
+        "moe": 189.808,
+        "head": 18.6693,
+        "last": 150434,
+        "avoided": 11179008,
+        "first96_ms": 324.1166666666667,
+        "gpu_jobs": 6912
+      },
+      {
+        "mode": 1,
+        "ms": 333.541,
+        "attention": 112.546,
+        "moe": 189.698,
+        "head": 18.6989,
+        "last": 150434,
+        "avoided": 11179008,
+        "first96_ms": 324.5166666666667,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 0,
+        "ms": 335.128,
+        "attention": 112.846,
+        "moe": 189.594,
+        "head": 18.683,
+        "last": 150434,
+        "avoided": 0,
+        "first96_ms": 326.1145833333333,
+        "gpu_jobs": 0
+      }
+    ],
+    "queue": [
+      {
+        "mode": 0,
+        "ms": 339.86,
+        "attention": 114.792,
+        "moe": 191.879,
+        "head": 18.8523,
+        "last": 150644,
+        "avoided": 0,
+        "first96_ms": 331.22291666666666,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 1,
+        "ms": 337.645,
+        "attention": 114.188,
+        "moe": 191.788,
+        "head": 18.8392,
+        "last": 150644,
+        "avoided": 11179008,
+        "first96_ms": 328.8145833333333,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 2,
+        "ms": 337.116,
+        "attention": 113.354,
+        "moe": 191.969,
+        "head": 18.8654,
+        "last": 150644,
+        "avoided": 11179008,
+        "first96_ms": 328.55312499999997,
+        "gpu_jobs": 6912
+      },
+      {
+        "mode": 2,
+        "ms": 337.246,
+        "attention": 113.502,
+        "moe": 191.948,
+        "head": 18.8539,
+        "last": 150644,
+        "avoided": 11179008,
+        "first96_ms": 328.73229166666664,
+        "gpu_jobs": 6912
+      },
+      {
+        "mode": 1,
+        "ms": 337.973,
+        "attention": 114.461,
+        "moe": 191.819,
+        "head": 18.8604,
+        "last": 150644,
+        "avoided": 11179008,
+        "first96_ms": 329.02708333333334,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 0,
+        "ms": 339.418,
+        "attention": 114.567,
+        "moe": 191.728,
+        "head": 18.8574,
+        "last": 150644,
+        "avoided": 0,
+        "first96_ms": 330.66979166666664,
+        "gpu_jobs": 0
+      }
+    ]
+  },
+  "t515_mixed_96": {
+    "porto": [
+      {
+        "mode": 0,
+        "ms": 321.76,
+        "attention": 107.433,
+        "moe": 180.503,
+        "head": 18.8758,
+        "last": 220,
+        "avoided": 0,
+        "first96_ms": 321.76,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 1,
+        "ms": 315.848,
+        "attention": 107.366,
+        "moe": 176.666,
+        "head": 18.4173,
+        "last": 220,
+        "avoided": 11179008,
+        "first96_ms": 315.848,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 2,
+        "ms": 314.509,
+        "attention": 106.753,
+        "moe": 175.879,
+        "head": 18.4334,
+        "last": 220,
+        "avoided": 11179008,
+        "first96_ms": 314.509,
+        "gpu_jobs": 3456
+      },
+      {
+        "mode": 2,
+        "ms": 314.496,
+        "attention": 106.672,
+        "moe": 175.96,
+        "head": 18.4193,
+        "last": 220,
+        "avoided": 11179008,
+        "first96_ms": 314.496,
+        "gpu_jobs": 3456
+      },
+      {
+        "mode": 1,
+        "ms": 315.905,
+        "attention": 107.623,
+        "moe": 176.422,
+        "head": 18.4503,
+        "last": 220,
+        "avoided": 11179008,
+        "first96_ms": 315.905,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 0,
+        "ms": 322.494,
+        "attention": 108.227,
+        "moe": 180.371,
+        "head": 18.9261,
+        "last": 220,
+        "avoided": 0,
+        "first96_ms": 322.494,
+        "gpu_jobs": 0
+      }
+    ],
+    "queue": [
+      {
+        "mode": 0,
+        "ms": 322.13,
+        "attention": 107.729,
+        "moe": 180.629,
+        "head": 18.7331,
+        "last": 149910,
+        "avoided": 0,
+        "first96_ms": 322.13,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 1,
+        "ms": 314.753,
+        "attention": 107.104,
+        "moe": 175.939,
+        "head": 18.2591,
+        "last": 149910,
+        "avoided": 11179008,
+        "first96_ms": 314.753,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 2,
+        "ms": 313.937,
+        "attention": 106.594,
+        "moe": 175.644,
+        "head": 18.279,
+        "last": 149910,
+        "avoided": 11179008,
+        "first96_ms": 313.937,
+        "gpu_jobs": 3456
+      },
+      {
+        "mode": 2,
+        "ms": 315.214,
+        "attention": 107.086,
+        "moe": 176.36,
+        "head": 18.2836,
+        "last": 149910,
+        "avoided": 11179008,
+        "first96_ms": 315.214,
+        "gpu_jobs": 3456
+      },
+      {
+        "mode": 1,
+        "ms": 315.223,
+        "attention": 107.362,
+        "moe": 176.098,
+        "head": 18.2681,
+        "last": 149910,
+        "avoided": 11179008,
+        "first96_ms": 315.223,
+        "gpu_jobs": 0
+      },
+      {
+        "mode": 0,
+        "ms": 322.578,
+        "attention": 108.326,
+        "moe": 180.325,
+        "head": 18.7568,
+        "last": 149910,
+        "avoided": 0,
+        "first96_ms": 322.578,
+        "gpu_jobs": 0
+      }
+    ]
+  }
+}

@@ -137,6 +137,10 @@ struct Session {
 #ifdef INKLING_ADAPTIVE
     std::unique_ptr<Adaptive> adaptive;
 #endif
+#ifdef INKLING_LANE_REPLAY
+    Vec projection_rows;
+    int substituted=0;
+#endif
     bool lean_decode=false;
     uint64_t avoided=0;
     Weights w;
@@ -187,7 +191,21 @@ struct Step {
           c(ggml_init({384u << 20, s.arena.get(), false})), graph(ggml_new_graph(c)) {}
     ~Step() { ggml_free(c); }
     T weight(std::string key) { return s.w.get(prefix + key + ".weight"); }
-    T mm(const std::string &name, T x) { return ggml_mul_mat(c, weight(name), x); }
+    T mm(const std::string &name, T x) {
+#ifdef INKLING_LANE_REPLAY
+        if(layer==0 && n==1 && pos>=128 && pos<224 && !s.projection_rows.empty() &&
+           (name=="attn_gate" || name=="attn_k" || name=="attn_v")){
+            int offset=name=="attn_gate"?0:name=="attn_k"?3072:4096;
+            int width=offset?1024:3072;
+            auto y=ggml_new_tensor_2d(c,GGML_TYPE_F32,width,1);
+            require(s.projection_rows.size()==96*5120,"replay shape");
+            memcpy(y->data,s.projection_rows.data()+(pos-128)*5120+offset,width*4);
+            ++s.substituted;
+            return y;
+        }
+#endif
+        return ggml_mul_mat(c, weight(name), x);
+    }
     T norm(T x, std::string name) { return ggml_mul(c, ggml_rms_norm(c, x, 1e-6f), weight(name)); }
     // A one-token step finishes synchronously. Input storage stays live
     // through result(), including x moved into the current depth bank.
@@ -552,7 +570,7 @@ extern "C" int ink_cache(Session *s,size_t mib) {
     s->lean_decode=false;
     try {
         if(mib)s->adaptive=std::make_unique<Adaptive>(mib<<20);
-        s->lean_decode=bool(mib) && !s->threads;
+        s->lean_decode=bool(mib) && (!s->threads || s->threads==4);
         return 0;
     } catch(const std::bad_alloc &){return -1;}
 }

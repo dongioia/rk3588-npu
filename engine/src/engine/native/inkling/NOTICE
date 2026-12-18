@@ -46,3 +46,8 @@ grouped work scheduling is original. See GROUPED.md for prior art.
 vector.comp follows the single-row Q8_0 lane order in the ARM GGML
 dot product in ggml/src/ggml-cpu/arch/arm/quants.c at the revision
 above. The Vulkan implementation and two text prompts are original.
+
+lanes.cpp follows the same GGML ARM Q8_0 reduction order as vector.comp.
+one_planes.py adapts the local planes.py generator for four masked rows
+using the pinned rocket-userspace source. Upstream notices remain in
+the generated translation unit.
