@@ -74,3 +74,5 @@ fixtures include model weights and activations.
 time from the isolated run. This time covers GGUF decoding, applying
 the scale and packing the weights. It excludes activation conversion,
 device layout, transfer and execution.
+
+I also checked [two isolated W8 projections on Rocket](ROCKET.md).
