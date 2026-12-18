@@ -1,0 +1,153 @@
+{
+  "llama_cpp": "5f436dddb440a288ee5611d7d1eca564a6aca9f4",
+  "wiki_test_sha256": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
+  "runs": {
+    "source": {
+      "input_sha256": "e0cd105ce7d548c7b0ce135fb0dacab34303bde97797f351145408537586833c",
+      "windows": [
+        {
+          "index": 0,
+          "nll": 701.40121175702,
+          "hits": 145
+        },
+        {
+          "index": 1,
+          "nll": 860.1665643949805,
+          "hits": 120
+        },
+        {
+          "index": 2,
+          "nll": 608.3012154278694,
+          "hits": 138
+        },
+        {
+          "index": 3,
+          "nll": 761.0926743569702,
+          "hits": 104
+        },
+        {
+          "index": 4,
+          "nll": 753.8031419499451,
+          "hits": 101
+        },
+        {
+          "index": 5,
+          "nll": 941.6610555968979,
+          "hits": 93
+        },
+        {
+          "index": 6,
+          "nll": 965.9274447426299,
+          "hits": 100
+        },
+        {
+          "index": 7,
+          "nll": 870.9130937774792,
+          "hits": 102
+        }
+      ],
+      "gguf_sha256": "5665df6aa84eb9d44ec93e08f155530618b7260e0db4d3170ace6a01adbc0256",
+      "greedy_tokens": 16,
+      "greedy_final_run": 1,
+      "greedy_sha256": "1277df9469d9437a31b7fa5cf0c34c6c42ef6b6cdc72586ab41a3c029062987a"
+    },
+    "direct": {
+      "input_sha256": "e0cd105ce7d548c7b0ce135fb0dacab34303bde97797f351145408537586833c",
+      "windows": [
+        {
+          "index": 0,
+          "nll": 822.1035276080199,
+          "hits": 139
+        },
+        {
+          "index": 1,
+          "nll": 1159.209405944331,
+          "hits": 111
+        },
+        {
+          "index": 2,
+          "nll": 731.1730743245375,
+          "hits": 124
+        },
+        {
+          "index": 3,
+          "nll": 847.2302377673069,
+          "hits": 107
+        },
+        {
+          "index": 4,
+          "nll": 993.5926944572001,
+          "hits": 93
+        },
+        {
+          "index": 5,
+          "nll": 1023.406938040995,
+          "hits": 93
+        },
+        {
+          "index": 6,
+          "nll": 962.9537358362137,
+          "hits": 95
+        },
+        {
+          "index": 7,
+          "nll": 1093.8553186658132,
+          "hits": 103
+        }
+      ],
+      "gguf_sha256": "4a2b06ccfa7dd53f2f8dc0a09dd97f7804068ca373c4862d4db12e924bcd3a44",
+      "greedy_tokens": 16,
+      "greedy_final_run": 1,
+      "greedy_sha256": "383f7f4fd8ef46a8081d2477a96332e08edf3e7416ba05464a99884bd985a41c"
+    },
+    "fit": {
+      "input_sha256": "e0cd105ce7d548c7b0ce135fb0dacab34303bde97797f351145408537586833c",
+      "windows": [
+        {
+          "index": 0,
+          "nll": 830.4071006339739,
+          "hits": 128
+        },
+        {
+          "index": 1,
+          "nll": 904.8499079684364,
+          "hits": 109
+        },
+        {
+          "index": 2,
+          "nll": 785.5370149243683,
+          "hits": 107
+        },
+        {
+          "index": 3,
+          "nll": 831.4268730239255,
+          "hits": 95
+        },
+        {
+          "index": 4,
+          "nll": 840.8001567510413,
+          "hits": 93
+        },
+        {
+          "index": 5,
+          "nll": 946.3605413479984,
+          "hits": 87
+        },
+        {
+          "index": 6,
+          "nll": 896.2197346304672,
+          "hits": 91
+        },
+        {
+          "index": 7,
+          "nll": 903.2643733099846,
+          "hits": 103
+        }
+      ],
+      "gguf_sha256": "c54f66d4e5630a2f173705e12a82cd79b4261b348c10ae677748acffcbb675de",
+      "greedy_tokens": 16,
+      "greedy_final_run": 13,
+      "greedy_sha256": "c44eb090bb9ec08eb7a003c5d7e6a720d7ebd1da689a8517be447ffe8c6ac293"
+    }
+  }
+}

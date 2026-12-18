@@ -134,3 +134,5 @@ I checked these values against the source GGUF and llama.cpp 5f436dd.
 Shape checks alone cannot validate a different model's RoPE policy.
 Use pretokenized input for these checks. The export does not package a
 tokenizer, stop-token policy, chat template or vision tower.
+
+[Gemma 3 weight quality, CPU protocol and measurements](gemma-quality.md)
