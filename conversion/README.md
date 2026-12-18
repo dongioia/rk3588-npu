@@ -136,3 +136,5 @@ Use pretokenized input for these checks. The export does not package a
 tokenizer, stop-token policy, chat template or vision tower.
 
 [Gemma 3 weight quality, CPU protocol and measurements](gemma-quality.md)
+
+[Memory budget and MoE candidates for RK3588](moe-memory.md)
