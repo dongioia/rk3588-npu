@@ -55,3 +55,5 @@ Evidence that the inference was local: the run's stderr carried
 the tool writes for its last request names the model file and the version:
 
 {"time":"2026-12-12T18:47:30","question":"show the current date","steps":[{"task":"show the current date","command":"date"}],"model":"lxask-round4-Q4_K_M.gguf","version":"1.5.18"}
+
+See also [resident CPU latency and command examples](lxask-resident.md).
