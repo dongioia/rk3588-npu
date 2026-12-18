@@ -1,7 +1,8 @@
 # Choosing a second MoE workload on RK3588
 
 I compared text-only files on 18 December 2026. This is a feasibility
-estimate. I have yet to run either model on the ROCK 5B+.
+estimate. I subsequently ran [two Inkling variants on CPU](inkling-cpu.md).
+Qwen4 remains untested on this board.
 
 ## Memory envelope
 

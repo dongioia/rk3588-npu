@@ -180,3 +180,12 @@ inkling_ista:
     Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf:
       bytes: 11425259648
       sha256: 8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb
+
+inkling_unsloth:
+  source: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
+  revision: 8078d149286eec7193795413b9e0643da6d11fa1
+  license: Apache-2.0
+  files:
+    Inkling-2-Mini-UD-IQ3_XXS.gguf:
+      bytes: 11663310784
+      sha256: fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657

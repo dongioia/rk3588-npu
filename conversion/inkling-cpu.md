@@ -83,16 +83,42 @@ size. Tokenizer equivalence beyond this text is untested.
 | ista | 2048 | 2 | 31.24 | 3.158 | 8.3008 | 60 |
 | ista | 4096 | 1 | 31.27 | 3.161 | 8.3008 | 60 |
 | ista | 4096 | 2 | 31.25 | 3.154 | 8.3008 | 60 |
+| unsloth | 2048 | 1 | 27.12 | 3.211 | 7.8985 | 63 |
+| unsloth | 2048 | 2 | 27.18 | 3.225 | 7.8985 | 63 |
+| unsloth | 4096 | 1 | 27.20 | 3.226 | 7.8985 | 63 |
+| unsloth | 4096 | 2 | 27.18 | 3.219 | 7.8985 | 63 |
 
 | Model | Open seconds | Peak process RSS GiB | Lowest system MemAvailable GiB | Max °C |
 | --- | ---: | ---: | ---: | ---: |
 | ista | 127.52 | 11.83 | 19.84 | 72.1 |
+| unsloth | 131.49 | 12.05 | 19.88 | 72.1 |
 
 Linux counts reclaimable file pages towards MemAvailable. Evicting hot
 model pages may cause new SD reads. Do not equate this field with
 headroom for other applications at unchanged speed. The KV buffers
 were 384 MiB at 2,048 positions and 768 MiB at 4,096.
 
-ISTA GSQ-RCO IQ3_S gave one identical greedy sequence and identical
-scores across the four runs. There was no additional system swap-out
-during this run. These figures exclude the aborted default-buffer load.
+## Decision for the next experiment
+
+I would use Unsloth UD-IQ3_XXS as the first CPU reference for the
+looped graph and keep ISTA GSQ-RCO IQ3_S as a control. Across four
+runs the mean time to the first token after loading was 27.17 s
+versus 31.23 s (13.0% less). Pooled decode was 3.220
+versus 3.161 tokens/s (64 steps divided by total decode time).
+The 1.9% difference in decode is too small to drive the
+choice here. Unsloth used 230 MiB more peak process RSS.
+
+Both variants received byte-identical input IDs. Each reproduced its
+own greedy output and scores across all four runs. Unsloth predicted
+three more targets correctly. A single excerpt cannot establish
+superiority across tasks. There were no major faults during timed
+prompt and decode calls, and no new system swap-outs during either
+valid inference run. A separate swap-out stop occurred while downloading
+Unsloth. I released cached pages for the test files, resumed the
+partial transfer and verified the complete SHA-256 before loading.
+
+I would validate a broader prompt set and memory under application
+load before adopting the model. The first operator check should separate
+physical layer weights from logical pass state. Neither measured speed
+nor quality can be transferred to a native W4/W8 conversion without
+comparing the converted logits.
