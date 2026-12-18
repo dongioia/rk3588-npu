@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { int y[]; };
+// One invocation per output column, routed row and quantization group.
+// Keep all products integer. CPU applies the original GGML group factors.
+void main(){
+    int j=int(gl_GlobalInvocationID.x);
+    int i=int(gl_GlobalInvocationID.y);
+    int g=int(gl_GlobalInvocationID.z);
+    int rows=int(gl_NumWorkGroups.y);
+    int sum=0;
+    for(int q=0;q<8;q++){
+        int a=x[(g*rows+i)*8+q];
+        int b=w[(g*8+q)*2304+j];
+        for(int k=0;k<32;k+=8)
+            sum+=bitfieldExtract(a,k,8)*bitfieldExtract(b,k,8);
+    }
+    y[(g*rows+i)*2304+j]=sum;
+}

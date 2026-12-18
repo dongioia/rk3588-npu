@@ -40,6 +40,7 @@ double ms(Clock::time_point t) {
 #include "tiles.inc"
 
 struct Reference {
+    int M;
     std::unique_ptr<ggml_context,decltype(&ggml_free)> ctx{ggml_init({32u<<20,nullptr,false}),ggml_free};
     ggml_cgraph *graph=nullptr;
     ggml_tensor *w=nullptr,*x=nullptr,*y=nullptr;
@@ -47,7 +48,7 @@ struct Reference {
     std::vector<uint8_t> scratch;
     Vec expected=Vec(M*H);
     float factor=1;
-    Reference(bool down,const char *path) {
+    Reference(bool down,const char *path,int rows=109,int workers=4):M(rows) {
         auto c=ctx.get();
         require(c,"GGML context");
         int k=down?1152:H;
@@ -68,7 +69,7 @@ struct Reference {
                               down || factor!=1.f ? scale : nullptr,nullptr);
         graph=ggml_new_graph(c);
         ggml_build_forward_expand(graph,y);
-        plan=ggml_graph_plan(graph,4,nullptr);
+        plan=ggml_graph_plan(graph,workers,nullptr);
         scratch.resize(plan.work_size);
         plan.work_data=scratch.data();
     }
@@ -197,6 +198,7 @@ struct Projection {
     }
 };
 }
+#ifndef INKLING_TRIAD
 int main(int argc,char **argv)try{
     if(argc!=5)return 2;
     std::string mode(argv[1]),kind(argv[2]);
@@ -242,3 +244,4 @@ int main(int argc,char **argv)try{
     require(out.good(),"output");
     return 0;
 }catch(const std::exception &e){std::cerr<<e.what()<<std::endl;return 1;}
+#endif

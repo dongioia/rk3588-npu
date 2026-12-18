@@ -149,3 +149,5 @@ I measured [expert quantization and replay error](EXPERTS.md) separately.
 I verified [original expert scales and ARM reductions](BLOCKS.md) on the layer 11 sample.
 
 I compared [progressive reduction and fused ARM execution against GGML](STREAM.md) on the same routed expert.
+
+I tested [ARM routing with a bounded cache](HYBRID.md) and [concurrent CPU, Mali and Rocket projections](TRIAD.md).

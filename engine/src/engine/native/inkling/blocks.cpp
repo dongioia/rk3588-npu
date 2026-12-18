@@ -36,6 +36,9 @@ struct LiveFused {
     }
 #include "fused.inc"
 };
+#ifdef INKLING_TRIAD_TRACE
+#include "triad_trace.inc"
+#endif
 struct Op { Step *step; bool down; } ops[2];
 void replace(T dst, const ggml_tensor *, const ggml_tensor *ids,
              const ggml_tensor *input, int ith, int, void *ctx) try {
@@ -61,6 +64,10 @@ void replace(T dst, const ggml_tensor *, const ggml_tensor *ids,
     std::vector<std::pair<int,int>> rows;
     for(int i=0;i<128;++i)for(int j=0;j<8;++j)if(id(i,j)==e)rows.emplace_back(i,j);
     require(rows.size()==109 && freq[e]==53,"fixture routing");
+#ifdef INKLING_TRIAD_TRACE
+    if(!d){triad_trace(s,dst,ids,input,mode.source,mode.compact);return;}
+    return;
+#endif
     std::string name=d?"ffn_down_exps":"ffn_gate_up_exps";
     auto w=s.weight(name);
     auto scale=ggml_get_tensor(s.s.w.tensors.get(),(s.prefix+name+".scale").c_str());

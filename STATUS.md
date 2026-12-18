@@ -9,6 +9,7 @@
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | Full-model gains from expert selection |
 | [Inkling projections](engine/src/engine/native/inkling/STREAM.md) | Two projections of one expert, exact replay | Wider coverage and setup cost |
+| [Inkling concurrent experts](engine/src/engine/native/inkling/TRIAD.md) | Three gate/up experts on CPU, Mali and Rocket | Improving on packed ARM and scheduling a full prompt |
 
 ## Earlier checks
 
