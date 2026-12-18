@@ -11,7 +11,8 @@ pub(crate) mod cpu;
 #[cfg(any(
     feature = "model-qwen3",
     feature = "model-llama",
-    feature = "model-granite"
+    feature = "model-granite",
+    feature = "model-gemma3"
 ))]
 pub mod dense;
 pub mod dflash;

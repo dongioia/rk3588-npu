@@ -6,6 +6,10 @@ vendor kernel. I test on a Rock 5B+.
 
 ## Where it stands
 
+I measured [Gemma 3 weight quality](conversion/gemma-quality.md) on CPU.
+The [experimental Gemma 3 loader](engine/GEMMA3.md) is separate from
+the Rocket service results below.
+
 I measured 24.48 s on Rocket and 52.50 s on CPU for a warm 512-token
 prompt with 129 generated tokens. In that run the CPU was faster on all seven short
 examples. See the [resident service comparison](results/resident-http.md)

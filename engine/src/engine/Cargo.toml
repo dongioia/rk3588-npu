@@ -16,6 +16,7 @@ model-granite = []
 model-qwen35 = []
 model-minicpmv47 = []
 model-ling3tiny = []
+model-gemma3 = []
 
 [[example]]
 name = "kda_check_cost"

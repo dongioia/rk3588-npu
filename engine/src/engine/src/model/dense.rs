@@ -19,13 +19,15 @@ use std::{
 mod batch;
 use super::pipeline::{self, Layers};
 use crate::npu::ExecutionLane;
+mod gemma3;
 mod head;
 #[cfg(test)]
 mod tests;
 use batch::{Batch, Geometry, LayerPass};
 struct Layer {
     input_norm: Vec<f32>,
-    post_norm: Vec<f32>,
+    ffn_norm: Vec<f32>,
+    post_norms: Option<gemma3::PostNorms>,
     q_norm: Vec<f32>,
     k_norm: Vec<f32>,
     qkv: Projection,
@@ -33,6 +35,33 @@ struct Layer {
     o: Linear,
     down: Linear,
     attention: Attention,
+    local_rope: bool,
+}
+
+struct Rope {
+    cosine: Vec<f32>,
+    sine: Vec<f32>,
+}
+
+impl Rope {
+    fn new(context: usize, d: usize, theta: f32, factor: f32) -> Self {
+        let half = d / 2;
+        let mut cosine = vec![0.0; context * half];
+        let mut sine = cosine.clone();
+        for p in 0..context {
+            for i in 0..half {
+                let inv_freq = theta.powf(-((2 * i) as f32) / d as f32) / factor;
+                let phase = p as f32 * inv_freq;
+                cosine[p * half + i] = phase.cos();
+                sine[p * half + i] = phase.sin();
+            }
+        }
+        Self { cosine, sine }
+    }
+
+    fn bytes(&self) -> usize {
+        (self.cosine.capacity() + self.sine.capacity()) * size_of::<f32>()
+    }
 }
 
 #[derive(Default)]
@@ -72,8 +101,8 @@ pub struct Dense {
     embedding: Tensor,
     head: OutputHead,
     final_norm: Vec<f32>,
-    cosine: Vec<f32>,
-    sine: Vec<f32>,
+    rope: Rope,
+    local_rope: Option<Rope>,
     batches: Vec<Batch>,
     logits: Vec<f32>,
     batch_logits: Vec<f32>,
@@ -100,19 +129,24 @@ impl Dense {
         let architecture = config["model_type"]
             .as_str()
             .context("missing model_type")?;
-        ensure!(
-            matches!(architecture, "qwen3" | "llama" | "granite")
-                && config["hidden_act"] == "silu"
-                && !config["attention_bias"].as_bool().unwrap_or(false)
-                && !config["mlp_bias"].as_bool().unwrap_or(false)
-                && !config["use_sliding_window"].as_bool().unwrap_or(false)
-                && config["rope_scaling"].is_null()
-                && config["rope_parameters"]["rope_type"]
-                    .as_str()
-                    .is_none_or(|s| s == "default")
-                && config["num_experts"].is_null(),
-            "dense Qwen3/Llama/Granite require standard RoPE, SiLU and no projection bias/sliding window"
-        );
+        let gemma3 = architecture == "gemma3_text";
+        if gemma3 {
+            gemma3::validate(&config, options.context)?;
+        } else {
+            ensure!(
+                matches!(architecture, "qwen3" | "llama" | "granite")
+                    && config["hidden_act"] == "silu"
+                    && !config["attention_bias"].as_bool().unwrap_or(false)
+                    && !config["mlp_bias"].as_bool().unwrap_or(false)
+                    && !config["use_sliding_window"].as_bool().unwrap_or(false)
+                    && config["rope_scaling"].is_null()
+                    && config["rope_parameters"]["rope_type"]
+                        .as_str()
+                        .is_none_or(|s| s == "default")
+                    && config["num_experts"].is_null(),
+                "dense Qwen3/Llama/Granite require standard RoPE, SiLU and no projection bias/sliding window"
+            );
+        }
         let h = dimension(&config, "hidden_size")?;
         let f = dimension(&config, "intermediate_size")?;
         let qh = dimension(&config, "num_attention_heads")?;
@@ -141,10 +175,16 @@ impl Dense {
             ensure!(value.is_finite() && value > 0.0, "invalid {name}");
             Ok(value)
         };
-        let embedding_multiplier = multiplier("embedding_multiplier")?;
+        let embedding_multiplier = if gemma3 {
+            (h as f32).sqrt()
+        } else {
+            multiplier("embedding_multiplier")?
+        };
         let residual_multiplier = multiplier("residual_multiplier")?;
         let logits_scaling = multiplier("logits_scaling")?;
-        let attention_scale = if architecture == "granite" {
+        let attention_scale = if gemma3 {
+            gemma3::QUERY_PRE_ATTN_SCALAR.sqrt().recip()
+        } else if architecture == "granite" {
             config["attention_multiplier"]
                 .as_f64()
                 .context("missing attention_multiplier")? as f32
@@ -259,19 +299,38 @@ impl Dense {
                     Some(Box::new(move || pool.install(|| loader.load(&name, n, k)))),
                 )
             };
+            let post_norms = if gemma3 {
+                Some(gemma3::PostNorms {
+                    attention: norm(
+                        &loader,
+                        &format!("{prefix}post_attention_layernorm.weight"),
+                        h,
+                    )?,
+                    feedforward: norm(
+                        &loader,
+                        &format!("{prefix}post_feedforward_layernorm.weight"),
+                        h,
+                    )?,
+                })
+            } else {
+                None
+            };
+            let ffn_norm_name = if gemma3 {
+                "pre_feedforward_layernorm"
+            } else {
+                "post_attention_layernorm"
+            };
+            let qk_norm = gemma3 || architecture == "qwen3";
             let layer = Layer {
                 input_norm: norm(&loader, &format!("{prefix}input_layernorm.weight"), h)?,
-                post_norm: norm(
-                    &loader,
-                    &format!("{prefix}post_attention_layernorm.weight"),
-                    h,
-                )?,
-                q_norm: if architecture == "qwen3" {
+                ffn_norm: norm(&loader, &format!("{prefix}{ffn_norm_name}.weight"), h)?,
+                post_norms,
+                q_norm: if qk_norm {
                     norm(&loader, &format!("{prefix}self_attn.q_norm.weight"), d)?
                 } else {
                     Vec::new()
                 },
-                k_norm: if architecture == "qwen3" {
+                k_norm: if qk_norm {
                     norm(&loader, &format!("{prefix}self_attn.k_norm.weight"), d)?
                 } else {
                     Vec::new()
@@ -280,7 +339,9 @@ impl Dense {
                 gate_up: Projection::load(backend, &loader, &cpu, gu_modules, h)?,
                 o: load_linear(o_name, h, qh * d)?,
                 down: load_linear(down_name, h, f)?,
+                // At the validated context length, causal attention already fits the local window.
                 attention: backend.attention(qh, kh, d, attention_scale)?,
+                local_rope: gemma3 && gemma3::is_local(i),
             };
             layers.push(layer);
             reserved += kv_per_layer;
@@ -305,15 +366,13 @@ impl Dense {
             )?
         };
         let final_norm = norm(&loader, "model.norm.weight", h)?;
-        let mut cosine = vec![0.0; options.context * d / 2];
-        let mut sine = cosine.clone();
-        for p in 0..options.context {
-            for i in 0..d / 2 {
-                let phase = p as f32 * theta.powf(-((2 * i) as f32) / d as f32);
-                cosine[p * d / 2 + i] = phase.cos();
-                sine[p * d / 2 + i] = phase.sin();
-            }
-        }
+        let factor = if gemma3 {
+            gemma3::GLOBAL_ROPE_FACTOR
+        } else {
+            1.0
+        };
+        let rope = Rope::new(options.context, d, theta, factor);
+        let local_rope = gemma3.then(|| Rope::new(options.context, d, gemma3::LOCAL_THETA, 1.0));
         let chunk = options.chunk;
         let reserved_tokens = (options.context.div_ceil(32) * 32).min(128);
         let scatter_width = layers
@@ -379,8 +438,8 @@ impl Dense {
             embedding,
             head,
             final_norm,
-            cosine,
-            sine,
+            rope,
+            local_rope,
             batches,
             logits: vec![0.0; vocab],
             batch_logits: Vec::new(),
@@ -426,8 +485,8 @@ impl Dense {
         let pass = LayerPass {
             cpu: &self.cpu,
             trace: &self.trace,
-            cosine: &self.cosine,
-            sine: &self.sine,
+            rope: &self.rope,
+            local_rope: self.local_rope.as_ref(),
             geometry: self.geometry,
         };
         if tokens.len() == 2 {
@@ -713,16 +772,26 @@ impl LanguageModel for Dense {
                 .chain(self.secondary.iter().flat_map(|lane| lane.backends())),
             self.head.backend(),
         );
-        let buffers = [&self.logits, &self.batch_logits, &self.cosine, &self.sine];
+        let buffers = [&self.logits, &self.batch_logits];
         let norm_bytes = self
             .layers
             .iter()
-            .map(|l| l.input_norm.len() + l.post_norm.len() + l.q_norm.len() + l.k_norm.len())
+            .map(|l| {
+                l.input_norm.len()
+                    + l.ffn_norm.len()
+                    + l.q_norm.len()
+                    + l.k_norm.len()
+                    + l.post_norms
+                        .as_ref()
+                        .map_or(0, |norms| norms.attention.len() + norms.feedforward.len())
+            })
             .sum::<usize>()
             * 4
             + self.final_norm.capacity() * 4;
         result["cpu_scratch_bytes"] = json!(
             buffers.iter().map(|b| b.capacity() * 4).sum::<usize>()
+                + self.rope.bytes()
+                + self.local_rope.as_ref().map_or(0, Rope::bytes)
                 + self.batches.iter().map(Batch::bytes).sum::<usize>()
         );
         result["cpu_norm_weight_bytes"] = json!(norm_bytes);

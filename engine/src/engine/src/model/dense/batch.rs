@@ -1,4 +1,4 @@
-use super::{Layer, Timings, elapsed};
+use super::{Layer, Rope, Timings, elapsed, gemma3};
 use crate::model::{checkpoint::Tensor, cpu::Cpu, trace::Trace};
 use anyhow::Result;
 use std::time::Instant;
@@ -88,11 +88,38 @@ impl Batch {
 pub(super) struct LayerPass<'a> {
     pub cpu: &'a Cpu,
     pub trace: &'a Trace,
-    pub cosine: &'a [f32],
-    pub sine: &'a [f32],
+    pub rope: &'a Rope,
+    pub local_rope: Option<&'a Rope>,
     pub geometry: Geometry,
 }
 impl LayerPass<'_> {
+    fn add_residual(
+        &self,
+        b: &mut Batch,
+        post_norm: Option<&[f32]>,
+        index: i32,
+        stage: &str,
+    ) -> Result<()> {
+        let g = self.geometry;
+        let count = b.rows * g.h;
+        let branch = if let Some(weight) = post_norm {
+            self.cpu.norm(
+                &b.projected[..count],
+                &mut b.normalized[..count],
+                weight,
+                g.epsilon,
+            );
+            b.trace(self.trace, index, stage, &b.normalized[..count])?;
+            &b.normalized[..count]
+        } else {
+            self.cpu
+                .scale(&mut b.projected[..count], g.residual_multiplier);
+            &b.projected[..count]
+        };
+        self.cpu.add(&mut b.hidden[..count], branch);
+        Ok(())
+    }
+
     pub fn run(
         &self,
         layer: &Layer,
@@ -133,14 +160,19 @@ impl LayerPass<'_> {
             b.value[r * kv_width..(r + 1) * kv_width]
                 .copy_from_slice(&source[q_width + kv_width..]);
         }
+        let rope = if layer.local_rope {
+            self.local_rope.expect("validated local RoPE")
+        } else {
+            self.rope
+        };
         self.cpu.rope(
             &mut b.query[..rows * q_width],
             g.qh,
             d,
             &layer.q_norm,
             g.epsilon,
-            self.cosine,
-            self.sine,
+            &rope.cosine,
+            &rope.sine,
             b.position,
         );
         self.cpu.rope(
@@ -149,8 +181,8 @@ impl LayerPass<'_> {
             d,
             &layer.k_norm,
             g.epsilon,
-            self.cosine,
-            self.sine,
+            &rope.cosine,
+            &rope.sine,
             b.position,
         );
         timings.cpu += elapsed(start);
@@ -177,20 +209,24 @@ impl LayerPass<'_> {
         timings.linear += elapsed(start);
         b.trace(self.trace, index, "o", &b.projected[..rows * h])?;
         start = Instant::now();
-        self.cpu
-            .scale(&mut b.projected[..rows * h], g.residual_multiplier);
-        self.cpu
-            .add(&mut b.hidden[..rows * h], &b.projected[..rows * h]);
+        let post = layer.post_norms.as_ref();
+        self.add_residual(
+            b,
+            post.map(|n| n.attention.as_slice()),
+            index,
+            "post_attention",
+        )?;
         self.cpu.norm(
             &b.hidden[..rows * h],
             &mut b.normalized[..rows * h],
-            &layer.post_norm,
+            &layer.ffn_norm,
             g.epsilon,
         );
         timings.cpu += elapsed(start);
         b.trace(self.trace, index, "post", &b.normalized[..rows * h])?;
         start = Instant::now();
-        if !self.trace.enabled()
+        if post.is_none()
+            && !self.trace.enabled()
             && layer.gate_up.run_swiglu(
                 &b.normalized[..rows * h],
                 &mut b.middle[..rows * g.f],
@@ -208,11 +244,13 @@ impl LayerPass<'_> {
             timings.linear += elapsed(start);
             b.trace(self.trace, index, "gate_up", &b.gate_up[..rows * 2 * g.f])?;
             start = Instant::now();
-            self.cpu.swiglu(
-                &b.gate_up[..rows * 2 * g.f],
-                &mut b.middle[..rows * g.f],
-                g.f,
-            );
+            let gate_up = &b.gate_up[..rows * 2 * g.f];
+            let middle = &mut b.middle[..rows * g.f];
+            if post.is_some() {
+                gemma3::geglu(self.cpu, gate_up, middle, g.f);
+            } else {
+                self.cpu.swiglu(gate_up, middle, g.f);
+            }
             timings.cpu += elapsed(start);
         }
         b.trace(self.trace, index, "middle", &b.middle[..rows * g.f])?;
@@ -223,12 +261,62 @@ impl LayerPass<'_> {
         timings.linear += elapsed(start);
         b.trace(self.trace, index, "down", &b.projected[..rows * h])?;
         start = Instant::now();
-        self.cpu
-            .scale(&mut b.projected[..rows * h], g.residual_multiplier);
-        self.cpu
-            .add(&mut b.hidden[..rows * h], &b.projected[..rows * h]);
+        self.add_residual(
+            b,
+            post.map(|n| n.feedforward.as_slice()),
+            index,
+            "post_feedforward",
+        )?;
         timings.cpu += elapsed(start);
         b.trace(self.trace, index, "hidden", &b.hidden[..rows * h])?;
+        Ok(())
+    }
+}
+
+#[cfg(all(test, feature = "model-gemma3"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gemma3_normalizes_each_branch_before_adding_the_residual() -> Result<()> {
+        let cpu = Cpu::new(1)?;
+        let temp = tempfile::tempdir()?;
+        let trace = Trace::in_directory(temp.path().to_path_buf())?;
+        let geometry = Geometry {
+            h: 2,
+            f: 2,
+            qh: 1,
+            kh: 1,
+            d: 2,
+            epsilon: 1e-6,
+            embedding_multiplier: 1.0,
+            residual_multiplier: 1.0,
+        };
+        let rope = Rope::new(1, geometry.d, 10_000., 1.);
+        let pass = LayerPass {
+            cpu: &cpu,
+            trace: &trace,
+            rope: &rope,
+            local_rope: None,
+            geometry,
+        };
+        let mut batch = Batch::new(1, geometry, 0);
+        batch.rows = 1;
+        batch.hidden.copy_from_slice(&[11., -7.]);
+        batch.projected.copy_from_slice(&[3., 4.]);
+        pass.add_residual(&mut batch, Some(&[2., 0.5]), 0, "post_attention")?;
+        let attn_rms = (12.5 + geometry.epsilon).sqrt();
+        let expected = [11. + 6. / attn_rms, -7. + 2. / attn_rms];
+        for (&actual, expected) in batch.hidden.iter().zip(expected) {
+            assert!((actual - expected).abs() < 1e-6);
+        }
+        batch.projected.copy_from_slice(&[-2., 5.]);
+        pass.add_residual(&mut batch, Some(&[0.5, 3.]), 0, "post_feedforward")?;
+        let ffn_rms = (14.5 + geometry.epsilon).sqrt();
+        let expected = [expected[0] - 1. / ffn_rms, expected[1] + 15. / ffn_rms];
+        for (&actual, expected) in batch.hidden.iter().zip(expected) {
+            assert!((actual - expected).abs() < 1e-6);
+        }
         Ok(())
     }
 }

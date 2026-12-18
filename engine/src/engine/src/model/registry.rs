@@ -16,7 +16,8 @@ pub(super) struct Family {
 #[cfg(any(
     feature = "model-qwen3",
     feature = "model-llama",
-    feature = "model-granite"
+    feature = "model-granite",
+    feature = "model-gemma3"
 ))]
 fn dense(options: ModelOptions) -> Result<Box<dyn LanguageModel>> {
     Ok(Box::new(super::dense::Dense::load(options)?))
@@ -51,6 +52,13 @@ const FAMILIES: &[Family] = &[
     Family {
         name: "granite",
         model_types: &["granite"],
+        load: dense,
+        vision_shapes: None,
+    },
+    #[cfg(feature = "model-gemma3")]
+    Family {
+        name: "gemma3",
+        model_types: &["gemma3_text"],
         load: dense,
         vision_shapes: None,
     },
@@ -113,6 +121,7 @@ mod tests {
             (&["qwen3"][..], cfg!(feature = "model-qwen3")),
             (&["llama"][..], cfg!(feature = "model-llama")),
             (&["granite"][..], cfg!(feature = "model-granite")),
+            (&["gemma3_text"][..], cfg!(feature = "model-gemma3")),
             (
                 &["qwen3_5", "qwen3_5_text", "qwen3_5_moe", "qwen3_5_moe_text"][..],
                 cfg!(feature = "model-qwen35"),
@@ -129,6 +138,7 @@ mod tests {
             }
         }
         assert!(require(&json!({"model_type":"unknown"})).is_err());
+        assert!(require(&json!({"model_type":"gemma3"})).is_err());
         assert!(require(&json!({})).is_err());
     }
 
