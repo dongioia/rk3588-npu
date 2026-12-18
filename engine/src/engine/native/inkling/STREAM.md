@@ -125,3 +125,5 @@ path for this sample was fused SDOT, 5.75–6.38 times as fast as GGML
 for gate/up and 2.41–2.52 times for down across the three series.
 I kept the production graph unchanged pending measurements across
 experts and end-to-end testing with routing and packing included.
+
+See the [routed gate experiment](HYBRID.md) for whole-graph timings and cache limits.

@@ -1,0 +1,152 @@
+[
+  {
+    "cache_build": false,
+    "threshold": 40,
+    "prompt_ms": 24099.93271,
+    "decode_ms": [
+      334.680964,
+      335.402271
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 18.8627516,
+    "exact_files": 147
+  },
+  {
+    "cache_build": false,
+    "threshold": 0,
+    "prompt_ms": 24212.8241,
+    "decode_ms": [
+      372.308342,
+      371.556955
+    ],
+    "calls": 0,
+    "rows": 0,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 18.92631777,
+    "exact_files": 147
+  },
+  {
+    "cache_build": false,
+    "threshold": 0,
+    "prompt_ms": 24297.38084,
+    "decode_ms": [
+      342.397496,
+      343.569168
+    ],
+    "calls": 0,
+    "rows": 0,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 19.00136094,
+    "exact_files": 147
+  },
+  {
+    "cache_build": false,
+    "threshold": 40,
+    "prompt_ms": 24353.08289,
+    "decode_ms": [
+      467.792781,
+      337.840038
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 18.95765982,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 0,
+    "prompt_ms": 24237.43024,
+    "decode_ms": [
+      335.351936,
+      334.135058
+    ],
+    "calls": 0,
+    "rows": 0,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 18.98174644,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 40,
+    "prompt_ms": 24117.30128,
+    "decode_ms": [
+      337.46036,
+      334.209621
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 10,
+    "cache_payload_bytes": 48439296,
+    "moe_s": 18.86662342,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 40,
+    "prompt_ms": 24224.76046,
+    "decode_ms": [
+      339.457105,
+      339.336632
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 10,
+    "cache_payload_bytes": 48439296,
+    "moe_s": 18.89653908,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 0,
+    "prompt_ms": 24311.253,
+    "decode_ms": [
+      338.644447,
+      334.763108
+    ],
+    "calls": 0,
+    "rows": 0,
+    "hits": 0,
+    "cache_payload_bytes": 0,
+    "moe_s": 18.99788197,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 16,
+    "prompt_ms": 24136.22641,
+    "decode_ms": [
+      336.513743,
+      334.950944
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 10,
+    "cache_payload_bytes": 48439296,
+    "moe_s": 18.884103,
+    "exact_files": 147
+  },
+  {
+    "cache_build": true,
+    "threshold": 16,
+    "prompt_ms": 24202.56805,
+    "decode_ms": [
+      339.920245,
+      340.688228
+    ],
+    "calls": 29,
+    "rows": 2824,
+    "hits": 10,
+    "cache_payload_bytes": 48439296,
+    "moe_s": 18.8866777,
+    "exact_files": 147
+  }
+]

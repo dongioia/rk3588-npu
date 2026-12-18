@@ -10,7 +10,13 @@
         codes.resize(size_t(H)*groups*words*4);
         multipliers.resize(H*groups);
         if(!down)super.resize(H*9);
-        for(int j=0;j<H;j+=4){
+        pack_range(0,H);
+        std::cout<<"pack_cpu "<<ms(start)<<" "
+                 <<codes.size()+4*(multipliers.size()+super.size())<<std::endl;
+    }
+    void pack_range(int first,int last){
+        const int words=down?4:8;
+        for(int j=first;j<last;j+=4){
             for(int g=0;g<groups;++g){
                 for(int l=0;l<4;++l){
                     multipliers[j*groups+g*4+l]=t.sub[(j+l)*groups+g];
@@ -22,15 +28,13 @@
             if(!down)for(int b=0;b<9;++b)for(int l=0;l<4;++l)
                 super[j*9+b*4+l]=t.block[(j+l)*9+b];
         }
-        std::cout<<"pack_cpu "<<ms(start)<<" "
-                 <<codes.size()+4*(multipliers.size()+super.size())<<std::endl;
     }
-    template<bool D> void fused(){
+    template<bool D> void fused(int first=0,int last=H){
         constexpr int per=D?16:32;
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(4) schedule(static)
 #endif
-        for(int j=0;j<H;j+=4){
+        for(int j=first;j<last;j+=4){
             for(int i=0;i<M;i+=4){
                 float32x4_t acc[4][4]{},total[4]{};
                 for(int g=0;g<groups;++g){

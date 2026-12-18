@@ -141,6 +141,10 @@ T replay_gate(ggml_context *, T, int);
 struct Step;
 T block_probe(Step &, T, T, T, bool);
 #endif
+#ifdef INKLING_HYBRID
+struct Step;
+T hybrid_gate(Step &, T, T, T, T);
+#endif
 struct Step {
 #ifdef INKLING_BLOCK_TEST
     bool probe_first = false;
@@ -314,6 +318,10 @@ struct Step {
         auto weights = ggml_scale(c, ggml_reshape_3d(c, ggml_div(c, probs, sum), 1, 8, n), 8);
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
+#ifdef INKLING_HYBRID
+            if (n == 128 && key == "ffn_gate_up_exps" && weight(key)->type == GGML_TYPE_IQ3_XXS)
+                return hybrid_gate(*this, weight(key), data, ids, scale);
+#endif
             return ggml_mul_mat_id_ext(c, weight(key), data, ids, scale, nullptr);
         };
         auto cap = [&](T a, float t) {
