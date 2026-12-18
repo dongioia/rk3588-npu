@@ -31,3 +31,5 @@ The W8 provider uses unchained tasks. I count interrupts per hardware
 task on that path. Before proposing a driver change I would measure
 time in submission, waiting, transfer and host reduction separately.
 A slower expert projection alone cannot identify the driver as the cause.
+
+See the [pending series and upstream tree comparison](PENDING.md) before rebasing.
