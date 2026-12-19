@@ -11,7 +11,8 @@ and on an unmodified kernel.
 [Inkling expert split](engine/src/engine/native/placement/GATE.md) ·
 On a pair of experts, assigning 1,024 columns to Mali reduced median
 time from 7.632 to 6.824 ms. I kept activation on CPU. This is a
-projection benchmark, not a full-model speedup.
+projection benchmark. [With an existing queue and packed CPU weights](engine/src/engine/native/placement/REUSE.md),
+a hit saved 0.81 ms and a refill cost 1.21 ms. I kept one-off work on CPU.
 
 [Inkling trace](engine/src/engine/native/placement/PROBE.md) · I measured
 136.11 ms per step in the combined gate/up projection across all

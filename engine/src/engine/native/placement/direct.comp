@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+void main(){
+    int j=int(gl_GlobalInvocationID.x),i=int(gl_GlobalInvocationID.y);
+    int m=int(gl_NumWorkGroups.y);
+    int H=int(gl_NumWorkGroups.x)*64,base=j-(j%4),lane=j%4;
+    precise float sum=0;
+    for(int b=0;b<9;b++){
+        precise float even=0,odd=0;
+        for(int u=0;u<8;u++){
+            int g=b*8+u,dot=0;
+            for(int q=0;q<8;q++){
+                int a=x[(g*m+i)*8+q],v=w[base*576+g*32+q*4+lane];
+                for(int t=0;t<32;t+=8)
+                    dot+=bitfieldExtract(a,t,8)*bitfieldExtract(v,t,8);
+            }
+            float f=intBitsToFloat(w[576*H+base*72+g*4+lane]);
+            if((u&1)==0)even=fma(float(dot),f,even);
+            else odd=fma(float(dot),f,odd);
+        }
+        precise float factor=intBitsToFloat(x[m*576+i*9+b])*intBitsToFloat(w[648*H+base*9+b*4+lane]);
+        sum=fma(even+odd,factor,sum);
+    }
+    precise float result=(sum*0.5)*intBitsToFloat(x[m*585]);
+    y[i*H+j]=result;
+}

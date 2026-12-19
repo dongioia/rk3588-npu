@@ -73,7 +73,8 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 identified the last host branch in the earlier concurrency test. [The probe](engine/src/engine/native/placement/PROBE.md)
 identified gate/up as the main expert cost. [Mali reduction](engine/src/engine/native/placement/GATE.md)
 matched the tested rows bit for bit. A partial column split beat
-packed A76 for two experts. Full-model placement remains unchanged. I tested Bonsai 9B first, then 27B.
+packed A76 for two experts. [Reloading the bank](engine/src/engine/native/placement/REUSE.md)
+lost on first use even with the queue open. Full-model placement remains unchanged. I tested Bonsai 9B first, then 27B.
 The stage tables record earlier experiments and their open questions.
 
 I added [offline placement checks](engine/src/engine/native/placement/decision.md)
