@@ -6,6 +6,16 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 19 December 2026 · Inkling equal-input tests
+
+[Torvalds moved to e457975f8ddb](https://github.com/torvalds/linux/tree/e457975f8ddb92f7d22a13d6539e5eb6400216d9).
+The same seven files listed under H0 still match byte for byte.
+The other five tips were unchanged. I repeated the GitHub and Mesa
+checks. GitHub rejected the repository search with HTTP 403. I used
+mirrors for the DRM and Rockchip lists after direct 403 responses.
+Collabora source requests still returned a challenge page. These gaps
+limit the review. I made no changes to the kernel series.
+
 ## 19 December 2026 · H0
 
 [Torvalds moved to b8aedefa151e](https://github.com/torvalds/linux/tree/b8aedefa151e1ed1e9bfae116f751307173fa179).

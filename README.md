@@ -8,6 +8,12 @@ and on an unmodified kernel.
 
 ## Project status · 19 December 2026 · T5.29 experiments
 
+[Same expert on all three devices](engine/src/engine/native/placement/SAME.md) ·
+For 109 rows of Inkling gate/up I measured 5.52 ms on packed A76,
+31.53 ms on Mali and 53.87 ms with Rocket and ARM reduction.
+All outputs matched GGML bit for bit. On three experts, packed A76
+took 10.43 ms and the concurrent three-device path took 74.50 ms.
+
 [Inkling expert split](engine/src/engine/native/placement/GATE.md) ·
 On a pair of experts, assigning 1,024 columns to Mali reduced median
 time from 7.632 to 6.824 ms. I kept activation on CPU. This is a
