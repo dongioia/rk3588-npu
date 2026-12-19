@@ -36,3 +36,23 @@ s=s.replace(key,"""
         """+key)
 p.write_text(s)
 ''')
+if sys.argv[2:] != ["wide"]:
+    sys.exit(0)
+
+# Keep the original gapped INT8 layout and per-task completion.
+snippet=Path(__file__).with_name('cache.c.inc').read_text()
+with p.open('a') as f:
+    f.write('snippet='+repr(snippet)+'\n')
+    f.write("""
+key='static void *rki_thread(void *a)'
+assert s.count(key)==s.count('gen_gemm_int8(&p)')==1
+s=s.replace(key,snippet+'\\n'+key).replace('gen_gemm_int8(&p)','lx_emit(&p, t->idx, ki)')
+key='rki_arg arg = {.A=x,.C=planes'
+assert s.count(key)==1
+s=s.replace(key,'''if (sc->nt!=3) return -1;
+    for (int j=0;j<3;j++)
+        if (sc->w[j].nMt!=1 || sc->w[j].nNt!=1 || sc->w[j].nKt!=48 ||
+            sc->w[j].Nt!=1536 || sc->w[j].Kt!=32) return -1;
+    '''+key)
+p.write_text(s)
+""")

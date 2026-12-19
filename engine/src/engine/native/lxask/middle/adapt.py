@@ -16,19 +16,21 @@ void lx_set(lx_fn fn) { lx = fn; }
 static void lx_original(struct ggml_compute_params *, struct ggml_tensor *);
 '''+key+'''
     if (lx && tensor->op == GGML_OP_MUL_MAT && tensor->ne[0]==8960 &&
-        params->nth==4 && tensor->ne[1]>4 && tensor->ne[2]==1 && tensor->ne[3]==1) {
+        params->nth==4 && tensor->ne[1] >= LX_MIN_ROWS && tensor->ne[2]==1 && tensor->ne[3]==1) {
         int n = lx(tensor,params->ith,0);
         if (n>0) {
             struct ggml_tensor a=*tensor->src[1], out=*tensor;
-            GGML_ASSERT(n==4 && a.ne[1]>n && a.ne[1]==out.ne[1]);
-            a.data=(char*)a.data+n*a.nb[1];
-            out.data=(char*)out.data+n*out.nb[1];
-            a.ne[1]-=n;
-            out.ne[1]-=n;
-            a.nb[2]=a.nb[3]=a.ne[1]*a.nb[1];
-            out.nb[2]=out.nb[3]=out.ne[1]*out.nb[1];
-            out.src[1]=&a;
-            lx_original(params,&out);
+            GGML_ASSERT(n==4 && a.ne[1]>=n && a.ne[1]==out.ne[1]);
+            if (a.ne[1]>n) {
+                a.data=(char*)a.data+n*a.nb[1];
+                out.data=(char*)out.data+n*out.nb[1];
+                a.ne[1]-=n;
+                out.ne[1]-=n;
+                a.nb[2]=a.nb[3]=a.ne[1]*a.nb[1];
+                out.nb[2]=out.nb[3]=out.ne[1]*out.nb[1];
+                out.src[1]=&a;
+                lx_original(params,&out);
+            }
             lx(tensor,params->ith,1);
             ggml_barrier(params->threadpool);
             lx(tensor,params->ith,2);
@@ -41,6 +43,7 @@ static void lx_original(struct ggml_compute_params *, struct ggml_tensor *);
 }
 static void lx_original(struct ggml_compute_params * params, struct ggml_tensor * tensor) {
 ''')
+s=s.replace("LX_MIN_ROWS","4" if sys.argv[2:]==["wide"] else "5")
 patched=Path('lx.c').absolute()
 patched.write_text(s)
 args=shlex.split(entry['command'])

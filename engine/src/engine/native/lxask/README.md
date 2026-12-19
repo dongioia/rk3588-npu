@@ -1,5 +1,7 @@
 # T5.18 — Resident lxask on RK3588
 
+I tested [wider INT8 tasks and four simultaneous requests](WIDE.md) in T5.20.
+
 I tested an optional [four-token intermediate split](MIDDLE.md) in T5.19.
 
 I kept four A76 cores as the default. Adding Mali and Rocket raised

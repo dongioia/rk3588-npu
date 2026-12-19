@@ -1,4 +1,4 @@
-# Rocket upstream review · 18 December 2026
+# Rocket upstream review · 19 December 2026
 
 Before each mainline assessment, refresh the upstream trees, patch discussions,
 Collabora branches and GitHub pull requests below. Record the date, revisions,
@@ -6,7 +6,30 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
-## Trees checked
+## 19 December 2026 · T5.20 submission check
+
+I checked [Torvalds at 015013480955](https://github.com/torvalds/linux/tree/01501348095533e86c662735e2b45e32950f77a6)
+and [drm-misc-fixes at 5fe591913550](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/5fe591913550e288e3f19ef56d22f50481b397e8).
+I compared rocket_job.c, panthor_device.c, rk3588-base.dtsi and
+rockchip-iommu.c with yesterday's snapshots in each tree. The four
+files matched their respective snapshots. Linux-next, drm-next,
+drm-misc-next and Collabora rockchip-devel still pointed to
+1c7085b7b1c1, 43e52d5ab5d7, 078561e859fc and 7ab4c4bc9. I found
+no open MR in the Collabora RK3588 project. I also checked the
+Torvalds UAPI and searched GitHub commits, forks and pull requests,
+including [RK3568 board results](https://github.com/gahingwoo/linux-rockchip-npu/pull/5)
+and [the Rocket backend](https://github.com/happyme531/rknpu2_matmul_open/pull/5).
+
+Direct lore requests returned 403. The dri-devel and linux-rockchip
+archives contain the RK3568 support series and [v8 IOMMU discussion](https://github.com/lore-kernel-org-archives/linux-rockchip.0/commit/c8d142a5b1793dd9835f1251560c906732383935).
+I could not confirm the disposition of every revision or withdrawal.
+[Mesa MR 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
+remained open at 5d8ccde629ea. I used Pufan Jin's idea of preparing
+stable work ahead of submission as a reference. I reused register
+words in userspace and kept the existing per-task completion path.
+I made no driver change and imported no Mesa code.
+
+## Trees checked on 18 December
 
 I compared all 13 Git blobs in drivers/accel/rocket. This comparison excludes
 the device trees, IOMMU driver, UAPI headers and board configuration.

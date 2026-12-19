@@ -25,13 +25,14 @@ echo '616e1e8d35d6743ee29a842315b1141b78e334c12d221fd273f3baab736edea9  prompt' 
 variant="$src"
 flags=()
 case "${LX_SPLIT:-head}" in
+    wide) variant="$src/middle"; flags=(-DLX_MIDDLE -DLX_WIDE -ffp-contract=off) ;;
     middle) variant="$src/middle"; flags=(-DLX_MIDDLE -ffp-contract=off) ;;
     head) ;;
     *) exit 2 ;;
 esac
 glslangValidator -V --target-env vulkan1.3 "$variant/vector.comp" --vn triad_spv -o triad_spv.h
-python3 -IB "$variant/prepare.py" "$src/../inkling"
-python3 -IB "$variant/adapt.py" "$k/build"
+python3 -IB "$variant/prepare.py" "$src/../inkling" "${LX_SPLIT:-head}"
+python3 -IB "$variant/adapt.py" "$k/build" "${LX_SPLIT:-head}"
 python3 -IB planes.py "$r/src/rocket_prepacked_int8.c"
 cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
     -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o

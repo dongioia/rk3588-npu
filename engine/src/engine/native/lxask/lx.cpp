@@ -188,6 +188,12 @@ int main(int argc, char **argv) {
     require(llama_vocab_n_tokens(vocab) == V, "vocab");
     auto cp = llama_context_default_params();
     cp.n_ctx = 2048;
+#ifdef LX_WIDE
+    if (!ask) {
+        cp.n_seq_max = 4;
+        cp.kv_unified = true;
+    }
+#endif
     cp.n_batch = cp.n_ubatch = 512;
     cp.n_threads = cp.n_threads_batch = 4;
     cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
@@ -276,6 +282,9 @@ int main(int argc, char **argv) {
             cout << endl;
         }
     };
+#ifdef LX_WIDE
+#include "middle/batch.inc"
+#endif
     if (ask) {
         active = head.get();
         if (set)
@@ -308,17 +317,24 @@ int main(int argc, char **argv) {
 #endif
             for (int i = 0; i < int(size(questions)); i++)
                 request(questions[i], file, i, backend);
-            long total = ftell(file) / sizeof(Frame);
-            require(write || fgetc(file) == EOF, "oracle length");
 #ifdef LX_MIDDLE
-            require(!fclose(file), "close");
             if (active) {
                 require(active->calls == 15, "dispatch count");
                 active->report();
                 active->reset();
             }
-#else
+#ifdef LX_WIDE
+            group(file, backend);
+            if (active) {
+                active->report();
+                active->reset();
+            }
+#endif
+#endif
+            long total = ftell(file) / sizeof(Frame);
+            require(write || fgetc(file) == EOF, "oracle length");
             require(!fclose(file), "close");
+#ifndef LX_MIDDLE
             if (active)
                 require(active->calls - before == total, "dispatch count");
 #endif

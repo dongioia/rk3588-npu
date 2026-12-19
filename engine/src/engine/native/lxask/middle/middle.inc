@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include <arm_neon.h>
 constexpr int V = 151936, H = 1536, F = 8960, N = 4608, G = F - N, B = 6;
+#ifdef LX_WIDE
+extern "C" uint64_t lx_hits[3], lx_misses[3];
+#endif
 extern "C" double lx_phase[3][6];
 struct Layer {
     string name;
@@ -64,6 +67,10 @@ struct Head {
     double prep = 0, device = 0, wait = 0, reduce = 0;
     Head(const char *file, bool rocket) {
         if (rocket) {
+#ifdef LX_WIDE
+            require(!getenv("ROCKET_INT8_FP32_OUT") && !getenv("ROCKET_INT8_DEQ"), "raw INT8 only");
+            require(!setenv("ROCKET_MM_NT", "1536", 1), "tile width");
+#endif
             ctx = g1w8_rocket_i8_ctx_create(3);
             require(ctx, "ctx");
         }
@@ -84,6 +91,10 @@ struct Head {
         }
     }
     void reset() {
+#ifdef LX_WIDE
+        memset(lx_hits, 0, sizeof lx_hits);
+        memset(lx_misses, 0, sizeof lx_misses);
+#endif
         memset(lx_phase, 0, sizeof lx_phase);
         calls = 0;
         prep = device = wait = reduce = 0;
@@ -91,6 +102,10 @@ struct Head {
     void report() {
         if (ctx) {
             for (int i = 0; i < 3; i++) {
+#ifdef LX_WIDE
+                require(lx_hits[i] == uint64_t(calls) * 48 && lx_misses[i] == 0, "command cache");
+                cout << "reuse " << i << " " << lx_hits[i] << " " << lx_misses[i] << endl;
+#endif
                 cout << "worker " << i;
                 for (double t : lx_phase[i])
                     cout << " " << t;
