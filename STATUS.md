@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
-| [PrismML Ternary Bonsai](conversion/bonsai.md) | 9B and 27B file sizes and formats | Validate the 9B CPU graph first |
+| [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Repeat on 27B and longer held-out inputs |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | Measure a complete resident expert on Vulkan |

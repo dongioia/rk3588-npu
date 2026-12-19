@@ -1,26 +1,24 @@
 # Ternary Bonsai candidates on RK3588
 
-I added two PrismML text models to the evaluation queue on 19 December
-2026. Neither has a board benchmark or a validated engine path here.
-I used file listings for sizes in decimal GB. These are base files,
-excluding speculative heads, external draft models and vision adapters.
+I ran [the 9B comparison](../engine/src/engine/native/bonsai/README.md)
+on the ROCK 5B+ with a resident model. The two files below are base
+models without speculative heads, external drafts or vision adapters.
+Sizes are decimal GB.
 
 | Priority | Candidate and publisher | Q2_0 | PQ2_0 | PTQ1_0 | First test |
 | --- | --- | ---: | ---: | ---: | --- |
 | 1 | [Ternary Bonsai 2 9B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf) · [files](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/tree/main) | 2.56 | 2.42 | 2.00 | CPU reference and one projection |
 | 2 | [Ternary Bonsai 2.5 27B](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF) · [files](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/tree/main) | 7.67 | 7.25 | 5.99 | Resident memory and decode bandwidth |
 
-Both repositories list Apache-2.0. I would start with Q2_0 because
-PrismML documents support in upstream llama.cpp. The board checkout
-declares GGML_TYPE_Q2_0. I still need to verify architecture support,
-tensor types, transforms and tokenizer on the actual files. I would
-test PQ2_0 and PTQ1_0 separately against the publisher's runtime.
+I used Q2_0 for compatibility with the pinned GGML backend. The 9B
+file reported qwen35 with 32 layers, 202 Q2_0 tensors and 225 F32
+tensors. The PQ2_0 and PTQ1_0 files need their own runtime checks.
 
-The Q2_0 files occupy about 2.38 and 7.14 GiB. Both fit the earlier
-[13.12 GiB file allowance](moe-memory.md). That estimate reserves
-5 GiB for applications and 3 GiB for runtime overhead. I will recheck
-available RAM under load, pin file revisions and hashes, measure peak
-memory including state and caches and compare complete logit vectors
-before timing. A full INT8 copy of a 27B model alone would exceed
-the board's memory. I will keep the source packed and test bounded
-tiles. The lxask Q4_K expansion does not apply to these formats.
+| Model | Revision | SHA-256 of base Q2_0 |
+| --- | --- | --- |
+| 9B | 82265ccc78ddaac4700286a35e9badcc32376dd9 | 1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d |
+| 27B candidate | 28a7093cc25bc151cc2b284c5570f12ce343fdcf | 84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa |
+
+The base files occupy about 2.38 and 7.14 GiB. Keep the weights
+packed and check free RAM against the [system and scratch
+allowances](moe-memory.md) before each test.

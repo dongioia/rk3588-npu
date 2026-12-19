@@ -19,7 +19,8 @@ Rocket and its host work finished later. [Development plan](docs/decisions/share
 | [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. K512 decode trails CPU. The small K64 gain varied by prompt. |
 | [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
 | [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
-| [Ternary Bonsai](conversion/bonsai.md) | Evaluation queue, 9B then 27B | Q2_0 base files of 2.56 and 7.67 GB. No validated comparison yet. |
+| [Ternary Bonsai 2 9B](engine/src/engine/native/bonsai/README.md) | Q2_0 on four A76s, experimental prefill kernel | 15.55 vs 21.74 s for 64 input tokens and 16 decode steps. Generation alone stayed near 3.09 steps/s. |
+| [Ternary Bonsai 2.5 27B](conversion/bonsai.md) | Q2_0 | Awaiting a separate comparison. |
 
 I measured complete HTTP streams for Qwen, local command suggestions
 for lxask and forward passes for Inkling. Compare rows within a test.
