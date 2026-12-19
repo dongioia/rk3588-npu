@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
-| [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Repeat on 27B and longer held-out inputs |
+| [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B and 27B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Confirm on longer held-out inputs |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | Measure a complete resident expert on Vulkan |
@@ -72,7 +72,7 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 [Plan before T5.29](docs/decisions/shared-memory.md). [H0](engine/src/engine/native/placement/README.md)
 identified the last host branch in the earlier concurrency test. [The probe](engine/src/engine/native/placement/PROBE.md)
 identified gate/up as the main expert cost. I am testing exact reduction
-on Mali with activation on A76. Bonsai 9B precedes 27B.
+on Mali with activation on A76. I tested Bonsai 9B first, then 27B.
 The stage tables record earlier experiments and their open questions.
 
 I added [offline placement checks](engine/src/engine/native/placement/decision.md)

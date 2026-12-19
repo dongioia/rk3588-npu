@@ -6,7 +6,7 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## Project status · 19 December 2026 · T5.28
+## Project status · 19 December 2026 · T5.29 experiments
 
 [Inkling trace](engine/src/engine/native/placement/PROBE.md) · I measured
 136.11 ms per step in the combined gate/up projection across all
@@ -23,7 +23,7 @@ of 9,216 floats, so I kept the activation on CPU.
 | [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
 | [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
 | [Ternary Bonsai 2 9B](engine/src/engine/native/bonsai/README.md) | Q2_0 on four A76s, experimental prefill kernel | 15.55 vs 21.74 s for 64 input tokens and 16 decode steps. Generation alone stayed near 3.09 steps/s. |
-| [Ternary Bonsai 2.5 27B](conversion/bonsai.md) | Q2_0 | Awaiting a separate comparison. |
+| [Ternary Bonsai 2.5 27B](engine/src/engine/native/bonsai/README.md) | Q2_0 on four A76s, experimental prefill kernel | 52.68 vs 75.15 s for 64 input tokens and 16 decode steps. Generation alone reached 0.968 steps/s. |
 
 I measured complete HTTP streams for Qwen, local command suggestions
 for lxask and forward passes for Inkling. Compare rows within a test.

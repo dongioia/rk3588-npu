@@ -1,0 +1,13 @@
+arch qwen35
+type f32 449
+type q2_0 402
+open 1360.6 248320 64
+verified 0 S 58641.1 16511.9 7944488
+verified 1 S 58627.2 16514.3 7944488
+arch qwen35
+type f32 449
+type q2_0 402
+open 859.307 248320 64
+verified 0 H 36154.5 16532.1 7943992
+verified 1 H 36153.8 16527.1 7943992
+complete

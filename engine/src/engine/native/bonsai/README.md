@@ -23,6 +23,24 @@ positions for each policy. Across the four H runs this checks
 16,885,760 floats. The A76 clusters sampled at 2.4 GHz with 123
 stock and 335 private clock samples. Neither GPU nor NPU ran inference.
 
+## 27B screening run
+
+| Resident path | Prefill ms | Decode ms | Decode steps/s | Combined ms |
+| --- | ---: | ---: | ---: | ---: |
+| Stock llama.cpp | 58,634.15 | 16,513.10 | 0.969 | 75,147.25 |
+| New prefill, stock decode | 36,154.15 | 16,529.60 | 0.968 | 52,683.75 |
+
+[27B measurements](phase27.txt) cover one stock and one H request
+per prompt, with the same 64 input tokens and 16 decode steps per
+request. The change in prefill time was -38.34% and
+the change in combined time was -29.89%. Each H
+request matched all 17 logit vectors. Peak process RSS reached
+7,758 MiB. I checked 423 stock and 333 H
+frequency samples. I verified the file digest before loading it.
+For this shorter screen I used the same bench.cpp with the order line
+set to `string order=write?"S":"H";`. There was no C run on 27B.
+The regular script below also runs C and repeats H.
+
 ## How I split the work
 
 Each 64-weight block uses four two-bit codes per byte. I unpack one
