@@ -1,5 +1,7 @@
 # T5.18 — Resident lxask on RK3588
 
+I measured [Mali launch timing and four-row correction](FENCE.md) in T5.24.
+
 I measured [paired Rocket sums and Mali scheduling](FOLD.md) in T5.23.
 
 I measured [native weights and tiled reduction](TILES.md) in T5.22.
