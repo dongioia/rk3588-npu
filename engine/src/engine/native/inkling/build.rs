@@ -18,8 +18,21 @@ fn main() {
         .expect("build GGML first");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     println!("cargo:rerun-if-changed={}", include.display());
+    if env::var_os("CARGO_FEATURE_PLACEMENT").is_some() {
+        for file in ["schedule.comp", "schedule.inc", "integer_queue.inc"] {
+            println!("cargo:rerun-if-changed={file}");
+        }
+        let status = Command::new("glslangValidator")
+            .args(["-V", "schedule.comp", "--vn", "triad_spv", "-o"])
+            .arg(out.join("triad_spv.h"))
+            .status().expect("glslangValidator required for placement");
+        assert!(status.success());
+    }
     let object = out.join("inkling.o");
     let mut compiler = Command::new(env::var_os("CXX").unwrap_or_else(|| "c++".into()));
+    if env::var_os("CARGO_FEATURE_PLACEMENT").is_some() {
+        compiler.args(["-DINKLING_PLACE", "-Wno-missing-field-initializers", "-I"]).arg(&out);
+    }
     if env::var_os("CARGO_FEATURE_ADAPTIVE").is_some() {
         assert_eq!(env::var("CARGO_CFG_TARGET_ARCH").unwrap(), "aarch64");
         println!("cargo:rerun-if-changed=adaptive.inc");
@@ -55,6 +68,9 @@ fn main() {
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-search=native={}", libs.display());
     println!("cargo:rustc-link-lib=static=inkling");
+    if env::var_os("CARGO_FEATURE_PLACEMENT").is_some() {
+        println!("cargo:rustc-link-lib=dylib=vulkan");
+    }
     for name in ["ggml", "ggml-cpu", "ggml-base", "stdc++"] {
         println!("cargo:rustc-link-lib=dylib={name}");
     }

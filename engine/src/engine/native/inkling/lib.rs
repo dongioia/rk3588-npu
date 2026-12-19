@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Experimental CPU-only execution for the pinned Inkling 2 Mini GGUF.
+//! Experimental CPU and optional Vulkan execution for the pinned Inkling 2 Mini GGUF.
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr::NonNull;
 
@@ -24,6 +24,10 @@ unsafe extern "C" {
     fn ink_close(s: *mut c_void);
     #[cfg(feature = "adaptive")]
     fn ink_cache(s: *mut c_void, mib: usize) -> i32;
+    #[cfg(feature = "placement")]
+    fn ink_placement(s: *mut c_void, enabled: bool) -> i32;
+    #[cfg(feature = "placement")]
+    fn ink_counts(s: *mut c_void, values: *mut u64);
     fn ink_reset(s: *mut c_void);
     fn ink_run(
         s: *mut c_void,
@@ -60,6 +64,23 @@ impl Session {
             return Err("configure up to 512 MiB at a clean session boundary");
         }
         Ok(())
+    }
+
+    /// Opt in at a clean request boundary after configuring a four-thread cache.
+    #[cfg(feature = "placement")]
+    pub fn set_placement(&mut self, enabled: bool) -> Result<(), &'static str> {
+        if unsafe { ink_placement(self.raw.as_ptr(), enabled) } != 0 {
+            return Err("placement unavailable or session busy");
+        }
+        Ok(())
+    }
+
+    /// Eligible layer visits, bank fills, GPU dispatches, routed rows, shape misses.
+    #[cfg(feature = "placement")]
+    pub fn placement_counts(&self) -> [u64; 5] {
+        let mut v = [0; 5];
+        unsafe { ink_counts(self.raw.as_ptr(), v.as_mut_ptr()) };
+        v
     }
 
     pub fn reset(&mut self) {

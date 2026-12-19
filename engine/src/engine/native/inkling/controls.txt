@@ -1,0 +1,6 @@
+llama chart 0 27235.8 2496.98
+llama chart 1 27247.7 2496.35
+llama chart 2 27228.1 2493.86
+llama garden 0 27232.4 2502.66
+llama garden 1 27212.5 2503.03
+llama garden 2 27212.6 2500.51

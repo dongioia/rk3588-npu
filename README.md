@@ -6,7 +6,20 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## Project status · 19 December 2026 · T5.29 experiments
+## Project status · 19 December 2026 · T5.30 · Inkling
+
+[Inkling 2 Mini on four texts](engine/src/engine/native/inkling/PLACEMENT.md) ·
+I added an optional Vulkan split to the native graph. It changed
+prefill time by less than 0.05% against the A76 engine. I kept the
+CPU default. Every checked logit matched llama.cpp bit for bit.
+
+| Held-out text | 128-token prefill, A76 / hybrid / llama.cpp (s) | Decode, A76 / hybrid / llama.cpp (ms per step) |
+| --- | ---: | ---: |
+| Chart | 17.965 / 17.967 / 27.238 | 322.82 / 322.72 / 311.89 |
+| Garden | 17.890 / 17.896 / 27.213 | 322.82 / 322.76 / 312.72 |
+
+Two resident runs per mode, eight decode steps. The CPU engine
+accounts for the shorter prefill. llama.cpp still decoded faster.
 
 [Same expert on all three devices](engine/src/engine/native/placement/SAME.md) ·
 For 109 rows of Inkling gate/up I measured 5.52 ms on packed A76,

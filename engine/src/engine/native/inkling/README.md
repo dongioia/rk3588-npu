@@ -1,5 +1,7 @@
 # Inkling 2 Mini CPU graph for RK3588
 
+[Optional A76 and Vulkan placement in the full graph](PLACEMENT.md)
+
 [Four-core MoE optimization and joint dispatch](JOINT.md)
 
 [Four-core scheduling, long generation and GPU measurements](A76.md)

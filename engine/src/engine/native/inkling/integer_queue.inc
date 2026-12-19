@@ -16,7 +16,10 @@ struct IntegerQueue {
     VkCommandBuffer cmd{};
     VkFence fence{};
     double wait_start=0,wait_end=0;
-    IntegerQueue(int rows,int cols,int groups,int banks=0){
+    IntegerQueue() = default;
+    IntegerQueue(const IntegerQueue &) = delete;
+    IntegerQueue &operator=(const IntegerQueue &) = delete;
+    IntegerQueue(int rows,int cols,int groups,int banks=0):IntegerQueue(){
         require(cols>0 && cols%64==0 && rows>0 && groups>0,"dispatch dimensions");
         VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         check(vkCreateInstance(&ci,nullptr,&instance));
@@ -25,7 +28,9 @@ struct IntegerQueue {
         require(count==1,"one GPU required");
         VkPhysicalDeviceProperties prop;
         vkGetPhysicalDeviceProperties(gpu,&prop);
+#ifndef INKLING_PLACE
         std::cout<<"gpu "<<prop.deviceName<<std::endl;
+#endif
         require(prop.vendorID==0x13b5 && strstr(prop.deviceName,"G610"),"expected Mali G610");
         vkGetPhysicalDeviceQueueFamilyProperties(gpu,&count,nullptr);
         std::vector<VkQueueFamilyProperties> families(count);
@@ -94,8 +99,9 @@ struct IntegerQueue {
         pcinfo.layout=pl;pcinfo.stage.sType=VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
         pcinfo.stage.stage=VK_SHADER_STAGE_COMPUTE_BIT;
         pcinfo.stage.module=shader;pcinfo.stage.pName="main";
-        check(vkCreateComputePipelines(dev,VK_NULL_HANDLE,1,&pcinfo,nullptr,&pipeline));
+        auto result=vkCreateComputePipelines(dev,VK_NULL_HANDLE,1,&pcinfo,nullptr,&pipeline);
         vkDestroyShaderModule(dev,shader,nullptr);
+        check(result);
         VkCommandPoolCreateInfo c{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
         c.queueFamilyIndex=family;
         check(vkCreateCommandPool(dev,&c,nullptr,&cp));
@@ -132,6 +138,7 @@ struct IntegerQueue {
         wait_end=ms(epoch);
     }
     ~IntegerQueue(){
+        if(!dev){if(instance)vkDestroyInstance(instance,nullptr);return;}
         vkDeviceWaitIdle(dev);
         vkDestroyFence(dev,fence,nullptr);
         vkDestroyCommandPool(dev,cp,nullptr);
@@ -140,7 +147,8 @@ struct IntegerQueue {
         vkDestroyDescriptorPool(dev,pool,nullptr);
         vkDestroyDescriptorSetLayout(dev,layout,nullptr);
         for(int i=0;i<3;i++){
-            vkUnmapMemory(dev,mem[i]);vkDestroyBuffer(dev,buf[i],nullptr);vkFreeMemory(dev,mem[i],nullptr);
+            if(ptr[i])vkUnmapMemory(dev,mem[i]);
+            vkDestroyBuffer(dev,buf[i],nullptr);vkFreeMemory(dev,mem[i],nullptr);
         }
         vkDestroyDevice(dev,nullptr);vkDestroyInstance(instance,nullptr);
     }

@@ -29,6 +29,11 @@
 #include "triad_spv.h"
 #include <vulkan/vulkan.h>
 #endif
+#ifdef INKLING_PLACE
+#include <iostream>
+#include <vulkan/vulkan.h>
+#include "triad_spv.h"
+#endif
 namespace {
 using T = ggml_tensor *;
 using Vec = std::vector<float>;
@@ -124,6 +129,10 @@ struct History {
     }
 };
 #ifdef INKLING_ADAPTIVE
+#ifdef INKLING_PLACE
+double ms(Clock::time_point t){return std::chrono::duration<double,std::milli>(Clock::now()-t).count();}
+#include "integer_queue.inc"
+#endif
 #include "adaptive.inc"
 #endif
 #ifdef INKLING_MALI_GATE
@@ -258,6 +267,19 @@ struct Step {
         if(s.use_pair && s.pair->error)std::rethrow_exception(s.pair->error);
 #endif
         if(s.gpu && s.gate->failure)std::rethrow_exception(s.gate->failure);
+#endif
+#ifdef INKLING_PLACE
+        if(s.adaptive && s.adaptive->placement){
+            auto &a=*s.adaptive;
+            auto &p=*a.placement;
+            if(p.error)std::rethrow_exception(p.error);
+            // All workers finished. Publish a fully initialized bank only now.
+            if(section==2 && p.stage>=0){
+                p.key[p.bank]=a.work[p.stage].id;
+                ++p.loads;
+                p.stage=-1;
+            }
+        }
 #endif
         s.times[section] += std::chrono::duration<double>(Clock::now() - start).count();
         ggml_graph_clear(graph);
@@ -589,6 +611,23 @@ extern "C" void *ink_open(const char *file, int threads) {
     }
 }
 #ifdef INKLING_ADAPTIVE
+#ifdef INKLING_PLACE
+extern "C" int ink_placement(Session *s,bool enabled){
+    if(s->threads!=4 || !s->adaptive || s->position || s->poisoned)return -1;
+    auto &p=s->adaptive->placement;
+    if(p && p->error)return -1;
+    try{
+        if(enabled && !p)p=std::make_unique<Adaptive::Placement>();
+        if(p)p->enabled=enabled;
+        return 0;
+    }catch(...){return -1;}
+}
+extern "C" void ink_counts(Session *s,uint64_t *v){
+    if(!s->adaptive || !s->adaptive->placement)return;
+    const auto &p=*s->adaptive->placement;
+    v[0]=p.visits;v[1]=p.loads;v[2]=p.dispatches;v[3]=p.routed;v[4]=p.blocked;
+}
+#endif
 extern "C" int ink_cache(Session *s,size_t mib) {
     if(mib>512 || s->position || s->poisoned)return -1;
     s->adaptive.reset();

@@ -7,6 +7,12 @@ rust-version = "1.95"
 
 [features]
 adaptive = []
+placement = ["adaptive"]
+
+[[bin]]
+name = "inkling-placement"
+path = "placement.rs"
+required-features = ["placement"]
 
 [lib]
 path = "lib.rs"

@@ -153,10 +153,25 @@ struct Adaptive {
             stats.ggml_rows-=job.count;
         }
     }
+#ifdef INKLING_PLACE
+#include "schedule.inc"
+#endif
     void compute(const Work &job,int j,float *out)const{
+#ifdef INKLING_PLACE
+        if(placement && placement->selected>=0 && &job==work+placement->selected && j<Placement::cols){
+            // A GPU hit can coincide with a fresh CPU slot. Complete that slot
+            // before a later request reads it with placement disabled.
+            if(job.packed && !job.hit)pack(job.packed[j/4],job.id,j);
+            return;
+        }
+#endif
         Panel local;
         Panel &p=job.packed?job.packed[j/4]:local;
         if(!job.hit)pack(p,job.id,j);
+#ifdef INKLING_PLACE
+        if(placement && placement->stage>=0 && &job==work+placement->stage && j<Placement::cols)
+            placement->store(p,j);
+#endif
         for(int i=0;i<job.count;i+=4){
             float32x4_t sum[4]{};
             const block_q8_K *a[4];
@@ -194,16 +209,24 @@ struct Adaptive {
     static void mask(T dst,const ggml_tensor *ids,const ggml_tensor *x,int ith,int,void *ctx){
         if(ith)return;
         memcpy(dst->data,ids->data,ggml_nbytes(ids));
-        static_cast<Adaptive*>(ctx)->route(static_cast<int32_t*>(dst->data),static_cast<const float*>(x->data));
+        auto &a=*static_cast<Adaptive*>(ctx);
+        a.route(static_cast<int32_t*>(dst->data),static_cast<const float*>(x->data));
+#ifdef INKLING_PLACE
+        if(a.placement)a.placement->choose(a);
+#endif
     }
-    static void fill(T dst,const ggml_tensor *,const ggml_tensor *,int,int,void *ctx){
+    static void fill(T dst,const ggml_tensor *,const ggml_tensor *,int ith,int,void *ctx){
+        (void)ith;
         auto &a=*static_cast<Adaptive*>(ctx);
         for(;;){
             int p=a.cursor.fetch_add(8,std::memory_order_relaxed);
-            if(p>=a.jobs*panels)return;
+            if(p>=a.jobs*panels)break;
             for(int k=0;k<8;k++)
                 a.compute(a.work[p/panels],4*(p%panels+k),static_cast<float*>(dst->data));
         }
+#ifdef INKLING_PLACE
+        if(!ith && a.placement)a.placement->join(a,static_cast<float*>(dst->data));
+#endif
     }
     T gate(ggml_context *c,int l,T weights,T x,T ids,T scale){
         require(l>=0 && l<24 && weights->ne[0]==H && weights->ne[1]==H &&
