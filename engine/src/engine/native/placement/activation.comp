@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=1,std430) readonly buffer X { float gu[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+void main() {
+    int i=int(gl_GlobalInvocationID.x);
+    int base=(i/1152)*2304+i%1152;
+    precise float g=gu[base];
+    precise float u=gu[base+1152];
+    precise float gate=tanh(g*0.25)*4.0;
+    precise float up=tanh(u*(1.0/25.0))*25.0;
+    precise float sig=1.0/(1.0+exp(-g));
+    precise float result=(gate*sig)*up;
+    y[i]=result;
+}

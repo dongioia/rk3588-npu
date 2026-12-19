@@ -70,8 +70,9 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 ## Next
 
 [Plan before T5.29](docs/decisions/shared-memory.md). [H0](engine/src/engine/native/placement/README.md)
-identified the last host branch in the earlier concurrency test. I am
-measuring the two expert projections separately during decode. Bonsai 9B precedes 27B.
+identified the last host branch in the earlier concurrency test. [The probe](engine/src/engine/native/placement/PROBE.md)
+identified gate/up as the main expert cost. I am testing exact reduction
+on Mali with activation on A76. Bonsai 9B precedes 27B.
 The stage tables record earlier experiments and their open questions.
 
 ## Later

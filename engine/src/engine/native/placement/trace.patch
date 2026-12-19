@@ -1,0 +1,78 @@
+--- a/graph.cpp
++++ b/graph.cpp
+@@ -382,7 +382,7 @@
+         auto r = clip(mm("attn_rel", in[0]), 16, 24, 8, "attn_rel_clip");
+         // Before token 257 only the first 256 relative distances can be visible.
+         auto table = weight("attn_rel_bias");
+-#ifdef INKLING_CALIBRATE
++#if 0
+         // Keep the full-table calibration baseline reproducible.
+         const int bins = 1024;
+ #else
+@@ -452,6 +452,7 @@
+             return ggml_scale(c, ggml_tanh(c, ggml_scale(c, a, 1.f / t)), t);
+         };
+         auto gu = expert("ffn_gate_up_exps", ggml_reshape_3d(c, x, H, 1, n));
++        ggml_format_name(gu, "h1_%d", layer);
+ #ifdef INKLING_BLOCK_TEST
+         if (probe_first) gu = block_probe(*this, gu, ids, x, false);
+ #endif
+@@ -465,6 +466,7 @@
+         auto hidden =
+             ggml_mul(c, ggml_mul(c, cap(gate, 4), ggml_sigmoid(c, gate)), cap(half(1), 25));
+         auto projected = expert("ffn_down_exps", hidden);
++        ggml_format_name(projected, "h2_%d", layer);
+ #ifdef INKLING_BLOCK_TEST
+         if (probe_first) projected = block_probe(*this, projected, ids, hidden, true);
+ #endif
+--- a/joint.cpp
++++ b/joint.cpp
+@@ -13,7 +13,10 @@
+ void g1w8_ledger(uint64_t*);
+ }
+ #include <cstdint>
++#define INKLING_CALIBRATE
+ #include "graph.cpp"
++#include "probe.inc"
++extern "C" void ink_mark(int);
+ #include <fstream>
+ int main(int argc,char **argv)try{
+     if(argc!=6)return 2;
+@@ -55,7 +58,10 @@
+     auto start=Clock::now();
+     s.pair=std::make_unique<PairKV>(live,s.w.get("blk.0.attn_k.weight"),s.w.get("blk.0.attn_v.weight"));
+     std::cout<<"KV_setup "<<ms(start)<<std::endl;
+-    for(char mode:std::string(argv[4])){
++    for(char code:std::string(argv[4])){
++        bool trace=code=='A'||code=='B';
++        char mode=trace?(code=='A'?'1':'2'):code;
++        std::cout<<"phase "<<code<<std::endl;
+         require(mode>='0' && mode<='3',"mode");
+         s.lean_decode=true;
+         s.single_down=mode!='0';
+@@ -70,7 +76,7 @@
+         double total=0,first96=0;
+         int next=first;
+         for(int i=0;i<count;i++){
+-            auto start=Clock::now();
++            ink_mark(trace?i+1:0);auto start=Clock::now();
+             forward(s,&next,1,plan,z.data(),nullptr);
+             total+=std::chrono::duration<double>(Clock::now()-start).count();
+             if(i==95)first96=total;
+@@ -79,7 +85,7 @@
+             }
+             next=std::max_element(z.begin(),z.end())-z.begin();
+         }
+-        uint64_t jobs=0;
++        ink_mark(-1);uint64_t jobs=0;
+         jobs=s.gate->completed;
+         std::cout<<"jobs "<<jobs<<std::endl;
+         int expected=0;
+@@ -90,6 +96,7 @@
+         for(auto sec:s.times)std::cout<<" "<<sec*1000/count;
+         std::cout<<" "<<next<<" "<<s.avoided/count<<" "<<first96<<std::endl;
+     }
++    compare_activation();
+     uint64_t counts[2]{};
+     g1w8_ledger(counts);
+     std::cout<<"ledger "<<counts[0]<<" "<<counts[1]<<std::endl;

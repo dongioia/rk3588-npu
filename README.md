@@ -8,10 +8,12 @@ and on an unmodified kernel.
 
 ## Project status · 19 December 2026 · T5.28
 
-[H0 timing replay](engine/src/engine/native/placement/README.md) · I checked
-which branch finished last. In the three-device Inkling prefill test,
-even removing the entire Vulkan wait would have left the join unchanged.
-Rocket and its host work finished later. [Development plan](docs/decisions/shared-memory.md).
+[Inkling trace](engine/src/engine/native/placement/PROBE.md) · I measured
+136.11 ms per step in the combined gate/up projection across all
+expert visits on A76. The first Vulkan activation shader changed 8,932
+of 9,216 floats, so I kept the activation on CPU.
+[H0 timing replay](engine/src/engine/native/placement/README.md) ·
+[Development plan](docs/decisions/shared-memory.md).
 
 | Workload | What I use | Best evidence so far |
 | --- | --- | --- |
