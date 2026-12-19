@@ -24,7 +24,9 @@ PY
 echo '616e1e8d35d6743ee29a842315b1141b78e334c12d221fd273f3baab736edea9  prompt' | sha256sum -c -
 variant="$src"
 flags=()
+main="$src/lx.cpp"
 case "${LX_SPLIT:-head}" in
+    stream) variant="$src/stream"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     wide) variant="$src/middle"; flags=(-DLX_MIDDLE -DLX_WIDE -ffp-contract=off) ;;
     middle) variant="$src/middle"; flags=(-DLX_MIDDLE -ffp-contract=off) ;;
     head) ;;
@@ -39,7 +41,7 @@ cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
 objcopy --redefine-syms="$out/w8-syms" planes.o p.o
 g++ "${flags[@]}" -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -I. \
     -I"$k/src/ggml/include" -I"$k/src/ggml/src" -I"$k/src/include" \
-    -Wno-missing-field-initializers "$src/lx.cpp" p.o "$out/w8-ledger.o" "$out/libw8-provider.a" \
+    -Wno-missing-field-initializers "$main" p.o "$out/w8-ledger.o" "$out/libw8-provider.a" \
     -Wl,--wrap=g1w8_rocket_submit_tasks_pre -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" \
     -lllama -lggml -lggml-cpu -lggml-base -lvulkan -pthread -ldl -o lx
 sha256sum lx libggml-cpu.so.1 prompt
