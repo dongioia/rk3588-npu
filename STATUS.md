@@ -7,6 +7,7 @@
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
+| [lxask K32 and K64](engine/src/engine/native/lxask/PLANES32.md) | Native partials and compact minima | Reduce intermediate traffic |
 | [lxask worker scheduling](engine/src/engine/native/lxask/TEAM.md) | Shared activations and measured per-layer placement | Check generalization on more prompts |
 | [lxask column split](engine/src/engine/native/lxask/COLUMNS.md) | CPU or Mali remainder and all-column Rocket | Expand after a full-layer win |
 | [lxask fence timing](engine/src/engine/native/lxask/FENCE.md) | Three Mali launch points and four-row SDOT | Measure device occupancy |

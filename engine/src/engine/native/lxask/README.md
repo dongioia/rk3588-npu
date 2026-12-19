@@ -1,5 +1,7 @@
 # T5.18 — Resident lxask on RK3588
 
+I measured [native K32 partials and Q4_K corrections](PLANES32.md) in T5.27.
+
 I measured [GGML worker reuse and per-layer scheduling](TEAM.md) in T5.26.
 
 I measured [CPU and Mali remainders and full projections](COLUMNS.md) in T5.25.
