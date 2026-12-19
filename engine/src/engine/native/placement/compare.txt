@@ -1,0 +1,33 @@
+gpu_setup 42.0481
+arm_setup 28.5345
+timing C 17.0679
+timing G 14.832
+timing A 2.45153
+timing S 16.5928
+timing P 11.4465
+timing D 7.56167
+timing C 16.5181
+timing G 13.3727
+timing A 2.43665
+timing S 16.6091
+timing P 11.8295
+timing D 7.57625
+timing D 7.46658
+timing P 12.5741
+timing S 16.9559
+timing A 2.45794
+timing G 11.7594
+timing C 16.6155
+timing D 7.487
+timing P 11.613
+timing S 20.2151
+timing A 2.43928
+timing G 11.4651
+timing C 16.6223
+timing C 16.4601
+timing G 11.6842
+timing A 2.43869
+timing S 16.6765
+timing P 11.9207
+timing D 7.5745
+exact

@@ -71,8 +71,9 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 
 [Plan before T5.29](docs/decisions/shared-memory.md). [H0](engine/src/engine/native/placement/README.md)
 identified the last host branch in the earlier concurrency test. [The probe](engine/src/engine/native/placement/PROBE.md)
-identified gate/up as the main expert cost. I am testing exact reduction
-on Mali with activation on A76. I tested Bonsai 9B first, then 27B.
+identified gate/up as the main expert cost. [Mali reduction](engine/src/engine/native/placement/GATE.md)
+matched the tested rows bit for bit. A partial column split beat
+packed A76 for two experts. Full-model placement remains unchanged. I tested Bonsai 9B first, then 27B.
 The stage tables record earlier experiments and their open questions.
 
 I added [offline placement checks](engine/src/engine/native/placement/decision.md)

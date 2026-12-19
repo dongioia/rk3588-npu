@@ -8,6 +8,11 @@ and on an unmodified kernel.
 
 ## Project status · 19 December 2026 · T5.29 experiments
 
+[Inkling expert split](engine/src/engine/native/placement/GATE.md) ·
+On a pair of experts, assigning 1,024 columns to Mali reduced median
+time from 7.632 to 6.824 ms. I kept activation on CPU. This is a
+projection benchmark, not a full-model speedup.
+
 [Inkling trace](engine/src/engine/native/placement/PROBE.md) · I measured
 136.11 ms per step in the combined gate/up projection across all
 expert visits on A76. The first Vulkan activation shader changed 8,932
