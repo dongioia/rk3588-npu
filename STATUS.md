@@ -69,9 +69,9 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 
 ## Next
 
-[Plan before T5.29](docs/decisions/shared-memory.md). I will reconstruct
-the critical path first, compare isolated and concurrent branches, then
-test the best candidate on held-out prompts. Bonsai 9B precedes 27B.
+[Plan before T5.29](docs/decisions/shared-memory.md). [H0](engine/src/engine/native/placement/README.md)
+identified the last host branch in the earlier concurrency test. I am
+measuring the two expert projections separately during decode. Bonsai 9B precedes 27B.
 The stage tables record earlier experiments and their open questions.
 
 ## Later

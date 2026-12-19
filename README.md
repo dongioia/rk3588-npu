@@ -8,10 +8,10 @@ and on an unmodified kernel.
 
 ## Project status · 19 December 2026 · T5.28
 
-[Plan before T5.29](docs/decisions/shared-memory.md) · I will compare whole
-branches on Rocket, Mali Vulkan and the four A76s. Removing all observed
-provider wait in the lxask decode experiment would save just 0.61 ms
-over CPU if other timings held. The current defaults stand.
+[H0 timing replay](engine/src/engine/native/placement/README.md) · I checked
+which branch finished last. In the three-device Inkling prefill test,
+even removing the entire Vulkan wait would have left the join unchanged.
+Rocket and its host work finished later. [Development plan](docs/decisions/shared-memory.md).
 
 | Workload | What I use | Best evidence so far |
 | --- | --- | --- |

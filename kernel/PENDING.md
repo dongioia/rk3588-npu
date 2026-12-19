@@ -6,6 +6,16 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 19 December 2026 · H0
+
+[Torvalds moved to b8aedefa151e](https://github.com/torvalds/linux/tree/b8aedefa151e1ed1e9bfae116f751307173fa179).
+Rocket job, driver, GEM, UAPI, Rockchip IOMMU, RK3588 base device tree
+and Panthor device sources matched the preceding snapshot byte for byte.
+I fetched the UAPI and device tree through the GitHub contents API after
+two raw requests hit rate limits. The five other branch tips below stayed
+put. I repeated the submission searches with the same direct lore and
+Collabora source limitations.
+
 ## 19 December 2026 · Shared memory review before T5.29
 
 I rechecked the six branch tips listed below. They were unchanged.
