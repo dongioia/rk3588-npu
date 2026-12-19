@@ -13,7 +13,8 @@ and on an unmodified kernel.
 expert visits on A76. The first Vulkan activation shader changed 8,932
 of 9,216 floats, so I kept the activation on CPU.
 [H0 timing replay](engine/src/engine/native/placement/README.md) ·
-[Development plan](docs/decisions/shared-memory.md).
+[Development plan](docs/decisions/shared-memory.md) ·
+[Placement checks](engine/src/engine/native/placement/decision.md).
 
 | Workload | What I use | Best evidence so far |
 | --- | --- | --- |

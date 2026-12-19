@@ -75,6 +75,10 @@ identified gate/up as the main expert cost. I am testing exact reduction
 on Mali with activation on A76. Bonsai 9B precedes 27B.
 The stage tables record earlier experiments and their open questions.
 
+I added [offline placement checks](engine/src/engine/native/placement/decision.md)
+for resource conflicts and paired timing comparisons. Their five tests use
+synthetic inputs. They do not enable a new runtime default.
+
 ## Later
 
 I have yet to test automatic recovery from a device fault, model switching
