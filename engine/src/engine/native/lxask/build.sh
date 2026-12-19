@@ -26,6 +26,7 @@ variant="$src"
 flags=()
 main="$src/lx.cpp"
 case "${LX_SPLIT:-head}" in
+    columns) variant="$src/columns"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     fence) variant="$src/fence"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     fold) variant="$src/fold"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     tiles) variant="$src/tiles"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
