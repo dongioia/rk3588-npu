@@ -1,29 +1,458 @@
 # rk3588-npu
 
-This is where I keep my work on running a language model on the RK3588
-NPU with the `rocket` driver and a [patched upstream kernel](kernel/STATUS.md). I test on a Rock 5B+.
+I run local language models on a ROCK 5B+ (RK3588). I use the
+[Rocket driver](kernel/STATUS.md) directly for the NPU. My test
+build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
+I still need to reproduce these results on a second RK3588 board
+and on an unmodified kernel.
 
-## Where it stands
+## Project status · 19 December 2026 · T5.27
 
-I keep the [current evidence and open checks](STATUS.md) in one place.
-For Inkling 2 Mini I checked [the CPU graph](engine/src/engine/native/inkling/README.md)
-and [compared two projections](engine/src/engine/native/inkling/STREAM.md).
-I tested [adaptive ARM execution on the full graph](engine/src/engine/native/inkling/ADAPTIVE.md)
-with two prompt windows. Fused ARM was fastest for the sampled expert. The Rocket results cover isolated
-projections and offline replay. The resident service below runs Qwen.
+| Workload | What I use | Best evidence so far |
+| --- | --- | --- |
+| [Qwen3.5-4B](#qwen35-4b) | Resident HTTP service, W4A8 with Rocket | 24.48 s vs 52.50 s on CPU for 512 input and 129 generated tokens. Model formats differ. |
+| [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. The hybrid paths have yet to beat the CPU mean. |
+| [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
+| [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
 
-I keep [resident lxask](engine/src/engine/native/lxask/README.md) on four A76s.
-The latest hybrid test reduced the cost of combining partial sums
-by 15.2% on K64. CPU still had the lowest mean request time.
+I measured complete HTTP streams for Qwen, local command suggestions
+for lxask and forward passes for Inkling. Compare rows within a test.
+For the source revisions and limitations see [project status](STATUS.md),
+[components](components.yaml) and the [upstream review](kernel/PENDING.md).
 
-I measured [Gemma 3 weight quality](conversion/gemma-quality.md) on CPU.
-The [experimental Gemma 3 loader](engine/GEMMA3.md) is separate from
-the Rocket service results below.
+## lxask
 
-I measured 24.48 s on Rocket and 52.50 s on CPU for a warm 512-token
-prompt with 129 generated tokens. In that run the CPU was faster on all seven short
-examples. See the [resident service comparison](results/resident-http.md)
-for the different model formats, output checks and limits.
+I keep the model and KV cache in memory. The [adapter](engine/src/engine/native/lxask/README.md)
+uses llama.cpp for the Qwen2 graph, tokenizer and sampler. It prints a
+suggestion without executing it. I pin inference to CPUs 4–7.
+
+| Resident workload | CPU | Fastest hybrid | Change in mean completion time |
+| --- | ---: | ---: | ---: |
+| [T5.18 · output head during generation](engine/src/engine/native/lxask/README.md) | 954.64 ms | 968.48 ms | +1.45% |
+| [T5.19 · intermediate projections](engine/src/engine/native/lxask/MIDDLE.md) | 952.97 ms | 972.48 ms | +2.05% |
+| [T5.20 · wider tasks](engine/src/engine/native/lxask/WIDE.md) | 953.45 ms | 960.30 ms | +0.72% |
+| [T5.21 · direct reduction](engine/src/engine/native/lxask/STREAM.md) | 1,696.86 ms | 1,713.10 ms | +0.96% |
+| [T5.22 · tiled reduction](engine/src/engine/native/lxask/TILES.md) | 1,711.32 ms | 1,713.80 ms | +0.14% |
+| [T5.23 · paired sums](engine/src/engine/native/lxask/FOLD.md) | 1,713.79 ms | 1,722.44 ms | +0.51% |
+| [T5.24 · Mali launch timing](engine/src/engine/native/lxask/FENCE.md) | 1,711.35 ms | 1,718.97 ms | +0.45% |
+| [T5.25 · column split](engine/src/engine/native/lxask/COLUMNS.md) | 1,704.31 ms | 1,715.55 ms | +0.66% |
+| [T5.26 · GGML workers](engine/src/engine/native/lxask/TEAM.md) | 1,710.97 ms | 1,713.17 ms | +0.13% |
+| [T5.27 · native partials](engine/src/engine/native/lxask/PLANES32.md) | 1,709.42 ms | 1,711.18 ms | +0.10% |
+
+T5.18–20 used five short questions. T5.21–27 used two questions
+with 64 uncached prompt tokens. In the latter tests I split work
+during **prefill** and kept **decode** on the CPU. I measured
+17.216 steps/s in [two T5.21 CPU requests](engine/src/engine/native/lxask/stream/measurements.json)
+and 16.775 in [four T5.27 CPU requests](engine/src/engine/native/lxask/planes32/measurements.json).
+I divide all steps after the first token, including the end marker,
+by their combined elapsed time. These short replies give a noisy rate.
+
+In **T5.18** I also tested hybrid decode. Of 151,936 output rows,
+the A76s handled 143,360, Mali 8,192 and Rocket 384. Each Rocket
+tile used one eighth of its input slots. I measured **16.69 steps/s
+on CPU and 16.39 with all three devices**. I counted 136 Mali
+dispatches and 816 Rocket submissions containing 39,168 tasks.
+
+<details>
+<summary>Short requests · all five questions, first token, decode and grouped throughput</summary>
+
+**T5.18.** Mean first token took 283.38 ms on CPU and 285.28 ms
+on the hybrid path. Each pass matched all 68 predictions and
+10,331,648 logits bit for bit. [Measurements](engine/src/engine/native/lxask/measurements.json)
+
+| Request | CPU, ms | CPU + Mali + Rocket, ms |
+| --- | ---: | ---: |
+| Current date | 596.48 | 588.63 |
+| Disk space | 752.47 | 771.61 |
+| Top five processes by memory, in Italian | 1,785.63 | 1,819.21 |
+| Kernel version | 738.26 | 746.81 |
+| Line count, in Italian | 900.36 | 916.16 |
+| Mean | 954.64 | 968.48 |
+
+**T5.19.** Mean first token took 284.79 and 307.70 ms. Decode used
+the same CPU code on both paths at 16.76 and 16.85 steps/s.
+[Measurements](engine/src/engine/native/lxask/middle/measurements.json)
+
+| Resident request | CPU, ms | Hybrid, ms |
+| --- | ---: | ---: |
+| Date | 584.65 | 611.28 |
+| Disk space | 759.89 | 775.35 |
+| Top five processes by memory | 1,776.55 | 1,800.01 |
+| Kernel version | 743.68 | 752.59 |
+| Line count | 900.08 | 923.18 |
+| Mean | 952.97 | 972.48 |
+
+**T5.20.** I cut Rocket submissions per intermediate projection
+from 15 to three. Four grouped requests reached 1.93 requests/s
+on CPU and 1.84 on the hybrid path.
+
+| Resident test | llama.cpp | Wide split | Latency change |
+| --- | ---: | ---: | ---: |
+| Five serial requests, mean first token | 284.87 ms | 297.54 ms | +4.45% |
+| Five serial requests, mean completion | 953.45 ms | 960.30 ms | +0.72% |
+| Four grouped requests, last completion | 2,072.21 ms | 2,173.54 ms | +4.89% |
+
+</details>
+
+<details>
+<summary>T5.21–26 · complete request measurements by variant</summary>
+
+Mode letters are local to each test. Follow each heading for the device assignment and timing boundaries.
+
+**[T5.21](engine/src/engine/native/lxask/STREAM.md)**
+
+| Launch | Real rows | Prefill ms | Completion ms | vs. CPU | Rocket GMAC/s | Exposed wait ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | 0 | 1,289.54 | 1,696.86 | — | — | — |
+| At up | 4 | 1,294.97 | 1,713.10 | +0.96% | 3.98 | 0.10 |
+| At gate | 4 | 1,295.93 | 1,725.78 | +1.70% | 3.64 | 0.11 |
+| At gate | 8 | 1,304.31 | 1,716.81 | +1.18% | 4.00 | 0.13 |
+| At gate | 16 | 1,311.66 | 1,721.94 | +1.48% | 4.49 | 0.12 |
+| At gate | 32 | 1,340.58 | 1,758.73 | +3.65% | 5.87 | 46.01 |
+| At gate | 64 | 1,434.79 | 1,846.90 | +8.84% | 6.47 | 158.40 |
+
+**[T5.22](engine/src/engine/native/lxask/TILES.md)**
+
+| Mode | Rows | Date ms | Kernel ms | Mean ms | vs. C | vs. stock | Prefill ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 0 | 1,651.18 | 1,771.46 | 1,711.32 | +0.00% | +2.40% | 1,293.36 |
+| D | 16 | 1,672.76 | 1,790.20 | 1,731.48 | +1.18% | +3.60% | 1,317.63 |
+| T | 16 | 1,664.15 | 1,790.17 | 1,727.16 | +0.93% | +3.34% | 1,303.77 |
+| S | 16 | 1,648.81 | 1,778.78 | 1,713.80 | +0.14% | +2.54% | 1,299.62 |
+| P | 64 | 1,790.26 | 1,906.39 | 1,848.33 | +8.01% | +10.59% | 1,426.72 |
+| Q | 64 | 1,735.66 | 1,849.88 | 1,792.77 | +4.76% | +7.27% | 1,367.13 |
+| R | 64 | 1,711.19 | 1,845.25 | 1,778.22 | +3.91% | +6.40% | 1,356.21 |
+
+**[T5.23](engine/src/engine/native/lxask/FOLD.md)**
+
+| Mode | Mean ms | Range ms | vs. C | vs. stock | Prefill ms | Provider ms | Exposed wait ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,713.79 | 1,646.72–1,780.59 | +0.00% | +2.48% | 1,292.22 | — | — |
+| T | 1,724.62 | 1,650.46–1,790.30 | +0.63% | +3.13% | 1,307.67 | 76.85 | 5.23 |
+| S | 1,722.44 | 1,662.11–1,789.02 | +0.51% | +3.00% | 1,305.52 | 75.86 | 3.40 |
+| F | 1,728.05 | 1,654.28–1,786.25 | +0.83% | +3.33% | 1,308.95 | 72.93 | 1.80 |
+| A | 1,725.97 | 1,660.35–1,791.88 | +0.71% | +3.21% | 1,313.88 | 41.53 | 10.29 |
+| B | 1,731.20 | 1,666.81–1,789.06 | +1.02% | +3.52% | 1,311.71 | 39.78 | 9.14 |
+| D | 1,725.62 | 1,653.78–1,786.24 | +0.69% | +3.19% | 1,306.57 | 37.38 | 5.80 |
+
+**[T5.24](engine/src/engine/native/lxask/FENCE.md)**
+
+| Mode | Mean ms | vs. C | vs. stock | Prefill ms | Provider ms | Exposed wait ms | Mali ms | Window ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,711.35 | +0.00% | +2.35% | 1,294.38 | — | — | — | — |
+| S | 1,720.24 | +0.52% | +2.89% | 1,305.30 | 75.44 | 4.90 | 48.25 | 55.22 |
+| F | 1,718.97 | +0.45% | +2.81% | 1,304.31 | 72.58 | 0.67 | 47.91 | 46.31 |
+| V | 1,726.49 | +0.88% | +3.26% | 1,301.45 | 66.73 | 1.24 | 47.86 | 47.55 |
+| G | 1,735.84 | +1.43% | +3.82% | 1,316.67 | 69.82 | 0.12 | 44.64 | 14.66 |
+| H | 1,725.15 | +0.81% | +3.18% | 1,310.32 | 67.91 | 0.12 | 43.47 | 10.53 |
+| J | 1,728.28 | +0.99% | +3.37% | 1,308.53 | 61.79 | 0.12 | 44.07 | 9.86 |
+| A | 1,724.92 | +0.79% | +3.16% | 1,308.90 | 38.99 | 8.74 | 40.89 | 14.21 |
+| B | 1,728.71 | +1.01% | +3.39% | 1,311.68 | 38.98 | 8.57 | 41.10 | 10.00 |
+| D | 1,719.80 | +0.49% | +2.86% | 1,299.26 | 30.31 | 3.04 | 41.29 | 10.01 |
+
+**[T5.25](engine/src/engine/native/lxask/COLUMNS.md)**
+
+| Mode | Mean ms | vs. C | vs. stock | Prefill ms | Date runs ms | Kernel runs ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,704.31 | +0.00% | +1.17% | 1,292.56 | 1,648.03, 1,644.99 | 1,762.88, 1,761.35 |
+| P | 1,713.78 | +0.56% | +1.73% | 1,291.36 | 1,657.74, 1,644.38 | 1,765.60, 1,787.41 |
+| M | 1,717.24 | +0.76% | +1.94% | 1,298.95 | 1,664.61, 1,655.00 | 1,773.25, 1,776.11 |
+| N | 1,715.55 | +0.66% | +1.84% | 1,300.42 | 1,662.24, 1,654.59 | 1,769.84, 1,775.53 |
+| U | 1,724.79 | +1.20% | +2.39% | 1,302.52 | 1,660.30, 1,665.94 | 1,786.18, 1,786.75 |
+| X | 1,757.40 | +3.11% | +4.32% | 1,338.90 | 1,691.61, 1,695.17 | 1,813.02, 1,829.79 |
+| Y | 1,717.26 | +0.76% | +1.94% | 1,303.09 | 1,661.09, 1,657.35 | 1,781.37, 1,769.23 |
+| Z | 1,738.01 | +1.98% | +3.17% | 1,322.82 | 1,676.57, 1,685.51 | 1,793.53, 1,796.43 |
+
+**[T5.26](engine/src/engine/native/lxask/TEAM.md)**
+
+| Mode | Mean ms | vs. C | vs. stock | Prefill ms | Date runs ms | Kernel runs ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,710.97 | +0.00% | +1.54% | 1,294.91 | 1,653.11, 1,645.12 | 1,772.71, 1,772.95 |
+| P | 1,712.68 | +0.10% | +1.65% | 1,296.09 | 1,654.84, 1,653.70 | 1,772.79, 1,769.40 |
+| M | 1,729.25 | +1.07% | +2.63% | 1,310.22 | 1,681.26, 1,656.46 | 1,783.03, 1,796.26 |
+| N | 1,714.64 | +0.21% | +1.76% | 1,298.41 | 1,652.19, 1,649.58 | 1,779.95, 1,776.83 |
+| D | 1,713.17 | +0.13% | +1.67% | 1,296.03 | 1,654.28, 1,662.94 | 1,763.30, 1,772.15 |
+| R | 1,714.02 | +0.18% | +1.73% | 1,298.42 | 1,654.78, 1,663.15 | 1,769.15, 1,769.00 |
+| G | 1,725.08 | +0.82% | +2.38% | 1,302.19 | 1,666.51, 1,661.26 | 1,795.82, 1,776.73 |
+| Y | 1,725.11 | +0.83% | +2.38% | 1,311.80 | 1,665.32, 1,670.71 | 1,781.69, 1,782.73 |
+| B | 1,713.60 | +0.15% | +1.70% | 1,300.10 | 1,653.98, 1,657.24 | 1,766.96, 1,776.22 |
+
+</details>
+
+### T5.27 decision
+
+I kept the A76s at 2.4 GHz and both accelerators at 1 GHz. Mali
+stayed idle in this experiment. Rocket handled 4,608 output channels
+of the up projection in blocks 0, 13 and 26. The selector chose CPU
+for all three blocks. The fastest hybrid trailed CPU by 1.76 ms.
+Four requests per variant cannot resolve such a small gap reliably.
+
+At 32 rows, compact minima and scale differences reduced K64
+reduction time by **15.2%**, from 8.90 to 7.55 ms across three
+blocks. The blocks still took 143.21 ms against 141.86 ms on CPU.
+K32 eliminated repeated dots on ARM but doubled partial output from
+13.5 to 27 MiB per projection. The longest Rocket window covered
+1.88% of prefill including host work. I have no hardware utilization
+measurement.
+
+I checked 306 token IDs and 46,492,416 float32 logits bit for bit
+against unmodified llama.cpp. I counted 333 submissions, 12,960 tasks
+and the same interrupt delta, excluding separate qualification jobs.
+
+<details>
+<summary>T5.27 · all variants, held-out question, layer times, accelerator windows and quantization errors</summary>
+
+I measured 1,683.76 ms with unmodified llama.cpp on a separate boot.
+C is the same-boot CPU control. I chose H using the date question
+and froze it before asking for the kernel version. H selected CPU
+for every tested block. All times below are in milliseconds unless marked.
+
+**Variants**
+
+| Mode | Rows | Partial width | CPU work after the fence |
+| --- | ---: | ---: | --- |
+| C | 0 | — | CPU control, hook off |
+| P | 0 | — | CPU control with layer timers |
+| D | 32 | 64 | Recompute odd dots as in T5.26 |
+| R | 32 | 64 | D with precomputed scale differences and compact minima |
+| M | 32 | 32 | Read both dots and apply original scale and minimum arithmetic |
+| N | 32 | 32 | M with compact minima |
+| G | 32 | 32 | N with an 8 KiB staging buffer per thread |
+| Y | 64 | 32 | N across all rows |
+| B | 16 | 32 | N across one quarter of the rows |
+
+**Resident requests**
+
+| Mode | Mean ms | vs. C | vs. stock | Prefill ms | Date runs ms | Kernel runs ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,709.42 | +0.00% | +1.52% | 1,291.40 | 1,651.82, 1,654.10 | 1,764.49, 1,767.26 |
+| P | 1,711.54 | +0.12% | +1.65% | 1,292.51 | 1,649.11, 1,647.06 | 1,781.99, 1,767.99 |
+| M | 1,717.40 | +0.47% | +2.00% | 1,304.06 | 1,651.33, 1,670.02 | 1,778.56, 1,769.69 |
+| N | 1,718.32 | +0.52% | +2.05% | 1,303.59 | 1,668.47, 1,660.12 | 1,771.20, 1,773.49 |
+| D | 1,711.18 | +0.10% | +1.63% | 1,296.39 | 1,648.87, 1,653.00 | 1,771.54, 1,771.31 |
+| R | 1,716.08 | +0.39% | +1.92% | 1,294.68 | 1,649.46, 1,671.07 | 1,766.02, 1,777.75 |
+| G | 1,713.24 | +0.22% | +1.75% | 1,299.35 | 1,650.53, 1,657.70 | 1,766.19, 1,778.52 |
+| Y | 1,727.57 | +1.06% | +2.60% | 1,306.38 | 1,663.45, 1,665.68 | 1,785.81, 1,795.34 |
+| B | 1,717.00 | +0.44% | +1.97% | 1,298.42 | 1,658.44, 1,649.01 | 1,775.66, 1,784.90 |
+
+**Held-out question**
+
+| Mode | Run 1 ms | Run 2 ms | Mean ms | Prefill ms |
+| --- | ---: | ---: | ---: | ---: |
+| C | 1,764.49 | 1,767.26 | 1,765.88 | 1,292.70 |
+| P | 1,781.99 | 1,767.99 | 1,774.99 | 1,292.70 |
+| H | 1,766.09 | 1,766.58 | 1,766.34 | 1,292.95 |
+
+**Three complete blocks combined**
+
+| Mode | Layers ms | vs. P | Gate ms | Up ms | GGML CPU ms | Reduction CPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| P | 141.86 | +0.00% | 35.51 | 34.26 | 272.20 | — |
+| M | 150.02 | +5.76% | 39.60 | 37.83 | 295.26 | 43.02 |
+| N | 149.86 | +5.64% | 40.06 | 37.11 | 291.40 | 39.00 |
+| D | 145.12 | +2.30% | 37.50 | 35.17 | 278.25 | 32.39 |
+| R | 143.21 | +0.96% | 37.07 | 33.61 | 274.04 | 28.14 |
+| G | 147.38 | +3.89% | 39.42 | 35.56 | 285.89 | 34.78 |
+| Y | 155.17 | +9.38% | 40.56 | 42.42 | 317.27 | 97.54 |
+| B | 146.82 | +3.50% | 38.02 | 36.61 | 286.46 | 23.73 |
+
+**Block times by prompt, date / kernel**
+
+| Mode | 0 | 13 | 26 |
+| --- | ---: | ---: | ---: |
+| P | 47.64 / 47.04 | 46.74 / 47.97 | 47.52 / 46.80 |
+| M | 50.66 / 49.75 | 49.85 / 49.23 | 50.30 / 50.25 |
+| N | 50.54 / 50.82 | 49.75 / 49.01 | 50.00 / 49.59 |
+| D | 48.70 / 48.83 | 47.63 / 48.45 | 48.59 / 48.05 |
+| R | 48.26 / 48.30 | 47.30 / 46.98 | 47.90 / 47.68 |
+| G | 49.13 / 49.95 | 48.35 / 48.66 | 49.71 / 48.95 |
+| Y | 52.52 / 52.38 | 50.84 / 51.10 | 51.99 / 51.50 |
+| B | 49.33 / 49.11 | 48.56 / 48.61 | 49.30 / 48.74 |
+
+**Accelerator timings**
+
+| Mode | Provider ms | Exposed wait ms | Team reduction ms | Mali ms | Rocket window ms | Window / prefill |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| M | 16.41 | 0.03 | 11.18 | — | 13.86 | 1.06% |
+| N | 18.09 | 0.03 | 10.95 | — | 15.30 | 1.17% |
+| D | 13.49 | 0.03 | 8.90 | — | 10.92 | 0.84% |
+| R | 13.56 | 0.03 | 7.55 | — | 9.60 | 0.74% |
+| G | 15.07 | 0.03 | 9.44 | — | 13.30 | 1.02% |
+| Y | 26.93 | 0.02 | 25.43 | — | 24.56 | 1.88% |
+| B | 12.43 | 0.03 | 6.20 | — | 9.51 | 0.73% |
+
+**Separate symmetric INT8 screen on reconstructed Q4_K weights**
+
+| INT8 group | Planes | Payload at 32 rows | Relative L2 block 0 | Block 13 | Block 26 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 48 | 27 MiB | 0.468% | 0.521% | 0.502% |
+| 64 | 24 | 13.5 MiB | 0.533% | 0.585% | 0.580% |
+| 128 | 12 | 6.75 MiB | 0.570% | 0.645% | 0.647% |
+
+The screen measures relative L2 error on 9,216 projection values per
+block and group size. All three alternatives changed the result.
+I excluded them from the timed graph. [Protocol](engine/src/engine/native/lxask/PLANES32.md)
+and [raw measurements](engine/src/engine/native/lxask/planes32/measurements.json).
+
+</details>
+
+**Next experiment · T5.28.** I plan to test whether Rocket can combine
+two integer dots with distinct channel scales before writing partials
+to memory. I will check exact INT32 sums first, then compare against
+R at 32 rows. I will only change the default after a repeatable gain
+on complete blocks and independent resident requests with identical logits.
+
+## Inkling 2 Mini
+
+I run the [complete text graph](engine/src/engine/native/inkling/README.md) with the Unsloth
+UD-IQ3_XXS checkpoint. I start with 128 tokens of Italian fiction
+(Porto) or an English programming task (Queue). The timer covers
+forward calls after prefill. It excludes setup, sampling and validation.
+
+| Test | Workers and devices | Steps per run | Porto tokens/s | Queue tokens/s |
+| --- | --- | ---: | ---: | ---: |
+| [T5.15](engine/src/engine/native/inkling/GENERATION.md) | A76 and A55 | 96 | 3.166 | 3.175 |
+| T5.15 | A76, A55 and Mali | 96 | 3.180 | 3.179 |
+| [T5.16](engine/src/engine/native/inkling/A76.md) | A76 lean | 192 | 2.999 | 2.960 |
+| T5.16 | A76 lean and Mali | 192 | 3.000 | 2.966 |
+| [T5.17](engine/src/engine/native/inkling/JOINT.md) | A76 with optimized experts | 96 | 3.095 | 3.068 |
+| T5.17 joint run | A76 with optimized experts | 12 | 3.074 | — |
+| T5.17 joint run | A76 and Mali | 12 | 3.068 | — |
+| T5.17 joint run | A76, Mali and Rocket | 12 | 2.999 | — |
+
+The four-core expert change improved throughput by 1.19% on Porto
+and 1.34% on Queue against the paired control. In the short joint
+run, Mali handled attention gates and Rocket handled the first
+layer's value projection. Adding both increased latency by 2.52%
+against optimized A76. The prefill and 12 subsequent logit vectors
+matched llama.cpp byte for byte. I have yet to test this split over
+a long continuation.
+
+<details>
+<summary>Inkling · controls, phase timings, per-run results and device checks</summary>
+
+For earlier tests see [two isolated projections](engine/src/engine/native/inkling/STREAM.md) and
+[adaptive execution](engine/src/engine/native/inkling/ADAPTIVE.md).
+
+**T5.15 · 96 steps.** The adaptive CPU policy uses four A76s for
+attention, seven workers for experts and six for the output head.
+[Run means](engine/src/engine/native/inkling/generation_results.json)
+
+| Prompt | Mode | ms/token | tokens/s | Rate gain over 0 |
+| --- | --- | ---: | ---: | ---: |
+| Italian | 0 · T5.14 schedule | 322.127 | 3.104 | — |
+| Italian | 1 · CPU | 315.877 | 3.166 | 1.98% |
+| Italian | 2 · CPU and Mali | 314.503 | 3.180 | 2.42% |
+| English | 0 · T5.14 schedule | 322.354 | 3.102 | — |
+| English | 1 · CPU | 314.988 | 3.175 | 2.34% |
+| English | 2 · CPU and Mali | 314.576 | 3.179 | 2.47% |
+
+**T5.16 · first 96 steps compared across sessions.** Affinity,
+worker counts and run conditions changed together.
+
+| Text | Path | Mixed ms/token | A76 ms/token | Change in latency |
+|---|---|---:|---:|---:|
+| Porto | CPU original | 322.127 | 326.501 | +1.36% |
+| Porto | CPU lean | 315.877 | 324.393 | +2.70% |
+| Porto | Lean + Mali | 314.503 | 324.070 | +3.04% |
+| Queue | CPU original | 322.354 | 330.946 | +2.67% |
+| Queue | CPU lean | 314.988 | 328.921 | +4.42% |
+| Queue | Lean + Mali | 314.576 | 328.643 | +4.47% |
+
+**T5.16 · 192 steps on A76.** [Individual runs](engine/src/engine/native/inkling/a76_results.json)
+
+| Text | Mode | ms/token | tokens/s | Attention ms | Experts ms | Output ms |
+|---|---|---:|---:|---:|---:|---:|
+| Porto | 0 CPU original | 335.390 | 2.982 | 113.02 | 189.64 | 18.70 |
+| Porto | 1 CPU lean | 333.476 | 2.999 | 112.52 | 189.67 | 18.69 |
+| Porto | 2 Lean + Mali | 333.286 | 3.000 | 112.14 | 189.81 | 18.67 |
+| Queue | 0 CPU original | 339.639 | 2.944 | 114.68 | 191.80 | 18.85 |
+| Queue | 1 CPU lean | 337.809 | 2.960 | 114.32 | 191.80 | 18.85 |
+| Queue | 2 Lean + Mali | 337.181 | 2.966 | 113.43 | 191.96 | 18.86 |
+
+**T5.17 · 96 steps per run, two runs per mode and prompt.**
+[Individual runs](engine/src/engine/native/inkling/joint_results.json)
+
+| Prompt | Control ms/token | New ms/token | MoE before → after, ms | New tokens/s | Speed gain |
+|---|---:|---:|---:|---:|---:|
+| Porto | 326.980 | 323.133 | 190.658 → 186.626 | 3.095 | 1.19% |
+| Queue | 330.285 | 325.918 | 191.565 → 187.214 | 3.068 | 1.34% |
+
+**T5.17 · 12 steps on Porto.** Prefill took 18.09 s on CPU.
+The two three-device runs used 216 Rocket submissions and 10,368
+tasks with matching interrupts. Mali completed 288 dispatches per
+device run. Both A76 clusters ran at 2.4 GHz and both accelerators
+at 1 GHz. [Device protocol](engine/src/engine/native/inkling/JOINT.md)
+
+| Path | Run 1 ms/token | Run 2 ms/token | Mean ms/token | Tokens/s |
+|---|---:|---:|---:|---:|
+| 0 Previous A76 | 328.234 | 327.864 | 328.049 | 3.048 |
+| 1 Optimized A76 | 325.480 | 325.088 | 325.284 | 3.074 |
+| 2 Optimized A76 + Mali | 326.698 | 325.209 | 325.954 | 3.068 |
+| 3 Optimized A76 + Mali + Rocket | 334.949 | 332.038 | 333.494 | 2.999 |
+
+</details>
+
+## Qwen3.5-4B
+
+I compared a resident llama.cpp Q8_0 CPU service on four A76s with
+the W4A8 Rocket service. The formats differ and the answers sometimes
+differ too. I report speed and output agreement separately.
+
+In the [same-boot comparison](results/paired-service.md), Rocket
+finished first in all 12 pairs with automatic tail selection and
+16 output tokens. Each cell below shows independent medians in
+seconds over three requests, CPU / Rocket. Matches count identical
+response texts. First text means the first nonempty stream fragment.
+
+| Input | First text | After first text | HTTP total | CPU total / Rocket total | Matches |
+|---|---:|---:|---:|---:|---:|
+| Three distinct 256-token excerpts | 10.620 / 3.527 | 3.623 / 2.226 | 14.251 / 5.740 | 2.48× | 0/3 |
+| First 64 tokens repeated four times | 10.627 / 2.664 | 3.622 / 2.185 | 14.249 / 4.852 | 2.94× | 3/3 |
+| Same 160-token input, reset | 6.591 / 2.326 | 3.607 / 2.144 | 10.210 / 4.470 | 2.28× | 3/3 |
+| Same input, 128 tokens reused | 1.508 / 1.036 | 3.617 / 2.180 | 5.125 / 3.216 | 1.59× | 3/3 |
+
+<details>
+<summary>Qwen · warm G1, application requests, caching and quality checks</summary>
+
+**[Original warm run](results/resident-http.md).** G1 has 512 input
+tokens and 129 generated tokens. I discarded one warmup, then
+measured three requests per backend. Parentheses give the range.
+
+| Client measurement | CPU Q8_0 | Rocket W4A8 |
+|---|---:|---:|
+| First nonempty text (s) | 21.057 (20.940–21.078) | 5.580 (5.549–5.601) |
+| Complete stream (s) | 52.498 (52.470–52.564) | 24.480 (24.317–24.569) |
+| Time after first text / 128 (ms) | 245.98 (245.63–246.32) | 147.65 (146.63–148.19) |
+| Process CPU time (s) | 199.48 (199.38–199.82) | 22.57 (22.49–22.59) |
+
+CPU finished all seven short requests faster in this original run.
+
+| Case | Input | Output CPU / Rocket | CPU s | Rocket s |
+|---|---:|---:|---:|---:|
+| Italian | 29 | 9 / 8 | 3.38 | 5.72 |
+| Shell suggestion | 30 | 2 / 2 | 1.81 | 4.70 |
+| Code | 34 | 6 / 6 | 2.92 | 5.65 |
+| Review | 30 | 4 / 4 | 2.29 | 4.83 |
+| Summary | 34 | 6 / 8 | 2.91 | 5.93 |
+| JSON | 28 | 7 / 16 | 2.78 | 6.35 |
+| Conversation | 47 | 4 / 4 | 2.97 | 7.23 |
+| Long context | 1,229 | 4 / 4 | 52.48 | 26.42 |
+
+**[Automatic tail selection](results/auto-http.md).** I reused the
+same CPU data. The two Rocket policies produced identical text and
+token counts on all eight prompts. Five replies also matched CPU.
+
+| Case | Input IDs | First text CPU / auto (s) | Total CPU / auto (s) | Same response |
+|---|---:|---:|---:|---|
+| Italian | 29 | 1.46 / 1.02 | 3.38 / 2.01 | No |
+| Shell | 30 | 1.57 / 1.02 | 1.81 / 1.16 | Yes |
+| Code | 34 | 1.71 / 1.02 | 2.92 / 1.75 | Yes |
+| Review | 30 | 1.57 / 1.02 | 2.29 / 1.46 | Yes |
+| Summary | 34 | 1.71 / 1.03 | 2.91 / 2.03 | No |
+| JSON | 28 | 1.33 / 1.00 | 2.78 / 3.22 | No |
+| Dialogue | 47 | 2.26 / 1.10 | 2.97 / 1.54 | Yes |
+| Long context | 1,229 | 51.70 / 15.87 | 52.48 / 16.32 | Yes |
 
 For local HTTP requests, set `"rocket_batch_tail": "auto"` to
 [select the prefill path](results/auto-tail.md) using the tokens
@@ -48,9 +477,27 @@ I compared [eight application prompts](results/auto-http.md) and ran a
 On [32 fixed windows](results/window-ppl.md) I measured perplexity of
 8.59291 with Rocket and a CPU output projection, versus 8.56884 on the open BSP path.
 
-I keep the [weight conversion experiments](conversion/README.md) separate from the benchmark checkpoint.
+</details>
 
-I ran ten requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
+## Gemma 3 4B IT
+
+I tested the [loader](engine/GEMMA3.md) and measured
+[weight reconstruction quality](conversion/gemma-quality.md)
+on CPU for 238 projection matrices. Fitted W4 lowered perplexity
+relative to direct W4 but lost 52 top-1 hits. In a greedy probe
+the final 13 of 16 fitted tokens were identical. I kept direct W4
+only as a control. These [conversion tests](conversion/README.md)
+do not measure Rocket throughput.
+
+| Weights | Perplexity | Change vs F16 | Top-1 hits |
+| --- | ---: | ---: | ---: |
+| F16 source | 23.7663 | — | 903 |
+| W4 max absolute value divided by seven | 42.1791 | +77.47% | 865 |
+| W4 fitted per row | 30.0062 | +26.26% | 813 |
+
+## Reproducibility
+
+I ran ten Qwen requests on a ROCK 5B+ with one model load. I also tested CPU fallback at startup with the accelerator absent.
 
 | Part | State |
 |---|---|
