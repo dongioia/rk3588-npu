@@ -6,6 +6,29 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.31 · Faster Inkling gate/up on Rocket
+
+[Measurements and source](engine/src/engine/native/placement/BUNDLED.md) ·
+I cut the median time for one routed expert from 54.06 to 26.80 ms
+by submitting eight tasks together and reading the output in place.
+Packed A76 took 5.51 ms. I kept the CPU default.
+
+I tested 109 rows on the ROCK 5B+ with resident weights, A76 cores
+4–7 at 2.4 GHz and Rocket at 1 GHz. Every output matched the GGML
+fixture bit for bit. Each row covers 12 timed calls after warm-up.
+Submissions count all three NPU cores per call. This measures a
+prefill projection. Full-model prefill and decode figures below
+are unchanged.
+
+
+| Mode | Work | Submissions | Min ms | Median ms | Max ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| A | Packed A76 | 0 | 5.476 | 5.510 | 5.616 |
+| R | Rocket single group | 216 | 50.453 | 54.063 | 56.614 |
+| G | Rocket eight groups, copied | 27 | 40.202 | 41.950 | 43.636 |
+| B | Rocket eight groups, native | 27 | 22.559 | 26.797 | 28.042 |
+| T | Rocket 24 groups, native | 9 | 25.482 | 27.485 | 29.015 |
+
 ## Project status · 19 December 2026 · T5.30 · Inkling
 
 [Inkling 2 Mini on four texts](engine/src/engine/native/inkling/PLACEMENT.md) ·

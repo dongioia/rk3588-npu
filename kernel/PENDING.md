@@ -6,6 +6,19 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 19 December 2026 · Grouped Inkling submissions
+
+[Torvalds moved to a7074f67f842](https://github.com/torvalds/linux/tree/a7074f67f842e58e67310f62c9c6cf7f575798ec).
+I compared the seven files listed under H0 with the previous snapshot.
+All matched. I used the GitHub contents API for Panthor after a 429.
+The five other tips stayed put. I repeated the GitHub repository and
+PR searches and checked the two list mirrors. Direct lore searches
+returned 403 and Collabora raw files still returned a challenge page.
+[Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
+remains open. Its submission and layout work overlaps this experiment
+in scope. I used the existing Rocket userspace provider and left the
+18 kernel patches unchanged.
+
 ## 19 December 2026 · Inkling equal-input tests
 
 [Torvalds moved to e457975f8ddb](https://github.com/torvalds/linux/tree/e457975f8ddb92f7d22a13d6539e5eb6400216d9).

@@ -9,6 +9,8 @@
 | [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B and 27B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Confirm on longer held-out inputs |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
+| [Inkling grouped submissions](engine/src/engine/native/placement/BUNDLED.md) | 26.80 ms versus 54.06 ms on Rocket for 109 rows | Packed A76 still leads at 5.51 ms |
+
 | [Inkling graph placement](engine/src/engine/native/inkling/PLACEMENT.md) | Four texts with bitwise CPU reference checks. Opt-in Vulkan split | No deployment gain established. Replication on another RK3588 pending |
 
 | [Inkling equal inputs](engine/src/engine/native/placement/SAME.md) | Matched 109 rows on A76, Vulkan and Rocket. Packed A76 won | Reduce Rocket partial output traffic before retesting |
