@@ -7,16 +7,7 @@
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
-| [lxask K32 and K64](engine/src/engine/native/lxask/PLANES32.md) | Native partials and compact minima | Reduce intermediate traffic |
-| [lxask worker scheduling](engine/src/engine/native/lxask/TEAM.md) | Shared activations and measured per-layer placement | Check generalization on more prompts |
-| [lxask column split](engine/src/engine/native/lxask/COLUMNS.md) | CPU or Mali remainder and all-column Rocket | Expand after a full-layer win |
-| [lxask fence timing](engine/src/engine/native/lxask/FENCE.md) | Three Mali launch points and four-row SDOT | Measure device occupancy |
-| [lxask paired sums](engine/src/engine/native/lxask/FOLD.md) | Exact K64 partials and concurrent vs sequential Mali | Limit CPU correction work |
-| [lxask tile benchmarks](engine/src/engine/native/lxask/TILES.md) | Native weight order and three readback paths on real projections | Reduce partial output traffic |
-| [lxask direct reduction](engine/src/engine/native/lxask/STREAM.md) | Gate overlap and 4 to 64 real rows on three devices | Longer prompts and hardware utilization counters |
-| [lxask wide INT8 tasks](engine/src/engine/native/lxask/WIDE.md) | Three submissions per projection, four independent sequences, bitwise logits | Hardware busy time and longer batches |
-| [lxask intermediate projections](engine/src/engine/native/lxask/MIDDLE.md) | Three Q4_K layers, exact logits, 2.05% higher latency | Batch size and host waits |
-| [Resident lxask](engine/src/engine/native/lxask/README.md) | Five requests, bitwise logits on four A76 cores and mixed hardware | 1.45% higher hybrid latency |
+| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.27 matched all logits. CPU had the lowest mean latency. | Test exact scaled pair sums before writing partials |
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | More inputs and faster device dispatch |
 | [Inkling on four A76 cores](engine/src/engine/native/inkling/A76.md) | 192 steps per text, identical logits and per-phase comparisons | Expert weight traffic and worker imbalance |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | More inputs and formats |
@@ -27,6 +18,21 @@
 | [Inkling adaptive CPU execution](engine/src/engine/native/inkling/ADAPTIVE.md) | Two full-graph prompts, bitwise comparisons and bounded multi-expert cache | Longer workloads and device dispatch |
 | [Inkling dense projection](engine/src/engine/native/inkling/DENSE.md) | Exact Q8_0 attention gate on ARM, Mali and Rocket | Device-side reduction cost |
 | [Inkling concurrent experts](engine/src/engine/native/inkling/TRIAD.md) | Three gate/up experts on CPU, Mali and Rocket | Improving on packed ARM and scheduling a full prompt |
+
+## lxask experiments by stage
+
+| Test | What I verified | Follow-up at the time |
+| --- | --- | --- |
+| [lxask K32 and K64](engine/src/engine/native/lxask/PLANES32.md) | Native partials and compact minima | Reduce intermediate traffic |
+| [lxask worker scheduling](engine/src/engine/native/lxask/TEAM.md) | Shared activations and measured per-layer placement | Check generalization on more prompts |
+| [lxask column split](engine/src/engine/native/lxask/COLUMNS.md) | CPU or Mali remainder and all-column Rocket | Expand after a full-layer win |
+| [lxask fence timing](engine/src/engine/native/lxask/FENCE.md) | Three Mali launch points and four-row SDOT | Measure device occupancy |
+| [lxask paired sums](engine/src/engine/native/lxask/FOLD.md) | Exact K64 partials and concurrent vs sequential Mali | Limit CPU correction work |
+| [lxask tile benchmarks](engine/src/engine/native/lxask/TILES.md) | Native weight order and three readback paths on real projections | Reduce partial output traffic |
+| [lxask direct reduction](engine/src/engine/native/lxask/STREAM.md) | Gate overlap and 4 to 64 real rows on three devices | Longer prompts and hardware utilization counters |
+| [lxask wide INT8 tasks](engine/src/engine/native/lxask/WIDE.md) | Three submissions per projection, four independent sequences, bitwise logits | Hardware busy time and longer batches |
+| [lxask intermediate projections](engine/src/engine/native/lxask/MIDDLE.md) | Three Q4_K layers, exact logits, 2.05% higher latency | Batch size and host waits |
+| [Resident lxask](engine/src/engine/native/lxask/README.md) | Five requests, bitwise logits on four A76 cores and mixed hardware | 1.45% higher hybrid latency |
 
 ## Earlier checks
 

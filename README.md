@@ -12,6 +12,10 @@ I tested [adaptive ARM execution on the full graph](engine/src/engine/native/ink
 with two prompt windows. Fused ARM was fastest for the sampled expert. The Rocket results cover isolated
 projections and offline replay. The resident service below runs Qwen.
 
+I keep [resident lxask](engine/src/engine/native/lxask/README.md) on four A76s.
+The latest hybrid test reduced the cost of combining partial sums
+by 15.2% on K64. CPU still had the lowest mean request time.
+
 I measured [Gemma 3 weight quality](conversion/gemma-quality.md) on CPU.
 The [experimental Gemma 3 loader](engine/GEMMA3.md) is separate from
 the Rocket service results below.

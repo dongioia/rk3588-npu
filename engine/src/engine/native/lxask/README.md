@@ -1,22 +1,54 @@
-# T5.18 — Resident lxask on RK3588
+# Resident lxask on RK3588
 
-I measured [native K32 partials and Q4_K corrections](PLANES32.md) in T5.27.
+I use four Cortex-A76 cores for interactive requests. The hybrid
+paths are experiments. The resident Qwen service runs separately.
 
-I measured [GGML worker reuse and per-layer scheduling](TEAM.md) in T5.26.
+## Decision after T5.27
 
-I measured [CPU and Mali remainders and full projections](COLUMNS.md) in T5.25.
+I compared seven ways to split the up projection in blocks 0, 13
+and 26. The selector chose CPU for all three. I checked every
+logit against unmodified llama.cpp with the same Q4_K_M file.
 
-I measured [Mali launch timing and four-row correction](FENCE.md) in T5.24.
+| What I timed | Result | Decision |
+| --- | --- | --- |
+| Complete request, same boot | CPU 1,709.42 ms, fastest hybrid 1,711.18 ms | Keep CPU. Four runs per mode cannot resolve a 0.10% gap. |
+| Reduction across three blocks, 32 rows | K64 fell from 8.90 to 7.55 ms | Keep compact minima and scale differences as the experimental baseline R. |
+| Best K32 reduction at 32 rows | 9.44 ms with staging | Removing repeated dots doubled partial output to 27 MiB per projection. |
 
-I measured [paired Rocket sums and Mali scheduling](FOLD.md) in T5.23.
+I kept Mali idle in T5.27. The longest Rocket window covered 1.88%
+of prefill, including host overhead. I have no hardware busy-cycle count.
+The separate INT8 screen changed the projections, so I excluded it
+from the bitwise comparison.
 
-I measured [native weights and tiled reduction](TILES.md) in T5.22.
+## Next experiment · T5.28
 
-I measured [direct reduction and early dispatch](STREAM.md) in T5.21.
+I plan to test one pair of integer dots with distinct channel scales.
+The device must return the exact signed 32-bit sum of the two scaled
+dots before writing partials to memory. I will check signs, zeros,
+extreme values and real weights against a CPU reference before
+trying a complete block. The ordered floating-point accumulation
+and minimum correction stay on the A76s.
 
-I tested [wider INT8 tasks and four simultaneous requests](WIDE.md) in T5.20.
+I will compare against R at 32 rows on the same boot. A reduction
+below 6.19 ms would close the observed block gap only if other costs
+stay fixed. I will require bitwise logits and a repeatable gain over
+CPU on both full blocks and independent resident requests.
 
-I tested an optional [four-token intermediate split](MIDDLE.md) in T5.19.
+## Experiment index
+
+| Tests | Evidence |
+| --- | --- |
+| T5.27 | [K32 and K64](PLANES32.md) and [raw measurements](planes32/measurements.json) |
+| T5.25–26 | [CPU and Mali remainders](COLUMNS.md) and [per-block placement](TEAM.md) |
+| T5.23–24 | [Paired sums](FOLD.md) and [Mali launch timing](FENCE.md) |
+| T5.21–22 | [Direct reduction](STREAM.md) and [weight layout](TILES.md) |
+| T5.19–20 | [Intermediate layers](MIDDLE.md) and [wider tasks](WIDE.md) |
+
+## T5.18 · Original five-request comparison
+
+The following measurements use a different prompt mix and split.
+Compare backends within this table. T5.27 used two prompts and
+64 fresh prefill tokens per request.
 
 I kept four A76 cores as the default. Adding Mali and Rocket raised
 mean latency by 13.84 ms (1.45%). Only the date request finished
