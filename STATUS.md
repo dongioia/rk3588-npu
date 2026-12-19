@@ -8,8 +8,8 @@
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [PrismML Ternary Bonsai](conversion/bonsai.md) | 9B and 27B file sizes and formats | Validate the 9B CPU graph first |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
-| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Reduce weight expansion and padded decode work |
-| [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | More inputs and faster device dispatch |
+| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
+| [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | Measure a complete resident expert on Vulkan |
 | [Inkling on four A76 cores](engine/src/engine/native/inkling/A76.md) | 192 steps per text, identical logits and per-phase comparisons | Expert weight traffic and worker imbalance |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | More inputs and formats |
 | [Inkling projections](engine/src/engine/native/inkling/STREAM.md) | Two projections of one expert, exact replay | Wider coverage and setup cost |
@@ -69,7 +69,10 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 
 ## Next
 
-I measured [short prompts](results/tail-sweep.md). Next I want to test expert reuse with bounded memory and time complete prompts and generation separately.
+[Plan before T5.29](docs/decisions/shared-memory.md). I will reconstruct
+the critical path first, compare isolated and concurrent branches, then
+test the best candidate on held-out prompts. Bonsai 9B precedes 27B.
+The stage tables record earlier experiments and their open questions.
 
 ## Later
 

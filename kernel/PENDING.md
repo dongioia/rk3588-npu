@@ -6,6 +6,23 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 19 December 2026 · Shared memory review before T5.29
+
+I rechecked the six branch tips listed below. They were unchanged.
+I compared Rocket job, driver, GEM and UAPI files across Torvalds,
+linux-next, drm-next, drm-misc-next and drm-misc-fixes. The UAPI matched
+in all five. The job sources differ, including where they acquire object
+fences. The [Torvalds GEM implementation](https://github.com/torvalds/linux/blob/01501348095533e86c662735e2b45e32950f77a6/drivers/accel/rocket/rocket_gem.c)
+synchronizes CPU and device access. I found no basis for treating a
+shared allocation as an automatically synchronized Vulkan input.
+
+I checked Collabora branch and merge request metadata, GitHub patches,
+mail mirrors and Mesa Rocket requests including [47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275).
+Collabora raw file requests returned an anti-bot page and direct lore
+queries returned HTTP 403. Coverage is partial. I have no verified
+upstream change that removes the need to test buffer import and fences
+on the board. I am keeping the local series unchanged.
+
 ## 19 December 2026 · T5.20 submission check
 
 I checked [Torvalds at 015013480955](https://github.com/torvalds/linux/tree/01501348095533e86c662735e2b45e32950f77a6)

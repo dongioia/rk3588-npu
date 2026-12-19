@@ -8,13 +8,18 @@ and on an unmodified kernel.
 
 ## Project status · 19 December 2026 · T5.28
 
+[Plan before T5.29](docs/decisions/shared-memory.md) · I will compare whole
+branches on Rocket, Mali Vulkan and the four A76s. Removing all observed
+provider wait in the lxask decode experiment would save just 0.61 ms
+over CPU if other timings held. The current defaults stand.
+
 | Workload | What I use | Best evidence so far |
 | --- | --- | --- |
 | [Qwen3.5-4B](#qwen35-4b) | Resident HTTP service, W4A8 with Rocket | 24.48 s vs 52.50 s on CPU for 512 input and 129 generated tokens. Model formats differ. |
 | [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. K512 decode trails CPU. The small K64 gain varied by prompt. |
 | [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
 | [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
-| [Ternary Bonsai](conversion/bonsai.md) | Evaluation queue, 9B then 27B | Q2_0 base files of 2.56 and 7.67 GB. I have yet to run either. |
+| [Ternary Bonsai](conversion/bonsai.md) | Evaluation queue, 9B then 27B | Q2_0 base files of 2.56 and 7.67 GB. No validated comparison yet. |
 
 I measured complete HTTP streams for Qwen, local command suggestions
 for lxask and forward passes for Inkling. Compare rows within a test.
