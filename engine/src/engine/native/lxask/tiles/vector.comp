@@ -1,0 +1,35 @@
+#version 460
+#extension GL_EXT_integer_dot_product : require
+// SPDX-License-Identifier: AGPL-3.0-only
+layout(local_size_x=64) in;
+layout(binding=0) readonly buffer X { int x[]; };
+layout(binding=1) readonly buffer W { int w[]; };
+layout(binding=2) writeonly buffer Y { float y[]; };
+void main() {
+    int n=int(gl_NumWorkGroups.x)*64;
+    int j=int(gl_GlobalInvocationID.x), r=int(gl_GlobalInvocationID.y);
+    if (r>=x[0]) return;
+    int base=1+r*438;
+    precise float v=0.0;
+    for(int b=0;b<6;b++){
+        float a=intBitsToFloat(x[base+384+b]);
+        precise float d=a*intBitsToFloat(w[(408+b)*n+j]);
+        precise float m=a*intBitsToFloat(w[(414+b)*n+j]);
+        int bias=0;
+        for(int p=0;p<4;p++){
+            int pairDot=0;
+            for(int z=0;z<2;z++){
+                int g=b*8+p*2+z;
+                int dotVal=0;
+                for(int k=0;k<8;k++)
+                    dotVal+=dotPacked4x8EXT(x[base+g*8+k],w[(8*g+k)*n+j]);
+                pairDot+=dotVal*bitfieldExtract(w[(384+g/4)*n+j],(g%4)*8,8);
+                bias+=x[base+390+g]*bitfieldExtract(w[(396+g/4)*n+j],(g%4)*8,8);
+            }
+            v=fma(float(pairDot),d,v);
+        }
+        precise float offset=float(bias)*m;
+        v=v-offset;
+    }
+    y[r*n+j]=v;
+}

@@ -7,6 +7,7 @@
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
+| [lxask tile benchmarks](engine/src/engine/native/lxask/TILES.md) | Native weight order and three readback paths on real projections | Reduce partial output traffic |
 | [lxask direct reduction](engine/src/engine/native/lxask/STREAM.md) | Gate overlap and 4 to 64 real rows on three devices | Longer prompts and hardware utilization counters |
 | [lxask wide INT8 tasks](engine/src/engine/native/lxask/WIDE.md) | Three submissions per projection, four independent sequences, bitwise logits | Hardware busy time and longer batches |
 | [lxask intermediate projections](engine/src/engine/native/lxask/MIDDLE.md) | Three Q4_K layers, exact logits, 2.05% higher latency | Batch size and host waits |

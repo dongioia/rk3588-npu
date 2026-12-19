@@ -26,6 +26,7 @@ variant="$src"
 flags=()
 main="$src/lx.cpp"
 case "${LX_SPLIT:-head}" in
+    tiles) variant="$src/tiles"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     stream) variant="$src/stream"; main="$variant/lx.cpp"; flags=(-ffp-contract=off) ;;
     wide) variant="$src/middle"; flags=(-DLX_MIDDLE -DLX_WIDE -ffp-contract=off) ;;
     middle) variant="$src/middle"; flags=(-DLX_MIDDLE -ffp-contract=off) ;;

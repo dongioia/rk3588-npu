@@ -1,5 +1,7 @@
 # T5.18 — Resident lxask on RK3588
 
+I measured [native weights and tiled reduction](TILES.md) in T5.22.
+
 I measured [direct reduction and early dispatch](STREAM.md) in T5.21.
 
 I tested [wider INT8 tasks and four simultaneous requests](WIDE.md) in T5.20.
