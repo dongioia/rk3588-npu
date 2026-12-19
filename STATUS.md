@@ -6,8 +6,9 @@
 | --- | --- | --- |
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
+| [PrismML Ternary Bonsai](conversion/bonsai.md) | 9B and 27B file sizes and formats | Validate the 9B CPU graph first |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
-| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.27 matched all logits. CPU had the lowest mean latency. | Test exact scaled pair sums before writing partials |
+| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Reduce weight expansion and padded decode work |
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | More inputs and faster device dispatch |
 | [Inkling on four A76 cores](engine/src/engine/native/inkling/A76.md) | 192 steps per text, identical logits and per-phase comparisons | Expert weight traffic and worker imbalance |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | More inputs and formats |
@@ -23,6 +24,7 @@
 
 | Test | What I verified | Follow-up at the time |
 | --- | --- | --- |
+| [lxask K512](engine/src/engine/native/lxask/PAIRED.md) | Exact scaled pairs on Rocket during prefill and decode | Reuse compact weights |
 | [lxask K32 and K64](engine/src/engine/native/lxask/PLANES32.md) | Native partials and compact minima | Reduce intermediate traffic |
 | [lxask worker scheduling](engine/src/engine/native/lxask/TEAM.md) | Shared activations and measured per-layer placement | Check generalization on more prompts |
 | [lxask column split](engine/src/engine/native/lxask/COLUMNS.md) | CPU or Mali remainder and all-column Rocket | Expand after a full-layer win |

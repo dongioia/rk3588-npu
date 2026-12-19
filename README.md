@@ -6,14 +6,15 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## Project status · 19 December 2026 · T5.27
+## Project status · 19 December 2026 · T5.28
 
 | Workload | What I use | Best evidence so far |
 | --- | --- | --- |
 | [Qwen3.5-4B](#qwen35-4b) | Resident HTTP service, W4A8 with Rocket | 24.48 s vs 52.50 s on CPU for 512 input and 129 generated tokens. Model formats differ. |
-| [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. The hybrid paths have yet to beat the CPU mean. |
+| [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. K512 decode trails CPU. The small K64 gain varied by prompt. |
 | [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
 | [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
+| [Ternary Bonsai](conversion/bonsai.md) | Evaluation queue, 9B then 27B | Q2_0 base files of 2.56 and 7.67 GB. I have yet to run either. |
 
 I measured complete HTTP streams for Qwen, local command suggestions
 for lxask and forward passes for Inkling. Compare rows within a test.
@@ -21,6 +22,8 @@ For the source revisions and limitations see [project status](STATUS.md),
 [components](components.yaml) and the [upstream review](kernel/PENDING.md).
 
 ## lxask
+
+[Latest test with Rocket during decode](#t528--rocket-during-prefill-and-decode)
 
 I keep the model and KV cache in memory. The [adapter](engine/src/engine/native/lxask/README.md)
 uses llama.cpp for the Qwen2 graph, tokenizer and sampler. It prints a
@@ -296,11 +299,67 @@ and [raw measurements](engine/src/engine/native/lxask/planes32/measurements.json
 
 </details>
 
-**Next experiment · T5.28.** I plan to test whether Rocket can combine
-two integer dots with distinct channel scales before writing partials
-to memory. I will check exact INT32 sums first, then compare against
-R at 32 rows. I will only change the default after a repeatable gain
-on complete blocks and independent resident requests with identical logits.
+### T5.28 · Rocket during prefill and decode
+
+I verified exact scaled pair sums inside Rocket during both prefill
+and single-token decode. With K512 in both phases, I measured
+13.712 decode steps/s and 1,808.76 ms per request against 16.801
+and 1,708.80 ms on CPU. The weights for the selected channels grew
+eightfold over the K64 INT8 layout. I kept interactive requests on CPU.
+
+I measured 84.71 ms of exposed wait per request with K512 decode
+alone. R finished 0.12% ahead of C overall but lost on the kernel
+question. Its decode still ran on CPU. I need a repeatable gain
+before changing the default.
+
+I used the original Q4_K_M weights. Rocket accumulates a scaled pair
+in a single K512 dot. The A76s apply the floating-point scales and
+minima. I used 4,608 of 8,960 channels in blocks 0, 13 and 26.
+One decode row fills a four-row tile with three zero rows.
+[Method and controls](engine/src/engine/native/lxask/PAIRED.md) · [Measurements](engine/src/engine/native/lxask/paired/measurements.json)
+
+| Mode | First 32 fresh rows | Decode |
+| --- | --- | --- |
+| C | CPU | CPU |
+| R | K64 control | CPU |
+| A | K512 | CPU |
+| D | CPU | K512 |
+| F | K512 | K512 |
+
+| Mode | Prefill ms | First token ms | Decode steps/s | Mean total ms | vs. C | vs. stock | Date ms | Kernel ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C | 1,291.46 | 1,292.16 | 16.801 | 1,708.80 | +0.00% | +1.28% | 1,653.55, 1,649.75 | 1,766.35, 1,765.54 |
+| R | 1,292.92 | 1,293.64 | 16.946 | 1,706.71 | -0.12% | +1.15% | 1,645.61, 1,644.31 | 1,767.78, 1,769.14 |
+| A | 1,301.39 | 1,302.10 | 16.919 | 1,715.84 | +0.41% | +1.69% | 1,661.85, 1,649.15 | 1,777.08, 1,775.26 |
+| D | 1,294.32 | 1,295.03 | 14.060 | 1,792.90 | +4.92% | +6.26% | 1,723.34, 1,720.21 | 1,862.05, 1,866.01 |
+| F | 1,297.56 | 1,298.26 | 13.712 | 1,808.76 | +5.85% | +7.20% | 1,723.42, 1,741.71 | 1,893.07, 1,876.86 |
+
+I used C with the hook disabled as the same-boot control. Unmodified
+llama.cpp averaged 1,687.26 ms on the ordinary boot with one run
+per prompt. It supplied the reference logits. Boot and temperature
+history differ. I divide the 28 steps after the first token per mode
+by their combined time, including end markers.
+
+| Mode | Phase | Projections | Prep ms | Provider ms | Exposed wait ms | Final merge ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R | Prefill | 12 | 0.47 | 13.38 | 0.03 | 6.01 |
+| A | Prefill | 12 | 0.51 | 50.25 | 0.03 | 0.47 |
+| D | Decode | 84 | 1.23 | 89.01 | 84.71 | 0.31 |
+| F | Prefill | 12 | 0.52 | 54.06 | 0.03 | 0.76 |
+| F | Decode | 84 | 1.27 | 90.94 | 85.69 | 0.45 |
+
+Projection counts sum four requests. Times are means per request.
+The provider overlaps CPU work. Its span includes host overhead and,
+for K512, reduction on the callback threads. R reduces on the GGML
+threads during the final merge. I cannot infer NPU utilization from
+these timings.
+
+I checked 160 predictions and 24,309,760 float32 logits bit for bit
+against the stock run. I counted 2,388 submissions with 57,312 tasks
+and matching interrupts, excluding 141,054 qualification jobs.
+I recorded 269 checks and 37 independent samples at
+2.4 GHz on both A76 clusters and 1 GHz on Mali and Rocket. I restricted
+inference to cores 4–7. Mali stayed idle.
 
 ## Inkling 2 Mini
 

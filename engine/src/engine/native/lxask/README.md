@@ -3,6 +3,16 @@
 I use four Cortex-A76 cores for interactive requests. The hybrid
 paths are experiments. The resident Qwen service runs separately.
 
+## T5.28 · Scaled pairs during decode
+
+I verified exact scaled pair sums inside Rocket during both prefill
+and single-token decode. With K512 in both phases, I measured
+13.712 decode steps/s and 1,808.76 ms per request against 16.801
+and 1,708.80 ms on CPU. The weights for the selected channels grew
+eightfold over the K64 INT8 layout. I kept interactive requests on CPU.
+
+[Full comparison](PAIRED.md) · [Run log](paired/measurements.json)
+
 ## Decision after T5.27
 
 I compared seven ways to split the up projection in blocks 0, 13
@@ -20,24 +30,11 @@ of prefill, including host overhead. I have no hardware busy-cycle count.
 The separate INT8 screen changed the projections, so I excluded it
 from the bitwise comparison.
 
-## Next experiment · T5.28
-
-I plan to test one pair of integer dots with distinct channel scales.
-The device must return the exact signed 32-bit sum of the two scaled
-dots before writing partials to memory. I will check signs, zeros,
-extreme values and real weights against a CPU reference before
-trying a complete block. The ordered floating-point accumulation
-and minimum correction stay on the A76s.
-
-I will compare against R at 32 rows on the same boot. A reduction
-below 6.19 ms would close the observed block gap only if other costs
-stay fixed. I will require bitwise logits and a repeatable gain over
-CPU on both full blocks and independent resident requests.
-
 ## Experiment index
 
 | Tests | Evidence |
 | --- | --- |
+| T5.28 | [K512 paired accumulation and decode](PAIRED.md) |
 | T5.27 | [K32 and K64](PLANES32.md) and [raw measurements](planes32/measurements.json) |
 | T5.25–26 | [CPU and Mali remainders](COLUMNS.md) and [per-block placement](TEAM.md) |
 | T5.23–24 | [Paired sums](FOLD.md) and [Mali launch timing](FENCE.md) |

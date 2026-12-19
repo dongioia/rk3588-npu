@@ -189,3 +189,16 @@ inkling_unsloth:
     Inkling-2-Mini-UD-IQ3_XXS.gguf:
       bytes: 11663310784
       sha256: fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657
+
+# Evaluation order only. I have yet to pin or run these downloads.
+bonsai_candidates:
+  - source: https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf
+    license: Apache-2.0
+    revision: unverified
+    candidate_file: Ternary-Bonsai-2-9B-Q2_0.gguf
+    listed_gb: 2.56
+  - source: https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF
+    license: Apache-2.0
+    revision: unverified
+    candidate_file: Ternary-Bonsai-2.5-27B-Q2_0.gguf
+    listed_gb: 7.67
