@@ -1,0 +1,20 @@
+start group-profile
+enter 0 0 paired 16
+verified 0 0 paired 16
+enter 0 0 mali 16
+verified 0 0 mali 16
+enter 0 0 paired 16
+verified 0 0 paired 16
+enter 5 0 paired 16
+verified 5 0 paired 16
+enter 5 0 mali 16
+verified 5 0 mali 16
+enter 7 0 mali 16
+verified 7 0 mali 16
+enter 7 0 paired 16
+verified 7 0 paired 16
+enter 9 0 paired 16
+verified 9 0 paired 16
+enter 9 0 mali 16
+verified 9 0 mali 16
+complete

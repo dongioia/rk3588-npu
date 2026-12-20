@@ -30,6 +30,14 @@ and forward time by 7.90%. Process CPU seconds during decode fell
 logits matched stock GGML. I prefer paired for this GPU workload.
 I still need a larger sample before changing the default.
 
+I also [profiled both paths](engine/src/engine/native/bonsai/runtime/HIERARCHY.md)
+on the same four texts at 64+16. The calling thread spent 55.48
+ms per step in completion including copies with separate submissions
+and 40.06 ms with paired submissions. All nine diagnostic requests
+matched stock choices and logit digests. I would next test sharing
+the QKV input with the attention gate. I kept Rocket unloaded.
+The partial sum sizes in the report are estimates for decode.
+
 ## T5.37 · Single-token Bonsai decode on Mali
 
 I [added a one-row shader](engine/src/engine/native/bonsai/runtime/SINGLE.md)
