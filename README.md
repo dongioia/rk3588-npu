@@ -6,6 +6,23 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Where the remaining 5.66 seconds went
+
+I [profiled 1,402 operations and fused groups per prefill](engine/src/engine/native/bonsai/OPS9.md)
+on Bonsai 9B Q2_0. My ROCK 5B+ ran S104-P with four A76s at
+2.4 GHz, Mali-G610 at 1 GHz and Rocket unloaded. I kept half
+the eligible gate and up columns resident on Mali. I ran four
+texts at 64+16, with eight timed pairs after warmup.
+
+| Path | Prefill s | Decode s | Forward s | Process CPU s |
+| --- | ---: | ---: | ---: | ---: |
+| Resident | 8.2862 | 4.8687 | 13.1549 | 49.2478 |
+| Same with node clocks | 8.2909 | 4.8652 | 13.1561 | 49.2630 |
+
+All 24 requests matched stock GGML bit for bit on IDs and logits.
+I measured 2.185 s in 31 full down projections. I will test those
+on Mali. I kept the service unchanged. These times exclude setup.
+
 ## T5.35 · Why the resident Bonsai 9B weights saved little time
 
 I timed 62 weight copies on my ROCK 5B+ running S104-P (patched

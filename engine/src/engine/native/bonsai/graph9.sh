@@ -4,7 +4,7 @@ set -euo pipefail
 export OMP_PLACES='{4},{5},{6},{7}' OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_MAX_ACTIVE_LEVELS=1 OMP_THREAD_LIMIT=4
 export MESA_SHADER_CACHE_DISABLE=true OMP_WAIT_POLICY=PASSIVE
 test "$(awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status)" = 4-7
-if [[ ${BONSAI_LENGTHS:-0} == 1 ]]; then python3 -IB length9.py; elif [[ ${BONSAI_RESIDENT:-0} == 1 ]]; then python3 -IB resident9.py; else python3 -IB graph9.py; fi
+if [[ ${BONSAI_OPS:-0} == 1 ]]; then python3 -IB ops9.py; elif [[ ${BONSAI_LENGTHS:-0} == 1 ]]; then python3 -IB length9.py; elif [[ ${BONSAI_RESIDENT:-0} == 1 ]]; then python3 -IB resident9.py; else python3 -IB graph9.py; fi
 for name in joint four; do
     glslangValidator -V "$name.comp" -o "$name.spv"
     spirv-val --target-env vulkan1.0 "$name.spv"
