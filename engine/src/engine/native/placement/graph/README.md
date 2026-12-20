@@ -1,5 +1,9 @@
 # Two projections in one single-token graph step
 
+See the [complete requests](REQUESTS.md) for the resident version.
+I describe the earlier staged checks below. The two-argument
+command now uses resident weights for supported pairs.
+
 I tested a private GGML CPU backend with the [paired kernels](../transfer/README.md).
 I kept the regular graph available. I installed the hook only for
 the joint and recovery runs. I did not change the HTTP service or

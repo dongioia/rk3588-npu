@@ -6,6 +6,34 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## Reusing paired GGUF weights on Mali
+
+I tested the [private backend](engine/src/engine/native/placement/graph/REQUESTS.md)
+on one ROCK 5B+ with S104-P, four A76s at 2.4 GHz, Mali-G610
+at 1 GHz and Rocket unloaded. I used two texts and three timed
+runs per text after warm-up. C runs GGML on CPU. S copies packed
+weights on each decode step. R reuses mapped Vulkan regions.
+I kept prefill on CPU. These are means in milliseconds. CPU time
+sums all threads. The last column gives the whole-request wall
+range. The linked records include checks and individual times.
+
+| Model | Path | Prefill | Decode | Request | CPU prefill | CPU decode | CPU request | Request range |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| [lxask Q4_K_M](engine/src/engine/native/placement/graph/requests_lxask.txt) | C | 3186.98 | 380.58 | 3578.82 | 12696.35 | 1492.78 | 14216.27 | 3469–3687 |
+| lxask | S | 3187.52 | 3356.77 | 6555.55 | 12698.26 | 3880.83 | 16606.64 | 5998–7110 |
+| lxask | R | 3186.95 | 2888.38 | 6086.57 | 12696.74 | 3413.68 | 16138.51 | 5600–6576 |
+
+I kept lxask on CPU. Reusing 505,774,080 bytes across 28 gate
+and up pairs saved 469 ms per request over S. It still cost
+2.51 seconds more than C and used 13.5% more CPU time. My
+99 and 102 token prompts took six and eight decode steps to
+finish. All 7,292,928 FP32 logits per timed variant matched C
+byte for byte, as did the choices and text. I checked CPU recovery
+on a rejected GPU result and on the following request. My
+[earlier Rocket path](engine/src/engine/native/lxask/PAIRED.md)
+still needs the A76s to finish the projections and run the rest
+of the graph. I left the service unchanged.
+
 ## Grouped weight regression test
 
 I added a [Rust check](engine/src/engine/src/model/checkpoint.rs)

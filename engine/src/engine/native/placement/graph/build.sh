@@ -8,6 +8,7 @@ sed -e 's/if(n==6144)/if(n!=17920)/' -e 's/g<72/g<(n==6144?72:80)/' "$src/../tra
 sed -i "s|\$src/../../inkling|$src/../../inkling|g" specialized/build.sh
 cp "$src/../transfer/paired.cpp" specialized/
 bash specialized/build.sh
+python3 -IB "$src/resident.py"
 sed -e '/^int main(/,$d' -e 's/block_q8_0 \*p,int \*dst,int stride)/block_q8_0 *p,int *dst,int stride,int blocks)/' -e 's/b<72/b<blocks/' "$src/../transfer/paired.cpp" >pair_core.inc
 python3 -IB "$src/adapt.py" "$K/build"
 g++ -O3 -std=c++17 -mcpu=cortex-a76 -Wall -I. -I"$K/src/include" \

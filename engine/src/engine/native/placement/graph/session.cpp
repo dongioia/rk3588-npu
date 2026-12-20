@@ -3,10 +3,30 @@
 #include "pair_core.inc"
 #include <dlfcn.h>
 #include <map>
+#include <fstream>
+#include <ctime>
+struct Bank {
+    unsigned slot=0;
+    bool ready=false;
+    std::vector<int> staged;
+};
+static std::map<int,unsigned> used;
+static char route='R';
+static uint64_t copied,uploaded;
+static unsigned banks(int width){
+    switch(width){
+        case 17920:return 28;
+        case 6144:return 12;
+        case 18432:return 32;
+        case 12288:return 24;
+        case 20480:return 34;
+        default:throw std::runtime_error("unknown width");
+    }
+}
 
 // One process per model. No graph pointers survive the model.
 static std::map<int,std::unique_ptr<IntegerQueue>> queues;
-static std::map<std::pair<const void*,const void*>,std::vector<int>> slots;
+static std::map<std::pair<const void*,const void*>,Bank> slots;
 static bool reject=false,failed=false;
 static int dispatched,host;
 using Tensor=const ggml_tensor*;
@@ -35,18 +55,31 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
         return 1;
     }
     try{
-        if(!queue)queue=std::make_unique<IntegerQueue>(1,width,ink?k/32:50,1);
+        if(!queue)queue=std::make_unique<IntegerQueue>(1,width,ink?k/32:50,banks(width));
         auto &bank=slots[{a->data,b->data}];
-        if(bank.empty()){
-            bank.resize(width*(ink?9*k/32:252));
+        size_t words=width*(ink?9*k/32:252);
+        require(4*words==queue->pitch,"descriptor size");
+        unsigned slot=0;
+        if(route=='R'){
+            if(!bank.slot)bank.slot=++used[width];
+            slot=bank.slot;
+        }
+        if((slot && !bank.ready) || (!slot && bank.staged.empty())){
+            if(!slot)bank.staged.resize(words);
+            auto dst=slot?queue->weight(slot):bank.staged.data();
             for(int j=0;j<width;j++){
                 auto w=j<n?a:b;
                 auto src=(const char*)w->data+(j<n?j:j-n)*w->nb[1];
-                if(ink)pack8((const block_q8_0*)src,bank.data()+j,width,k/32);
-                else pack4((const block_q4_K*)src,bank.data()+j,width);
+                if(ink)pack8((const block_q8_0*)src,dst+j,width,k/32);
+                else pack4((const block_q4_K*)src,dst+j,width);
             }
+            if(slot){bank.ready=true;uploaded+=words*4;}
         }
-        memcpy(queue->ptr[1],bank.data(),4*bank.size());
+        if(!slot){
+            memcpy(queue->weight(0),bank.staged.data(),words*4);
+            copied+=words*4;
+        }
+        queue->cmd=queue->recorded[slot];
         auto x=(int*)queue->ptr[0];
         if(ink)pack8((block_q8_0*)q,x,1,k/32);
         else pack_input((block_q8_K*)q,x);
@@ -74,11 +107,12 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
             }
         }
         return 1;
-    }catch(const std::exception &){failed=true;return 0;}
+    }catch(const std::exception &e){fprintf(stderr,"%s\n",e.what());failed=true;return 0;}
 }
 
+#include "requests.inc"
 int main(int argc,char **argv){
-    require(argc==3,"model and expected path");
+    require(argc==3 || argc==4,"model and expected path");
     auto install=(void(*)(decltype(&project)))dlsym(RTLD_DEFAULT,"install_pair");
     require(install,"private CPU library");
     llama_backend_init();
@@ -95,7 +129,8 @@ int main(int argc,char **argv){
     require(ctx,"context");
     int nv=llama_vocab_n_tokens(llama_model_get_vocab(model));
     bool cpu=std::string(argv[2])=="ista";
-    for(int seed:{31,111}){
+    if(argc==4) requests(model,ctx,argv[2],argv[3],install);
+    else for(int seed:{31,111}){
         std::vector<float> ref;
         for(int mode=0;mode<=(cpu || seed==31?1:3);mode++){
             install(mode?project:nullptr);
