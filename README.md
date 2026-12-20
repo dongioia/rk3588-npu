@@ -6,6 +6,26 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Moving half the down columns to Mali
+
+I [split 31 down projections](engine/src/engine/native/bonsai/DOWN9.md)
+on the full Bonsai 9B Q2_0 graph. I used my ROCK 5B+ running S104-P,
+four A76s at 2.4 GHz and Mali-G610 at 1 GHz. Rocket stayed unloaded.
+Both paths keep half the eligible gate and up columns on Mali.
+I ran Porto, Queue, Garden and Chart at 64+16, eight timed pairs.
+
+| Path | Prefill s | Decode s | Forward s | Forward range s | Process CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R · CPU down | 8.2882 | 4.8597 | 13.1479 | 13.1412–13.1589 | 49.1785 |
+| D · split down | 7.4301 | 4.8586 | 12.2888 | 12.2456–12.5149 | 44.6214 |
+
+I saved 10.35% of prefill time and 14.95% of prefill CPU time.
+All 24 requests including warmups matched stock GGML bit for bit
+on prompt IDs, greedy choices and logits. I checked the GPU down
+outputs against ARM too. D adds 232.5 MiB of packed weights.
+I kept the service unchanged and will use D to test QKV and Q.
+These warm forward times exclude setup and output checks.
+
 ## T5.35 · Where the remaining 5.66 seconds went
 
 I [profiled 1,402 operations and fused groups per prefill](engine/src/engine/native/bonsai/OPS9.md)
