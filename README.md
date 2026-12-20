@@ -6,6 +6,16 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.40c · Paired W4 and W8 projections
+
+I [checked paired projections](engine/src/engine/native/placement/rows/README.md)
+on Qwen3.5-4B and Gemma 3 4B IT. I used real weights and two
+deterministic activation vectors per pair. All 1,772,544 Qwen
+and 1,392,640 Gemma integer outputs matched scalar CPU unpacking.
+I also tested CPU recovery after a rejected dispatch. The Gemma
+reference uses the direct W4 conversion. I kept the existing
+service, quality decisions and full request timings unchanged.
+
 ## T5.40b · Bonsai 27B at 240 submissions per step
 
 I [ported joint decode to 27B Q2_0](engine/src/engine/native/bonsai/runtime/WIDE.md).

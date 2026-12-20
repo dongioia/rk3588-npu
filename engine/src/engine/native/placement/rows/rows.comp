@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { uint w[]; };
+layout(binding=2,std430) writeonly buffer Y { int y[]; };
+void main(){
+    int j=int(gl_GlobalInvocationID.x);
+    int n=int(gl_NumWorkGroups.x)*64;
+    int bits=x[640];
+    int sum=0;
+    for(int i=0;i<640;i++){
+        int a=x[i];
+        uint b=w[(bits==8?i:i/2)*n+j];
+        if(bits==4 && i%2==1)b>>=16;
+        for(int k=0;k<4;k++){
+            int u=bits==8?int(bitfieldExtract(b,8*k,8))-128:
+                           int(bitfieldExtract(b,4*k,4))-8;
+            sum+=bitfieldExtract(a,8*k,8)*u;
+        }
+    }
+    y[j]=sum;
+}
