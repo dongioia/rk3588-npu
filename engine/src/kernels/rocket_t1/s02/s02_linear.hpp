@@ -24,6 +24,8 @@ struct NativeCall {
     unsigned deferred_groups=0; // number of prior consecutive groups to consume
     int (*reduce_groups)(void*,const std::vector<LinearPartials>&,int slot)=nullptr;
     bool slotwise_reduce=false; // -1 requests the original ordered all-slot reducer
+    uint64_t plan_id=0;
+    int (*prepare_input)(void*)=nullptr;
 };
 int native_linear(const NativeKey&,const NativeCall&,uint64_t deadline);
 int start_native(const char* device);

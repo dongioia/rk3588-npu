@@ -30,6 +30,12 @@ fn main() {
     for path in ["CMakeLists.txt", "include", "src"] {
         println!("cargo:rerun-if-changed={}", root.join(path).display());
     }
+    // The Rocket adapter lives beside the upstream src/include symlinks.
+    if root.join("s02").is_dir() {
+        for path in ["s02", "runtime.hpp", "stage.hpp", "stage.cpp", "transport.hpp", "transport.cpp"] {
+            println!("cargo:rerun-if-changed={}", root.join(path).display());
+        }
+    }
     let perfetto = env::var_os("RK_NPU_PERFETTO_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| root.join("third_party/perfetto-v58.2"));

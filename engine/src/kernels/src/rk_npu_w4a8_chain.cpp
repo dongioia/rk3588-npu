@@ -1,6 +1,9 @@
 #include "rk_npu_w4a8_chain.h"
 #include "rk_npu_i4_regs.h"
 #include "rk_npu_trace.h"
+#ifdef RK_NPU_S02_CHAIN_PLAN
+#include "s02_w4_plan.hpp"
+#endif
 #include <algorithm>
 #include <chrono>
 #include <climits>
@@ -22,6 +25,9 @@ struct W4A8Chain::Impl {
     rk_npu_mem commands{},tasks{};
     std::vector<I4Tile> tiles;
     std::vector<Wave> waves;
+#ifdef RK_NPU_S02_CHAIN_PLAN
+    s02::W4Plan rocket_plan;
+#endif
     std::vector<uint64_t> weight_offsets;
     uint32_t starts[3]{},counts[3]{};
     uint64_t partial_stride=0,bound_dma=UINT64_MAX;
@@ -70,6 +76,9 @@ int W4A8Chain::prepare(rk_npu_iommu_domain* domain,const rk_npu_i4_config& cfg,I
         input_offset+=uint64_t(cfg.M)*pk/2;
         weight_offset+=uint64_t(pk)*align_up(cfg.N,64)/2;
     }
+#ifdef RK_NPU_S02_CHAIN_PLAN
+    p.rocket_plan.begin(p,original_starts,original_counts,std::getenv("RK_NPU_ROCKET_W4_PLAN"));
+#endif
     rc=p.input.alloc(domain,info.input_bytes);if(rc)return rc;
     rc=p.partial.alloc(domain,info.partial_bytes);if(rc)return rc;
     const int total=int(p.tiles.size()*p.waves.size());
@@ -89,11 +98,17 @@ int W4A8Chain::prepare(rk_npu_iommu_domain* domain,const rk_npu_i4_config& cfg,I
             if(rc)return rc;
             bases[local]=task*I4_COMMAND_WORDS;
             p.weight_offsets[task]=v.weight_offset+uint64_t(t.n0)*v.pk/2;
+#ifdef RK_NPU_S02_CHAIN_PLAN
+            p.rocket_plan.append(core,w,t.n,p.weight_offsets[task],bodies[local]);
+#endif
             ++task;++local;
         }
         write_chain(static_cast<uint64_t*>(p.commands.vaddr),
             static_cast<rknpu_task*>(p.tasks.vaddr)+p.starts[core],p.commands.dma_addr,bodies,bases,{13,0,13});
     }
+#ifdef RK_NPU_S02_CHAIN_PLAN
+    p.rocket_plan.seal();
+#endif
     return RK_NPU_OK;
 }
 int W4A8Chain::run(const I4Weights& weights,const W4A8Input& input,const W4A8Reduction& reduction,

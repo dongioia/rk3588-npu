@@ -33,6 +33,11 @@ struct Linear {
     std::unique_ptr<Stage> stage;
     std::array<std::vector<const std::byte*>,3> partials;
     uint64_t uses=0;
+    uint64_t plan_id=0;
+    unsigned mask=0;
+    const std::byte* weights=nullptr;
+    size_t weight_bytes=0;
+    std::array<LinearPartials,3> worker_views;
 };
 struct EngineDomain {
     Domain native;
@@ -54,6 +59,10 @@ void emit(const CallRecord& record) { record.emit(stderr); }
 
 int prepare(EngineDomain& session,const NativeCall& call,const NativeKey& key,
             Linear& linear,CallProbe& probe) {
+    linear.plan_id=call.plan_id;
+    linear.mask=key.mask;
+    linear.weights=call.weights;
+    linear.weight_bytes=call.weight_bytes;
     LinearNativeTasks tasks;
     int rc=call.build(call.state,tasks);
     if (rc) return rc;
@@ -105,6 +114,8 @@ int prepare(EngineDomain& session,const NativeCall& call,const NativeKey& key,
             c+=t.c_bytes;
         }
         linear.partials[slot].resize(segment.size());
+        if(domain.threaded() && call.slotwise_reduce)
+            linear.worker_views[slot][slot].reserve(segment.size());
     }
     linear.stage=std::make_unique<Stage>(domain,std::move(bodies),probe.transport());
     return 0;
@@ -134,8 +145,15 @@ int native_linear(const NativeKey& key,const NativeCall& call,uint64_t deadline)
             it=domain.linears.emplace(cache_key,std::move(linear)).first;
         }
         auto& linear=it->second;
+        require(linear.plan_id==call.plan_id && linear.mask==key.mask &&
+                linear.weights==call.weights && linear.weight_bytes==call.weight_bytes);
         const auto phase=linear.uses++ ? CallPhase::resident : CallPhase::first_use;
         const int rc=e.runtime.invoke(*e.io,{++e.call,key.ordinal,key.mask,Kind::linear,phase},[&](CallProbe& probe) {
+            if(call.prepare_input){
+                int rc=0;
+                probe.time(CpuPhase::pack,[&]{rc=call.prepare_input(call.state);});
+                if(rc)return rc;
+            }
             const auto prepare_slot=[&](unsigned slot,Profile* profile){
                 auto* a=linear.activations[slot];
                 if(!a)return 0;
@@ -194,7 +212,11 @@ int native_linear(const NativeKey& key,const NativeCall& call,uint64_t deadline)
             } reduction{call,linear,*e.io,domain,key,probe.transport()};
             if(domain.native.threaded() && call.slotwise_reduce) return linear.stage->visit_threaded(
                 deadline,probe.transport(),prepare_slot,Access::read,[&](unsigned s,Profile* local){
-                    LinearPartials partials;
+                    auto& partials=linear.worker_views[s];
+                    struct Reset {
+                        std::vector<const std::byte*>& views;
+                        ~Reset(){views.clear();}
+                    } reset{partials[s]};
                     for(const auto& view:linear.stage->partials(s))partials[s].push_back(view.data);
                     if(call.reduce_groups)return reduction.reduce_all(local,partials,int(s));
                     int rc=0;

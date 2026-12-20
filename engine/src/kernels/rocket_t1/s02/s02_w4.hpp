@@ -229,21 +229,24 @@ inline int run_nonchain_w4(const rknpu2_matmul_open::detail::I4Plan& plan,
 }
 
 template<class Chain>
-int run_native_w4(Chain& p,const rknpu2_matmul_open::detail::I4Weights& weights,
-                  const rknpu2_matmul_open::detail::W4A8Input& input,
-                  const rknpu2_matmul_open::detail::W4A8Reduction& reduction) {
+struct W4CallState {
+    Chain& p;
+    const rknpu2_matmul_open::detail::W4A8Input& input;
+    const rknpu2_matmul_open::detail::W4A8Reduction& reduction;
+};
+
+template<class Chain>
+NativeCall make_w4_call(W4CallState<Chain>& state,const std::byte* weights,size_t weight_bytes) {
     using namespace rknpu2_matmul_open::detail;
-    struct State { Chain& p; const W4A8Input& input; const W4A8Reduction& reduction; } state{p,input,reduction};
-    const auto& wmem=weights.memory();
-    const auto& wc=weights.config();
-    if (!wmem.vaddr || wmem.ctx_id!=p.domain->ctx->id || wmem.iommu_domain_id!=p.domain->id ||
-        wc.K!=p.cfg.K || wc.N!=p.cfg.N || wc.k_tile!=p.cfg.k_tile) return RK_NPU_ERR_DOMAIN;
-    NativeKey key{&p,wmem.dma_addr,0,unsigned(p.domain->id),unsigned(p.cfg.npu_core_mask)};
-    uint64_t deadline=0;
-    if (native_w4_key(key,deadline)) return RK_NPU_ERR_SUBMIT;
-    const NativeCall call{&state,
+    using State=W4CallState<Chain>;
+    auto& p=state.p;
+    return NativeCall{&state,
         [](void* opaque,LinearNativeTasks& tasks) -> int {
             const auto& q=static_cast<State*>(opaque)->p;
+            if(q.rocket_plan.id()){
+                tasks=q.rocket_plan.tasks();
+                return RK_NPU_OK;
+            }
             size_t base=0;
             for (unsigned s=0;s<3;++s) {
                 const size_t n=q.counts[s]/q.waves.size();
@@ -271,8 +274,9 @@ int run_native_w4(Chain& p,const rknpu2_matmul_open::detail::I4Weights& weights,
             }
             return base==q.tiles.size() ? RK_NPU_OK : RK_NPU_ERR_SUBMIT;
         },
-        [](void* opaque,std::byte* dest,size_t bytes,unsigned) -> int {
+        [](void* opaque,std::byte* dest,size_t bytes,unsigned slot) -> int {
             auto& v=*static_cast<State*>(opaque);
+            if(v.p.rocket_plan.id())return v.p.rocket_plan.pack(v.input,dest,bytes,slot);
             auto input_copy=v.input;
             for(const auto& w:v.p.waves) {
                 if(w.input_offset>bytes || size_t(w.pk)>bytes-w.input_offset) return RK_NPU_ERR_SUBMIT;
@@ -288,14 +292,35 @@ int run_native_w4(Chain& p,const rknpu2_matmul_open::detail::I4Weights& weights,
             const int waves=int(v.p.waves.size());
             const bool two=waves==2 && v.reduction.swiglu_pairs;
             const auto tile=[&](unsigned slot,size_t j) -> const I4Tile& {
-                return v.p.tiles.at(v.p.starts[slot]/waves+j);
+                const size_t first=v.p.rocket_plan.id()?v.p.rocket_plan.first(slot):v.p.starts[slot]/waves;
+                return v.p.tiles.at(first+j);
             };
             for(int wave=two ? 1 : 0;wave<waves;++wave) {
                 const int rc=reduce_local_w4(v.reduction,v.p.cfg,partials,wave,waves,two,tile,only);
                 if(rc) return rc;
             }
             return RK_NPU_OK;
-        },static_cast<const std::byte*>(wmem.vaddr),size_t(wmem.size),0,nullptr,!reduction.swiglu_pairs};
+        },weights,weight_bytes,0,nullptr,!state.reduction.swiglu_pairs,p.rocket_plan.id(),
+        p.rocket_plan.id()?+[](void* opaque) -> int {
+            auto& v=*static_cast<State*>(opaque);
+            return v.p.rocket_plan.prepare_input(v.input);
+        }:nullptr};
+}
+
+template<class Chain>
+int run_native_w4(Chain& p,const rknpu2_matmul_open::detail::I4Weights& weights,
+                  const rknpu2_matmul_open::detail::W4A8Input& input,
+                  const rknpu2_matmul_open::detail::W4A8Reduction& reduction) {
+    using namespace rknpu2_matmul_open::detail;
+    W4CallState<Chain> state{p,input,reduction};
+    const auto& wmem=weights.memory();
+    const auto& wc=weights.config();
+    if (!wmem.vaddr || wmem.ctx_id!=p.domain->ctx->id || wmem.iommu_domain_id!=p.domain->id ||
+        wc.K!=p.cfg.K || wc.N!=p.cfg.N || wc.k_tile!=p.cfg.k_tile) return RK_NPU_ERR_DOMAIN;
+    NativeKey key{&p,wmem.dma_addr,0,unsigned(p.domain->id),unsigned(p.cfg.npu_core_mask)};
+    uint64_t deadline=0;
+    if (native_w4_key(key,deadline)) return RK_NPU_ERR_SUBMIT;
+    const auto call=make_w4_call(state,static_cast<const std::byte*>(wmem.vaddr),size_t(wmem.size));
     return native_linear(key,call,deadline) ? RK_NPU_ERR_SUBMIT : native_commit_w4();
 }
 

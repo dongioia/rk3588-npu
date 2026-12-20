@@ -19,7 +19,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 
 ## Engine and Vulkan
 
-- **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace). The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse.
+- **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace). The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse. I also have an optional [per-core W4 program cache](engine/src/kernels/rocket_t1/W4-PLAN.md). I verified the host code and kept it off pending device tests.
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
 
