@@ -6,6 +6,31 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Tracing the resident Bonsai 9B prefill gate
+
+On my ROCK 5B+ with the patched v7.4-rc4 tracing build, the mean
+time from first kick to last IRQ fell from 988 to 575 µs per Rocket
+job with hardware chains. Queue time averaged 126 and 123 µs.
+The caller resumed 4 µs after the finished fence at the median
+on both paths. I would keep chains for Rocket and the faster A76
+path for this gate.
+
+| M64 K4096 N2304, mean ms | Events off | Events on |
+| --- | ---: | ---: |
+| Four A76 at 2.4 GHz | 15.81 | 15.45 |
+| Grouped at 1 GHz | 149.06 | 152.44 |
+| Chained at 1 GHz | 123.80 | 131.40 |
+| Grouped with worker clocks | 149.29 | 149.18 |
+| Chained with worker clocks | 123.85 | 129.90 |
+
+I timed eight projections per cell across Porto and Queue. Chains
+saved 17.14–26.26 ms per traced pair without worker clocks. All
+100 projections including warmups matched GGML on every one of
+147,456 FP32 values. I ran events off first, so the difference
+between passes includes any drift. Full prefill, generation and
+request figures stay unchanged.
+[Trace, spread and matching checks](engine/src/engine/native/bonsai/DENSE-TRACE.md)
+
 ## T5.35 · Hardware chains cut the Rocket gate time by 13.30%
 
 On my ROCK 5B+ running the patched v7.4-rc4 kernel I kept 192 submits

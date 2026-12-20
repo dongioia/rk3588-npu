@@ -1,0 +1,783 @@
+{
+  "projections_ms": {
+    "off": {
+      "Hsubmit": {
+        "n": 8,
+        "mean": 1.1644,
+        "median": 1.161751,
+        "minimum": 1.141479,
+        "p90": 1.2107996666666667,
+        "maximum": 1.2107996666666667
+      },
+      "Hwait": {
+        "n": 8,
+        "mean": 50.7595,
+        "median": 50.41473616666667,
+        "minimum": 49.85499333333333,
+        "p90": 53.883237,
+        "maximum": 53.883237
+      },
+      "H": {
+        "n": 8,
+        "mean": 123.8498,
+        "median": 124.399,
+        "minimum": 119.017,
+        "p90": 127.792,
+        "maximum": 127.792
+      },
+      "Gsubmit": {
+        "n": 8,
+        "mean": 1.1614,
+        "median": 1.1455636666666666,
+        "minimum": 1.1254376666666668,
+        "p90": 1.2231456666666667,
+        "maximum": 1.2231456666666667
+      },
+      "Gwait": {
+        "n": 8,
+        "mean": 76.347,
+        "median": 77.42466366666667,
+        "minimum": 66.65657233333333,
+        "p90": 81.48819733333333,
+        "maximum": 81.48819733333333
+      },
+      "G": {
+        "n": 8,
+        "mean": 149.2937,
+        "median": 149.9425,
+        "minimum": 137.84,
+        "p90": 158.927,
+        "maximum": 158.927
+      },
+      "h": {
+        "n": 8,
+        "mean": 123.7955,
+        "median": 123.34,
+        "minimum": 119.176,
+        "p90": 128.785,
+        "maximum": 128.785
+      },
+      "g": {
+        "n": 8,
+        "mean": 149.0608,
+        "median": 148.8025,
+        "minimum": 141.521,
+        "p90": 157.333,
+        "maximum": 157.333
+      },
+      "A": {
+        "n": 8,
+        "mean": 15.8082,
+        "median": 15.388100000000001,
+        "minimum": 15.2809,
+        "p90": 18.9542,
+        "maximum": 18.9542
+      },
+      "g-h": {
+        "n": 8,
+        "mean": 25.2652,
+        "median": 23.768,
+        "minimum": 14.745,
+        "p90": 37.171,
+        "maximum": 37.171
+      },
+      "G-H": {
+        "n": 8,
+        "mean": 25.444,
+        "median": 27.103,
+        "minimum": 10.579,
+        "p90": 38.037,
+        "maximum": 38.037
+      }
+    },
+    "on": {
+      "Hsubmit": {
+        "n": 8,
+        "mean": 1.3973,
+        "median": 1.3943096666666666,
+        "minimum": 1.3260076666666667,
+        "p90": 1.515012,
+        "maximum": 1.515012
+      },
+      "Hwait": {
+        "n": 8,
+        "mean": 50.903,
+        "median": 50.56012066666666,
+        "minimum": 48.985354,
+        "p90": 52.707657,
+        "maximum": 52.707657
+      },
+      "H": {
+        "n": 8,
+        "mean": 129.902,
+        "median": 129.332,
+        "minimum": 125.832,
+        "p90": 134.77,
+        "maximum": 134.77
+      },
+      "Gsubmit": {
+        "n": 8,
+        "mean": 1.3182,
+        "median": 1.3194971666666666,
+        "minimum": 1.2570956666666668,
+        "p90": 1.418463,
+        "maximum": 1.418463
+      },
+      "Gwait": {
+        "n": 8,
+        "mean": 72.6769,
+        "median": 70.95457283333333,
+        "minimum": 66.99395466666667,
+        "p90": 82.27798166666668,
+        "maximum": 82.27798166666668
+      },
+      "G": {
+        "n": 8,
+        "mean": 149.1845,
+        "median": 145.313,
+        "minimum": 141.555,
+        "p90": 163.63,
+        "maximum": 163.63
+      },
+      "h": {
+        "n": 8,
+        "mean": 131.3969,
+        "median": 132.133,
+        "minimum": 126.362,
+        "p90": 136.894,
+        "maximum": 136.894
+      },
+      "g": {
+        "n": 8,
+        "mean": 152.4374,
+        "median": 152.251,
+        "minimum": 144.463,
+        "p90": 163.153,
+        "maximum": 163.153
+      },
+      "A": {
+        "n": 8,
+        "mean": 15.448,
+        "median": 15.44615,
+        "minimum": 15.3807,
+        "p90": 15.52,
+        "maximum": 15.52
+      },
+      "g-h": {
+        "n": 8,
+        "mean": 21.0405,
+        "median": 20.924500000000002,
+        "minimum": 17.145,
+        "p90": 26.259,
+        "maximum": 26.259
+      },
+      "G-H": {
+        "n": 8,
+        "mean": 19.2825,
+        "median": 16.4335,
+        "minimum": 8.985,
+        "p90": 32.07,
+        "maximum": 32.07
+      }
+    }
+  },
+  "jobs_us": {
+    "g": {
+      "queue": {
+        "n": 1536,
+        "mean": 126.2767,
+        "median": 123.0,
+        "minimum": 5,
+        "p90": 175,
+        "maximum": 223
+      },
+      "dispatch": {
+        "n": 1536,
+        "mean": 15.2012,
+        "median": 8.0,
+        "minimum": 3,
+        "p90": 42,
+        "maximum": 94
+      },
+      "span": {
+        "n": 1536,
+        "mean": 988.069,
+        "median": 1074.0,
+        "minimum": 519,
+        "p90": 1227,
+        "maximum": 1340
+      },
+      "first_irq": {
+        "n": 1536,
+        "mean": 107.9199,
+        "median": 115.0,
+        "minimum": 40,
+        "p90": 150,
+        "maximum": 171
+      },
+      "thread": {
+        "n": 1536,
+        "mean": 12.1087,
+        "median": 7.0,
+        "minimum": 1,
+        "p90": 24,
+        "maximum": 36
+      },
+      "hw": {
+        "n": 1536,
+        "mean": 1.2109,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 10
+      },
+      "fence": {
+        "n": 1536,
+        "mean": 1.2188,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 3,
+        "maximum": 11
+      },
+      "irq_finish": {
+        "n": 1536,
+        "mean": 14.5384,
+        "median": 10.5,
+        "minimum": 3,
+        "p90": 26,
+        "maximum": 41
+      },
+      "total": {
+        "n": 1536,
+        "mean": 1144.0853,
+        "median": 1230.5,
+        "minimum": 603,
+        "p90": 1389,
+        "maximum": 1529
+      },
+      "flight": {
+        "n": 1536,
+        "mean": 867.7669,
+        "median": 934.0,
+        "minimum": 481,
+        "p90": 1071,
+        "maximum": 1178
+      },
+      "inter": {
+        "n": 1536,
+        "mean": 99.0755,
+        "median": 116.0,
+        "minimum": 12,
+        "p90": 136,
+        "maximum": 167
+      },
+      "rearm": {
+        "n": 1536,
+        "mean": 21.2266,
+        "median": 21.0,
+        "minimum": 14,
+        "p90": 25,
+        "maximum": 48
+      },
+      "wait": {
+        "n": 1536,
+        "mean": 1145.1777,
+        "median": 1228.5,
+        "minimum": 605,
+        "p90": 1386,
+        "maximum": 3495
+      },
+      "wake": {
+        "n": 1536,
+        "mean": 0.5332,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 1,
+        "maximum": 5
+      },
+      "resume": {
+        "n": 1536,
+        "mean": 6.8587,
+        "median": 3.0,
+        "minimum": 2,
+        "p90": 4,
+        "maximum": 2831
+      },
+      "finish_resume": {
+        "n": 1536,
+        "mean": 7.3919,
+        "median": 4.0,
+        "minimum": 2,
+        "p90": 5,
+        "maximum": 2832
+      },
+      "after_resume": {
+        "n": 1536,
+        "mean": 1.2578,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 11
+      },
+      "finish_return": {
+        "n": 1536,
+        "mean": 8.6497,
+        "median": 5.0,
+        "minimum": 3,
+        "p90": 7,
+        "maximum": 2835
+      }
+    },
+    "h": {
+      "queue": {
+        "n": 1536,
+        "mean": 123.1608,
+        "median": 122.0,
+        "minimum": 6,
+        "p90": 173,
+        "maximum": 300
+      },
+      "dispatch": {
+        "n": 1536,
+        "mean": 14.3353,
+        "median": 9.0,
+        "minimum": 3,
+        "p90": 43,
+        "maximum": 70
+      },
+      "span": {
+        "n": 1536,
+        "mean": 575.1576,
+        "median": 579.0,
+        "minimum": 440,
+        "p90": 612,
+        "maximum": 680
+      },
+      "first_irq": {
+        "n": 1536,
+        "mean": 575.1576,
+        "median": 579.0,
+        "minimum": 440,
+        "p90": 612,
+        "maximum": 680
+      },
+      "thread": {
+        "n": 1536,
+        "mean": 22.5234,
+        "median": 24.0,
+        "minimum": 2,
+        "p90": 26,
+        "maximum": 42
+      },
+      "hw": {
+        "n": 1536,
+        "mean": 1.2943,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 14
+      },
+      "fence": {
+        "n": 1536,
+        "mean": 1.0996,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 9
+      },
+      "irq_finish": {
+        "n": 1536,
+        "mean": 24.9173,
+        "median": 26.0,
+        "minimum": 3,
+        "p90": 28,
+        "maximum": 45
+      },
+      "total": {
+        "n": 1536,
+        "mean": 737.571,
+        "median": 746.0,
+        "minimum": 538,
+        "p90": 795,
+        "maximum": 914
+      },
+      "flight": {
+        "n": 1536,
+        "mean": 575.1576,
+        "median": 579.0,
+        "minimum": 440,
+        "p90": 612,
+        "maximum": 680
+      },
+      "inter": {
+        "n": 1536,
+        "mean": 0,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "rearm": {
+        "n": 1536,
+        "mean": 0,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "wait": {
+        "n": 1536,
+        "mean": 737.9596,
+        "median": 744.0,
+        "minimum": 537,
+        "p90": 793,
+        "maximum": 2562
+      },
+      "wake": {
+        "n": 1536,
+        "mean": 0.5091,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 1,
+        "maximum": 7
+      },
+      "resume": {
+        "n": 1536,
+        "mean": 6.4089,
+        "median": 3.0,
+        "minimum": 2,
+        "p90": 4,
+        "maximum": 1885
+      },
+      "finish_resume": {
+        "n": 1536,
+        "mean": 6.918,
+        "median": 4.0,
+        "minimum": 3,
+        "p90": 5,
+        "maximum": 1886
+      },
+      "after_resume": {
+        "n": 1536,
+        "mean": 1.112,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 5
+      },
+      "finish_return": {
+        "n": 1536,
+        "mean": 8.0299,
+        "median": 5.0,
+        "minimum": 3,
+        "p90": 6,
+        "maximum": 1889
+      }
+    },
+    "G": {
+      "queue": {
+        "n": 1536,
+        "mean": 122.222,
+        "median": 121.0,
+        "minimum": 10,
+        "p90": 174,
+        "maximum": 241
+      },
+      "dispatch": {
+        "n": 1536,
+        "mean": 14.9551,
+        "median": 8.0,
+        "minimum": 3,
+        "p90": 41,
+        "maximum": 102
+      },
+      "span": {
+        "n": 1536,
+        "mean": 936.4616,
+        "median": 1053.5,
+        "minimum": 445,
+        "p90": 1231,
+        "maximum": 1331
+      },
+      "first_irq": {
+        "n": 1536,
+        "mean": 99.4753,
+        "median": 102.0,
+        "minimum": 50,
+        "p90": 148,
+        "maximum": 175
+      },
+      "thread": {
+        "n": 1536,
+        "mean": 10.6061,
+        "median": 5.0,
+        "minimum": 1,
+        "p90": 24,
+        "maximum": 38
+      },
+      "hw": {
+        "n": 1536,
+        "mean": 1.2025,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 10
+      },
+      "fence": {
+        "n": 1536,
+        "mean": 1.2083,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 3,
+        "maximum": 11
+      },
+      "irq_finish": {
+        "n": 1536,
+        "mean": 13.0169,
+        "median": 8.0,
+        "minimum": 3,
+        "p90": 26,
+        "maximum": 40
+      },
+      "total": {
+        "n": 1536,
+        "mean": 1086.6556,
+        "median": 1200.0,
+        "minimum": 546,
+        "p90": 1393,
+        "maximum": 1516
+      },
+      "flight": {
+        "n": 1536,
+        "mean": 824.8861,
+        "median": 916.0,
+        "minimum": 411,
+        "p90": 1074,
+        "maximum": 1161
+      },
+      "inter": {
+        "n": 1536,
+        "mean": 90.2956,
+        "median": 112.5,
+        "minimum": 13,
+        "p90": 139,
+        "maximum": 161
+      },
+      "rearm": {
+        "n": 1536,
+        "mean": 21.2799,
+        "median": 21.0,
+        "minimum": 14,
+        "p90": 25,
+        "maximum": 48
+      },
+      "wait": {
+        "n": 1536,
+        "mean": 1091.2526,
+        "median": 1198.0,
+        "minimum": 547,
+        "p90": 1392,
+        "maximum": 3542
+      },
+      "wake": {
+        "n": 1536,
+        "mean": 0.5443,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 1,
+        "maximum": 4
+      },
+      "resume": {
+        "n": 1536,
+        "mean": 10.1628,
+        "median": 3.0,
+        "minimum": 2,
+        "p90": 4,
+        "maximum": 2217
+      },
+      "finish_resume": {
+        "n": 1536,
+        "mean": 10.707,
+        "median": 4.0,
+        "minimum": 3,
+        "p90": 5,
+        "maximum": 2217
+      },
+      "after_resume": {
+        "n": 1536,
+        "mean": 1.3008,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 13
+      },
+      "finish_return": {
+        "n": 1536,
+        "mean": 12.0078,
+        "median": 5.0,
+        "minimum": 3,
+        "p90": 7,
+        "maximum": 2220
+      }
+    },
+    "H": {
+      "queue": {
+        "n": 1536,
+        "mean": 126.5807,
+        "median": 123.0,
+        "minimum": 10,
+        "p90": 175,
+        "maximum": 323
+      },
+      "dispatch": {
+        "n": 1536,
+        "mean": 15.9303,
+        "median": 9.0,
+        "minimum": 3,
+        "p90": 44,
+        "maximum": 112
+      },
+      "span": {
+        "n": 1536,
+        "mean": 569.3965,
+        "median": 575.0,
+        "minimum": 472,
+        "p90": 611,
+        "maximum": 682
+      },
+      "first_irq": {
+        "n": 1536,
+        "mean": 569.3965,
+        "median": 575.0,
+        "minimum": 472,
+        "p90": 611,
+        "maximum": 682
+      },
+      "thread": {
+        "n": 1536,
+        "mean": 20.6908,
+        "median": 23.0,
+        "minimum": 2,
+        "p90": 26,
+        "maximum": 55
+      },
+      "hw": {
+        "n": 1536,
+        "mean": 1.2897,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 10
+      },
+      "fence": {
+        "n": 1536,
+        "mean": 1.166,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 8
+      },
+      "irq_finish": {
+        "n": 1536,
+        "mean": 23.1465,
+        "median": 26.0,
+        "minimum": 3,
+        "p90": 28,
+        "maximum": 58
+      },
+      "total": {
+        "n": 1536,
+        "mean": 735.054,
+        "median": 743.0,
+        "minimum": 535,
+        "p90": 794,
+        "maximum": 910
+      },
+      "flight": {
+        "n": 1536,
+        "mean": 569.3965,
+        "median": 575.0,
+        "minimum": 472,
+        "p90": 611,
+        "maximum": 682
+      },
+      "inter": {
+        "n": 1536,
+        "mean": 0,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "rearm": {
+        "n": 1536,
+        "mean": 0,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "wait": {
+        "n": 1536,
+        "mean": 750.7962,
+        "median": 742.0,
+        "minimum": 533,
+        "p90": 794,
+        "maximum": 3261
+      },
+      "wake": {
+        "n": 1536,
+        "mean": 0.5117,
+        "median": 0.0,
+        "minimum": 0,
+        "p90": 1,
+        "maximum": 4
+      },
+      "resume": {
+        "n": 1536,
+        "mean": 21.7285,
+        "median": 3.0,
+        "minimum": 2,
+        "p90": 4,
+        "maximum": 2523
+      },
+      "finish_resume": {
+        "n": 1536,
+        "mean": 22.2402,
+        "median": 4.0,
+        "minimum": 3,
+        "p90": 5,
+        "maximum": 2524
+      },
+      "after_resume": {
+        "n": 1536,
+        "mean": 1.278,
+        "median": 1.0,
+        "minimum": 0,
+        "p90": 2,
+        "maximum": 43
+      },
+      "finish_return": {
+        "n": 1536,
+        "mean": 23.5182,
+        "median": 5.0,
+        "minimum": 3,
+        "p90": 7,
+        "maximum": 2528
+      }
+    }
+  },
+  "events_all_devices": {
+    "sched_switch": 48365,
+    "dma_fence_signaled": 23063,
+    "sched_waking": 15202,
+    "drm_sched_job_queue": 7689,
+    "drm_sched_job_run": 7689,
+    "drm_sched_job_done": 7689,
+    "dma_fence_wait_start": 7680,
+    "rocket_job_kick": 34560,
+    "rocket_irq_hard": 34560,
+    "rocket_irq_thread": 34560,
+    "dma_fence_wait_end": 7680
+  }
+}
