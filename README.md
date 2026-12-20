@@ -6,6 +6,15 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## Grouped weight regression test
+
+I added a [Rust check](engine/src/engine/src/model/checkpoint.rs)
+for the layout used when I concatenate quantized projections.
+I checked code order, row scales, dot products and rejection of
+mixed bit widths. I ran it on the ROCK 5B+ alongside the Gemma
+gate activation test. These use small synthetic inputs. I kept
+the execution paths and timings unchanged.
+
 ## T5.40d · Paired projections inside five GGUF graphs
 
 I [checked the full text graphs](engine/src/engine/native/placement/graph/README.md)

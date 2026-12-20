@@ -608,6 +608,50 @@ mod tests {
     use super::*;
 
     #[test]
+    fn grouped_projection_preserves_codes_scales_and_dot_products() -> Result<()> {
+        let k = 64;
+        let matrix = |bits: u32, n: usize, seed: usize| QuantMatrix {
+            bits,
+            k,
+            n,
+            codes: (0..k*n).map(|i| ((i*7+seed)%16) as i8 - 8).collect(),
+            scales: (0..n).map(|i| (i+seed+1) as f32 / 37.0).collect(),
+        };
+        let project = |m: &QuantMatrix| -> Vec<u32> {
+            (0..m.n).map(|j| {
+                let dot: i32 = (0..k).map(|i| {
+                    let x = (i*47%255) as i32 - 127;
+                    x * i32::from(m.codes[i*m.n+j])
+                }).sum();
+                (dot as f32 * m.scales[j]).to_bits()
+            }).collect()
+        };
+        // Unequal QKV, Z, A, B widths and equal gate/up widths.
+        for widths in [&[128, 64, 4, 4][..], &[96, 96], &[128, 32, 32]] {
+            for bits in [4, 8] {
+                let inputs: Vec<_> = widths.iter().enumerate()
+                    .map(|(i, &n)| matrix(bits, n, i)).collect();
+                let separate: Vec<_> = inputs.iter().flat_map(&project).collect();
+                let combined = concatenate(inputs)?;
+                assert_eq!(project(&combined), separate);
+                for row in 0..k {
+                    let mut base = 0;
+                    for (i, &n) in widths.iter().enumerate() {
+                        for j in 0..n {
+                            let index = row * combined.n + base + j;
+                            assert_eq!(combined.codes[index], (((row*n+j)*7+i)%16) as i8 - 8);
+                            assert_eq!(combined.scales[base+j], (j+i+1) as f32 / 37.0);
+                        }
+                        base += n;
+                    }
+                }
+            }
+        }
+        assert!(concatenate(vec![matrix(4, 96, 0), matrix(8, 96, 1)]).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn source_stamps_follow_loaded_files_and_invalidate_changed_sources() -> Result<()> {
         use crate::model::experts::store::{Geometry, Store, Writer};
 
