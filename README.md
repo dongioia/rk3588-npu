@@ -6,7 +6,18 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## T5.35 · I kept both scales and all four dot lanes
+## T5.35 · I kept the 64-wide Mali gate and the global barrier
+
+On my ROCK 5B+ running S104-P I timed the Bonsai 9B prefill gate
+(M64 K4096 N2304) on Porto and Queue. Across eight timed runs per
+path, A76 at 2.4 GHz averaged 14.68 ms. Mali at 1 GHz took 29.68,
+28.93 and 28.98 ms at widths 32, 64 and 128. A buffer barrier at
+64 gave 28.90 ms. All 147,456 FP32 values matched GGML byte for byte.
+I ran without Rocket. I kept the full prefill and decode paths
+unchanged and have no new request timings.
+[Paired measurements and limits](engine/src/engine/native/bonsai/GROUPS.md)
+
+### I kept both scales and all four dot lanes
 
 I checked [five synthetic products](engine/src/engine/native/bonsai/BOUNDARY.md)
 against GGML on A76. Two inputs with identical half sums produced
