@@ -6,6 +6,14 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Planned comparison of mapped and ordinary memory
+
+I will replay the same partial sums in mapped and ordinary memory
+to see how much of the A76 reduction time comes from reading the
+buffer. I will count the cost of copying separately and in the total.
+The [test plan](engine/src/engine/native/bonsai/T535.md) defines the
+controls and the full model checks. The measurements below are unchanged.
+
 ## T5.34 · Ternary Bonsai on A76 and Mali
 
 I measured **13.78 s on 9B** and **46.19 s on 27B** for 64 input
