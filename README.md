@@ -23,7 +23,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
 
-I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) starts with prefix reuse on lxask and tests packed ARM and Mali kernels on Qwen and Gemma.
+I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) now targets packed ARM and Mali kernels on Qwen and Gemma.
 
 ## Models and performance
 
@@ -81,6 +81,15 @@ For each file I checked all FP32 logits byte for byte, token IDs, text and CPU r
 | A76 | 3.187 | 31.53 | 0.381 | 18.39 | 3.579 | 14.216 |
 | A76 + Mali staged | 3.188 | 31.53 | 3.357 | 2.09 | 6.556 | 16.607 |
 | A76 + Mali resident | 3.187 | 31.53 | 2.888 | 2.42 | 6.087 | 16.139 |
+
+I also tested [prefix reuse on the A76s](engine/src/engine/native/placement/graph/PREFIX.md) in a separate build. I ran each question four times per path in alternating order. I checked every FP32 logit, ID and rendered byte against the unsplit prompt. I kept 91 prompt IDs in the same session. Input rates count only newly evaluated rows.
+
+| A76, same build | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh context | 3.192 | 31.48 | 0.382 | 18.33 | 3.585 | 14.242 |
+| Prefix hit | 0.324 | 29.35 | 0.382 | 18.31 | 0.715 | 2.808 |
+
+The first request still needs full prefill. With a hit I measured 0.611 s for the date and 0.819 s for disk space. This option is experimental. [Runs, misses and independent questions](engine/src/engine/native/placement/graph/prefix.txt).
 
 [Model](https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-round4-Q4_K_M.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_lxask.txt) · 99/102 input tokens, 6/8 decode steps. 28 gate/up pairs per step. [Rocket still needs CPU work](engine/src/engine/native/lxask/PAIRED.md).
 

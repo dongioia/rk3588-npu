@@ -134,9 +134,10 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
 
 #include "requests.inc"
 int main(int argc,char **argv){
-    require(argc==3 || argc==4,"model and expected path");
+    require(argc==3 || argc==4 || (argc==5 && std::string(argv[2])=="lxask" && std::string(argv[4])=="prefix"),"model and expected path");
     auto install=(void(*)(decltype(&project)))dlsym(RTLD_DEFAULT,"install_pair");
     require(install,"private CPU library");
+    auto load_start=Stamp::now();
     llama_backend_init();
     auto p=llama_model_default_params();
     p.n_gpu_layers=0;
@@ -149,10 +150,14 @@ int main(int argc,char **argv){
     cp.n_threads=cp.n_threads_batch=4;
     auto ctx=llama_init_from_model(model,cp);
     require(ctx,"context");
+    if(argc==5){
+        auto load=Stamp::now()-load_start;
+        printf("startup %lu %lu\n",load.wall,load.cpu);
+    }
     int nv=llama_vocab_n_tokens(llama_model_get_vocab(model));
     enable_mixed=std::string(argv[2])=="ista-mixed";
     bool cpu=std::string(argv[2])=="ista";
-    if(argc==4) requests(model,ctx,argv[2],argv[3],install);
+    if(argc>=4) requests(model,ctx,argv[2],argv[3],install,argc==5);
     else for(int seed:{31,111}){
         std::vector<float> ref;
         for(int mode=0;mode<=(cpu || seed==31?1:3);mode++){

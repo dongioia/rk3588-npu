@@ -1,6 +1,6 @@
 # Small-model inference plan
 
-I will start with lxask prefix reuse, then compare packed CPU prefill and signed integer dots on Qwen and Gemma. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
+I will next compare packed CPU prefill and signed integer dots on Qwen and Gemma. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
 
 ## How much work has to disappear?
 
@@ -18,13 +18,7 @@ To reproduce the table, run [the analyzer](analyze_requests.py). Divide the C pr
 
 ## 1. Reuse the fixed part of lxask
 
-The [request harness](requests.inc) clears all state even for the same system prompt. The [older resident code](../../lxask/lx.cpp) already finds the common token prefix and removes the stale suffix. The [two older CPU means](../../lxask/README.md) for the date and disk questions were 596 and 752 ms. The fresh-context test averaged 3,579 ms across those questions. The older build used different batch and attention settings. I cannot attribute that gap to the cache alone.
-
-I will keep the current 2,048-token context, batch and microbatch 128, four A76s, the same attention setting (auto, with the resolved path recorded) and original sampler. I will compare a fresh request with a warm request on the same build, first with two different questions and then in reverse order. I will count reused IDs and new rows, time the initial fill, first choice and full request, and report memory and the number of hits needed to pay for setup.
-
-For the two original questions I will check whether warm requests can finish in under one second each. At the current mean decode cost of 381 ms and about 11 ms outside the model calls, that leaves about 608 ms for prefill on average. I will report misses separately.
-
-I will cache only a verified prefix within one session and keep at least the last prompt token for evaluation. A model, adapter, template or execution change invalidates it. I will test a changed system prompt, a shorter prompt, a repeat, a failed restore and a new session. If processing a suffix in a different batch changes even one logit, I will test an identical split on the control for diagnosis and keep the original fresh reference for acceptance. A miss or invalid snapshot must take the exact CPU path. I will never execute generated commands.
+I tested [prefix reuse](PREFIX.md) on the full CPU graph. Reusing 91 IDs brought both questions below one second. I kept tiled attention for short suffixes to match the fresh reference. I will keep the cache opt-in until it meets the acceptance criteria below. I will use a fresh context for the next CPU comparison.
 
 ## 2. Establish a faster CPU control for fresh prompts
 
@@ -55,7 +49,7 @@ I used [runtime observations](../../../../../../kernel/RUNTIME.md) to separate m
 
 I found two optimizations already present in the engine. The [linear cache](../../../../kernels/rocket_t1/s02/s02_runtime.cpp#L127) retains prepared programs. The [native W4 packer](../../../../kernels/rocket_t1/s02/s02_w4.hpp#L274) writes into the slot buffer directly. I will skip a second command cache and another direct-write implementation.
 
-I tested [per-core W4 preparation](../../../../kernels/rocket_t1/W4-PLAN.md#qwen35-4b-on-rocket) on the full Qwen3.5 4B graph before the prefix work. Shared packing saved 0.75% on warm requests versus the native off control. I kept the standard adapter. Setup and first binding fell outside the warm timer. I will start with lxask prefix reuse next.
+I tested [per-core W4 preparation](../../../../kernels/rocket_t1/W4-PLAN.md#qwen35-4b-on-rocket) on the full Qwen3.5 4B graph before the prefix work. Shared packing saved 0.75% on warm requests versus the native off control. I kept the standard adapter. Setup and first binding fell outside the warm timer.
 
 I will keep [lxask K512](../../lxask/PAIRED.md) and [Inkling K256](../ACCUMULATE.md) as controls. Before expanding coverage I need an exact scale-aware reduction on mixed signs, cancellation and rounding boundaries, then a faster complete projection including the CPU tail. I have no evidence for an autonomous NPU graph or a need to change Linux. [Gemma W4](../../../../../../conversion/gemma-quality.md) still has an independent quality problem.
 

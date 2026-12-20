@@ -23,4 +23,36 @@ change(key,'''bool paired=shared_run && !params.use_ref && !cplan->abort_callbac
             params.nth==4 && shared_step(&params,cgraph,node_n,&pending);
         const int n_fused = paired ? -1 : ggml_cpu_try_fuse_ops''')
 change('node_n += n_fused;\n        } else {','node_n += n_fused;\n        } else if (!paired) {')
+if sys.argv[2:]==['prefix']:
+    # Recompile the pinned GGML translation unit with its original flags.
+    ops,=[x for x in json.loads((build/'compile_commands.json').read_text())
+          if x['file'].endswith('/ggml-cpu/ops.cpp')]
+    original=Path(ops['file'])
+    if hashlib.sha256(original.read_bytes()).hexdigest()!='0632cb38024d4d6d1553fbb846f5661c51fe2bcc1f5603aeb9477cfc2e34da44':
+        raise ValueError('unverified attention implementation')
+    code=original.read_text()
+    condition='neq1 >= Q_TILE_SZ);'
+    if code.count(condition)!=1:
+        raise ValueError('attention threshold')
+    target=Path('prefix_ops.cpp').resolve()
+    target.write_text("""
+#include <atomic>
+static std::atomic<bool> lx_suffix{false};
+extern "C" void lx_tiled_suffix(bool);
+extern "C" __attribute__((visibility("default"))) void lx_tiled_suffix(bool active) {
+    lx_suffix.store(active);
+}
+""" + code.replace(condition,'(neq1 >= Q_TILE_SZ || (neq1 > 1 && lx_suffix.load())));'))
+    cmd=shlex.split(ops['command'])
+    old=cmd[cmd.index('-o')+1]
+    new=str(target)+'.o'
+    cmd[cmd.index(str(original))]=str(target)
+    cmd[cmd.index(old)]=new
+    assert '-MF' not in cmd and '-MD' not in cmd
+    sp.run(cmd+['-I'+str(original.parent)],cwd=build,check=True)
+    anchor="args[args.index(obj)]=str(patched)+'.o'"
+    before,match,after=link.rpartition(anchor)
+    if not match:
+        raise ValueError('GGML link command')
+    link=before+"args[args.index(old)]=new\n"+match+after
 exec(link)

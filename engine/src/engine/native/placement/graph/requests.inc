@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#include "prefix.hpp"
+#include <sys/resource.h>
 struct Stamp {
     uint64_t wall,cpu;
     static uint64_t ns(clockid_t clock){
@@ -15,23 +17,31 @@ struct Record {
     std::string answer;
 };
 static void requests(llama_model *model,llama_context *ctx,std::string label,const char *path,
-                     void (*install)(decltype(&project))){
+                     void (*install)(decltype(&project)),bool prefix){
     auto vocab=llama_model_get_vocab(model);
     int nv=llama_vocab_n_tokens(vocab);
     bool lx=label=="lxask",only_cpu=label=="ista";
-    std::string prompts[]={
+    std::string keys[6],prompts[6]={
         "At the entrance to the harbour the wind had shifted during the night. The captain looked at the chart, checked the tide and asked the crew to prepare for the last part of the journey. The first thing they did was",
         "In un orto di montagna le prime piogge di settembre hanno lasciato il terreno umido. Prima di raccogliere le verdure e preparare le aiuole per la stagione fredda, il giardiniere ha deciso di"};
     if(lx){
         std::ifstream f(path);
         std::string system;
         require(bool(std::getline(f,system)) && !system.empty(),"lxask system");
-        for(int i=0;i<2;i++)prompts[i]="<|im_start|>system\n"+system+
+        const char *questions[]={"show the current date","show disk space in human readable format",
+                                 "show the current date","date","print working directory","list all files"};
+        for(int i=0;i<(prefix?6:2);i++){
+            keys[i]=system+(i==2?" ":"");
+            prompts[i]="<|im_start|>system\n"+keys[i]+
             "<|im_end|>\n<|im_start|>user\nQuestion: "+
-            (i?"show disk space in human readable format":"show the current date")+
+            questions[i]+
             "<|im_end|>\n<|im_start|>assistant\n";
+        }
     }
-    Record ref[2];
+    auto tiled=reinterpret_cast<void (*)(bool)>(dlsym(RTLD_DEFAULT,"lx_tiled_suffix"));
+    if(prefix)require(tiled,"build with prefix option");
+    LxPrefix cache(ctx);
+    Record ref[6];
     int limit=lx?160:17;
     Record run;
     run.logits.resize(size_t(limit)*nv);
@@ -46,24 +56,31 @@ static void requests(llama_model *model,llama_context *ctx,std::string label,con
         run.tokens.clear();
         run.answer.clear();
         auto begin=Stamp::now();
-        llama_memory_clear(llama_get_memory(ctx),true);
+        if(!prefix)llama_memory_clear(llama_get_memory(ctx),true);
         std::vector<llama_token> ids(2048);
         int n=llama_tokenize(vocab,prompts[i].data(),prompts[i].size(),ids.data(),2048,true,lx);
         require(n>1 && n+limit<=2048,"prompt");
+        int keep=prefix?cache.begin(keys[i],ids.data(),n,m=='P'):0;
         auto sampler=llama_sampler_chain_init(llama_sampler_chain_default_params());
         if(lx)llama_sampler_chain_add(sampler,llama_sampler_init_penalties(nv,64,1.1f,0,0));
         llama_sampler_chain_add(sampler,llama_sampler_init_greedy());
         auto pre=Stamp::now();
-        for(int j=0;j<n;j+=128)
-            require(!llama_decode(ctx,llama_batch_get_one(ids.data()+j,std::min(128,n-j))),"prefill");
+        if(keep){
+            LxTiledSuffix scope(tiled);
+            require(!llama_decode(ctx,llama_batch_get_one(ids.data()+keep,n-keep)),"suffix");
+        }else{
+            for(int j=0;j<n;j+=128)
+                require(!llama_decode(ctx,llama_batch_get_one(ids.data()+j,std::min(128,n-j))),"prefill");
+        }
         pre=Stamp::now()-pre;
-        install(m=='C'?nullptr:project);
-        Stamp gen{};
+        install(prefix || m=='C'?nullptr:project);
+        Stamp gen{},first{};
         for(int step=0;step<limit;step++){
             auto v=llama_get_logits_ith(ctx,-1);
             require(v,"logits");
             memcpy(run.logits.data()+size_t(step)*nv,v,nv*4);
             auto id=llama_sampler_sample(sampler,ctx,-1);
+            if(prefix && !step)first=Stamp::now()-begin;
             run.tokens.push_back(id);
             if(llama_vocab_is_eog(vocab,id))break;
             char text[4096];
@@ -78,6 +95,7 @@ static void requests(llama_model *model,llama_context *ctx,std::string label,con
             gen.cpu+=dt.cpu;
         }
         llama_sampler_free(sampler);
+        if(prefix)cache.commit(keys[i],ids.data(),n);
         auto total=Stamp::now()-begin;
         size_t count=run.tokens.size()*nv;
         int steps=run.tokens.size()-1;
@@ -86,9 +104,20 @@ static void requests(llama_model *model,llama_context *ctx,std::string label,con
                             [](float x){return std::isfinite(x);}),"finite");
         if(ref[i].tokens.empty()){
             require(m=='C',"reference first");
-            ref[i]=run;
+            ref[i].tokens=run.tokens;
+            ref[i].answer=run.answer;
+            ref[i].logits.assign(run.logits.begin(),run.logits.begin()+count);
         }else require(run.tokens==ref[i].tokens && run.answer==ref[i].answer &&
                      !memcmp(run.logits.data(),ref[i].logits.data(),count*4),"numerical mismatch");
+        if(prefix){
+            rusage usage{};
+            require(!getrusage(RUSAGE_SELF,&usage),"rss");
+            printf("prefix %d %c %d %d %d %d %lu %lu %lu %lu %lu %lu %lu %ld\n",
+                   i,m,rep,n,keep,steps,first.wall,pre.wall,gen.wall,total.wall,
+                   pre.cpu,gen.cpu,total.cpu,usage.ru_maxrss);
+            fflush(stdout);
+            return keep;
+        }
         if(m=='R'||m=='S'){
             int jobs=lx?28:label=="qwen"?56:label=="gemma"?34:only_cpu?0:enable_mixed?48:30;
             fprintf(stderr,"jobs %d host %d steps %d failed %d\n",dispatched,host,steps,failed);
@@ -100,7 +129,42 @@ static void requests(llama_model *model,llama_context *ctx,std::string label,con
                i,m,rep,n,steps,nv,dispatched,host,uploaded,copied,
                pre.wall,gen.wall,total.wall,pre.cpu,gen.cpu,total.cpu);
         fflush(stdout);
+        return 0;
     };
+    if(prefix){
+        execute(0,'C',0);
+        execute(1,'C',0);
+        require(execute(0,'P',0)>0,"reverse");
+        require(execute(1,'P',0)>0,"forward");
+        require(execute(1,'P',0)>0,"repeat");
+        execute(2,'C',0);
+        execute(3,'C',0);
+        require(!execute(2,'P',0),"system change");
+        require(!execute(1,'P',0),"system reset");
+        require(execute(3,'P',0)>0,"shorter");
+        llama_memory_clear(llama_get_memory(ctx),true);
+        require(!execute(0,'P',0),"lost state");
+        cache=LxPrefix(ctx);
+        require(!execute(0,'P',0),"new session");
+        // Independent questions. Seed with the other one in both directions.
+        execute(4,'C',0);
+        execute(5,'C',0);
+        require(execute(4,'P',0)>0,"held-out reverse");
+        require(execute(5,'P',0)>0,"held-out forward");
+        for(int r=1;r<=4;r++){
+            int a=(r-1)%2,b=1-a;
+            for(char m:std::string(r==1||r==4?"CP":"PC")){
+                if(m=='P')execute(b,'C',0);
+                for(int i:{a,b})require((execute(i,m,r)>0)==(m=='P'),"coverage");
+            }
+        }
+        for(int a:{4,5}){
+            int b=9-a;
+            execute(a,'C',1);
+            require(execute(b,'P',1)>0,"held-out");
+        }
+        return;
+    }
     for(int i=0;i<2;i++){
         execute(i,'C',0);
         if(!only_cpu)execute(i,'S',0);
