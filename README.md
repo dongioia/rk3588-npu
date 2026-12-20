@@ -22,6 +22,9 @@ range. The linked records include checks and individual times.
 | [lxask Q4_K_M](engine/src/engine/native/placement/graph/requests_lxask.txt) | C | 3186.98 | 380.58 | 3578.82 | 12696.35 | 1492.78 | 14216.27 | 3469–3687 |
 | lxask | S | 3187.52 | 3356.77 | 6555.55 | 12698.26 | 3880.83 | 16606.64 | 5998–7110 |
 | lxask | R | 3186.95 | 2888.38 | 6086.57 | 12696.74 | 3413.68 | 16138.51 | 5600–6576 |
+| [Qwen3.5 4B Q8_0](engine/src/engine/native/placement/graph/requests_qwen.txt) | C | 3171.46 | 3779.96 | 6966.90 | 12607.53 | 14906.02 | 27564.80 | 6952–6979 |
+| Qwen3.5 4B Q8_0 | S | 3171.33 | 10165.94 | 13352.75 | 12607.24 | 13917.44 | 26572.94 | 13325–13394 |
+| Qwen3.5 4B Q8_0 | R | 3171.56 | 4721.95 | 7909.01 | 12607.14 | 8624.61 | 21280.69 | 7885–7937 |
 
 I kept lxask on CPU. Reusing 505,774,080 bytes across 28 gate
 and up pairs saved 469 ms per request over S. It still cost
@@ -33,6 +36,14 @@ on a rejected GPU result and on the following request. My
 [earlier Rocket path](engine/src/engine/native/lxask/PAIRED.md)
 still needs the A76s to finish the projections and run the rest
 of the graph. I left the service unchanged.
+
+On Qwen3.5 I reused 2,548,039,680 bytes for 32 gate/up and
+24 QKV/gate pairs. I measured 44 and 43 input tokens and 16
+decode steps each. R cut whole-request CPU time by 22.80%
+compared with C but took 13.52% longer. Against S it cut
+elapsed time by 40.77%. I verified all 25,328,640 FP32 logits
+per timed variant, the choices, the text and both recovery runs.
+I kept C for latency and R as an experiment for reducing CPU time.
 
 ## Grouped weight regression test
 
