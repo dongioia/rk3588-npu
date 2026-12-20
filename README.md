@@ -6,6 +6,40 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Halving CPU work on a resident Bonsai 9B prefill gate
+
+On my ROCK 5B+ running S104-P (patched v7.4-rc4), I gave Mali-G610
+at 1 GHz half the columns and the four A76s at 2.4 GHz the rest.
+The four-row shader cut wall time by 43.24% and process CPU time by
+49.34% against A76 alone. I would try this split in the full graph.
+With all columns on Mali, CPU time fell by 98.94% and mean latency
+rose by 0.35%. These are process timings for M64 K4096 N2304.
+
+| ID | Rows per invocation | Mali columns | Mean wall ms | Median wall ms | Wall range ms | Mean process CPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | A76 only | 0 | 15.540 | 15.503 | 15.464–16.126 | 61.445 |
+| 1 | 1 | 768 | 10.696 | 10.660 | 10.628–11.319 | 41.268 |
+| 2 | 2 | 768 | 10.732 | 10.709 | 10.629–11.671 | 41.263 |
+| 3 | 2 | 896 | 9.892 | 9.870 | 9.783–10.950 | 37.876 |
+| 4 | 2 | 960 | 9.485 | 9.471 | 9.364–10.186 | 36.186 |
+| 5 | 2 | 1024 | 9.036 | 9.051 | 8.945–9.234 | 34.497 |
+| 6 | 2 | 1088 | 9.740 | 9.725 | 9.441–10.631 | 32.818 |
+| 7 | 2 | 1152 | 9.818 | 9.815 | 9.624–10.096 | 31.134 |
+| 8 | 2 | 1280 | 11.037 | 11.011 | 10.916–11.377 | 27.760 |
+| 9 | 2 | 2304 | 19.220 | 19.194 | 19.075–19.913 | 0.648 |
+| 10 | 4 | 960 | 9.508 | 9.480 | 9.447–10.124 | 36.193 |
+| 11 | 4 | 1024 | 9.091 | 9.062 | 9.043–9.699 | 34.496 |
+| 12 | 4 | 1088 | 8.786 | 8.800 | 8.634–9.584 | 32.813 |
+| 13 | 4 | 1152 | 8.820 | 8.807 | 8.631–9.021 | 31.126 |
+| 14 | 4 | 1280 | 9.130 | 8.955 | 8.854–12.113 | 27.754 |
+| 15 | 4 | 2304 | 15.594 | 15.570 | 15.509–15.933 | 0.654 |
+
+I timed 24 projections per path on Porto and Queue. All 416 calls
+including warmups matched GGML byte for byte on 147,456 FP32 values
+each. Rocket was unloaded. I kept the model defaults and full
+prefill, generation and request figures unchanged.
+[Paired comparisons and replay](engine/src/engine/native/bonsai/BALANCE.md)
+
 ## T5.35 · Reducing CPU work on the Bonsai 9B prefill gate
 
 I ran the resident M64 K4096 N2304 gate on my ROCK 5B+ with patched
