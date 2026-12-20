@@ -1,0 +1,47 @@
+enter-inkling
+recovered both outputs
+verified inkling 3 12288
+verified inkling 4 12288
+verified inkling 5 12288
+verified inkling 6 12288
+verified inkling 7 12288
+verified inkling 8 12288
+verified inkling 9 12288
+verified inkling 10 12288
+verified inkling 11 12288
+verified inkling 12 12288
+verified inkling 13 12288
+verified inkling 14 12288
+eligible inkling 12
+enter-lxask
+recovered both outputs
+verified lxask 0 35840
+verified lxask 1 35840
+verified lxask 2 35840
+verified lxask 3 35840
+verified lxask 4 35840
+verified lxask 5 35840
+verified lxask 6 35840
+verified lxask 7 35840
+verified lxask 8 35840
+verified lxask 9 35840
+verified lxask 10 35840
+verified lxask 11 35840
+verified lxask 12 35840
+verified lxask 13 35840
+verified lxask 14 35840
+verified lxask 15 35840
+verified lxask 16 35840
+verified lxask 17 35840
+verified lxask 18 35840
+verified lxask 19 35840
+verified lxask 20 35840
+verified lxask 21 35840
+verified lxask 22 35840
+verified lxask 23 35840
+verified lxask 24 35840
+verified lxask 25 35840
+verified lxask 26 35840
+verified lxask 27 35840
+eligible lxask 28
+complete

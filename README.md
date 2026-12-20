@@ -6,6 +6,17 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.40a · Paired projections on Inkling and lxask
+
+I [tested two more Mali kernels](engine/src/engine/native/placement/transfer/README.md)
+with real weights and two deterministic inputs per layer. On
+Inkling Unsloth I paired Q and the gate in 12 Q8_0 layers. On
+lxask I paired gate and up in all 28 Q4_K layers. I rejected
+two GPU rounding variants and kept the final Q4_K accumulation
+on A76. All 1,150,976 values matched GGML and both CPU recovery
+checks passed. I found no matching Q8_0 pair on ISTA. I left
+the default engines and full request timings unchanged.
+
 ## T5.39 · Bonsai 9B at 120 submissions per step
 
 I [paired QKV with the attention gate](engine/src/engine/native/bonsai/runtime/RECURRENT.md).

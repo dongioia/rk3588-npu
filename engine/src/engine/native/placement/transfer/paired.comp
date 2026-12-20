@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { int y[]; };
+
+int dot4(int a,int b) {
+    int d=0;
+    for(int t=0;t<32;t+=8)
+        d+=bitfieldExtract(a,t,8)*bitfieldExtract(b,t,8);
+    return d;
+}
+void main(){
+    int n=int(gl_NumWorkGroups.x)*64;
+    int j=int(gl_GlobalInvocationID.x);
+    if(n==6144){
+        precise vec4 even=vec4(0),odd=vec4(0);
+        for(int g=0;g<72;g++){
+            ivec4 d=ivec4(0);
+            for(int k=0;k<8;k++)
+                d[k%4]+=dot4(x[g*9+k],w[(g*9+k)*n+j]);
+            precise float f=intBitsToFloat(x[g*9+8])*intBitsToFloat(w[(g*9+8)*n+j]);
+            if(g%2==0) even+=vec4(d)*f;
+            else odd+=vec4(d)*f;
+        }
+        precise float s=((even.x+even.y)+(even.z+even.w))+((odd.x+odd.y)+(odd.z+odd.w));
+        y[j]=floatBitsToInt(s);
+    }else{
+        for(int b=0;b<6;b++){
+            int a=b*73, t=b*42;
+            int bias=0,d=0;
+            for(int g=0;g<8;g++){
+                int f=w[(t+32+g)*n+j];
+                bias+=x[a+64+g]*(f>>8);
+                int u=0;
+                for(int k=0;k<8;k++){
+                    uint v=uint(w[(t+8*(g/2)+k)*n+j]);
+                    u+=dot4(x[a+8*g+k],int((v>>(4*(g%2)))&0x0f0f0f0fu));
+                }
+                d+=u*(f&255);
+            }
+            y[(b*2)*n+j]=bias;
+            y[(b*2+1)*n+j]=d;
+        }
+    }
+}
