@@ -6,6 +6,26 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Joint QKV and separate Q on Mali
+
+I [split 32 attention projections](engine/src/engine/native/bonsai/QKV9.md)
+on the full Bonsai 9B Q2_0 graph. I used one ROCK 5B+ running S104-P,
+four A76s at 2.4 GHz and Mali-G610 at 1 GHz. Rocket stayed unloaded.
+Both paths split gate, up and down. Q adds half the QKV and Q
+columns on Mali. I ran Porto, Queue, Garden and Chart at 64+16
+and kept eight timed pairs after warmup.
+
+| Path | Prefill s | Decode s | Forward s | Forward range s | Process CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| D · CPU QKV and Q | 7.3987 | 4.8631 | 12.2618 | 12.2545–12.2708 | 44.7130 |
+| Q · split QKV and Q | 6.8313 | 4.8635 | 11.6948 | 11.6820–11.7033 | 41.7228 |
+
+I saved 7.67% of prefill time and 11.55% of prefill CPU time.
+All 24 requests matched stock GGML bit for bit on IDs and logits.
+Q adds 160 MiB of packed weights. Forward times exclude setup
+and checks. I kept the service unchanged and will use Q to test
+attention gate and SSM output.
+
 ## T5.35 · Moving half the down columns to Mali
 
 I [split 31 down projections](engine/src/engine/native/bonsai/DOWN9.md)

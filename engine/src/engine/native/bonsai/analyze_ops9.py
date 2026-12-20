@@ -7,7 +7,7 @@ import re
 from statistics import mean
 import sys
 
-def requests(path, variant):
+def requests(path, variant, control='R'):
     lines=Path(path).read_text().splitlines()
     assert lines[-1]=='complete'
     cases={}
@@ -27,13 +27,13 @@ def requests(path, variant):
             pre,dec=map(float,x[3:5])
             cpu,gen=[int(t)/1e6 for t in x[7:]]
             cases[key]=(pre,dec,pre+dec,cpu,gen,cpu+gen,covered)
-    assert set(cases)=={(t,r,m) for t in (0,5,7,9) for r in range(3) for m in 'R'+variant}
-    for m in 'R'+variant:
+    assert set(cases)=={(t,r,m) for t in (0,5,7,9) for r in range(3) for m in control+variant}
+    for m in control+variant:
         print(m,'ms mean/min/max, prefill, decode, total, CPU by phase and total')
         for col in list(zip(*(v for (_,r,c),v in cases.items() if r and c==m)))[:6]:
             print(*(round(f,3) for f in (mean(col),min(col),max(col))))
     for j in (0,2,3,5):
-        d=[v[j]-cases[t,r,'R'][j] for (t,r,c),v in cases.items() if r and c==variant]
+        d=[v[j]-cases[t,r,control][j] for (t,r,c),v in cases.items() if r and c==variant]
         print('delta',j,mean(d),min(d),max(d))
     return cases
 
