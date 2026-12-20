@@ -66,7 +66,7 @@ void cpu(){
     }
 }
 }
-#ifdef BONSAI_MEMORY
+#if defined(BONSAI_MEMORY) || defined(BONSAI_LANES)
 static __attribute__((noinline)) void reduce_gate(int first,int count,const int32_t *p,
                                                   float32x4_t *carry,float *out){
 #else
@@ -94,6 +94,8 @@ extern "C" void ink_reduce(int,int first,int count,const int32_t *p){
 }
 #ifdef BONSAI_MEMORY
 #include "memory.inc"
+#elif defined(BONSAI_LANES)
+#include "lanes.inc"
 #endif
 int main(int argc,char **argv)try{
     if(argc!=3)return 2;
@@ -152,6 +154,9 @@ int main(int argc,char **argv)try{
             mode=m;
             reverse_order=(r+text)%2;
             if(m=='W'||m=='E')std::fill(second.begin(),second.end(),NAN);
+#elif defined(BONSAI_LANES)
+        for(int r=0;r<(live?5:1);r++)for(char m:std::string((r+text)%2?"tlrTLRVA":"AVRLTrlt")){
+            mode=m;
 #else
         for(int r=0;r<(live?5:1);r++)for(char m:std::string(r%2?"RVA":"AVR")){
 #endif
@@ -189,6 +194,15 @@ int main(int argc,char **argv)try{
                 require(!memcmp(second.data(),ref.data(),M*N*sizeof(float)),"RAM identity");
                 report(text,r);
             }
+#elif defined(BONSAI_LANES)
+            if(m=='R'||m=='L'||m=='T'){
+                std::cout<<"lanes "<<text<<" "<<r<<" "<<m;
+                for(auto &a:timers){
+                    std::cout<<" "<<a.wall<<" "<<a.cpu;
+                    a={};
+                }
+                std::cout<<std::endl;
+            }
 #endif
             int bad=0;
             for(size_t j=0;j<out.size();j++)if(!std::isfinite(out[j])||memcmp(&out[j],&ref[j],4))bad++;
@@ -204,6 +218,8 @@ int main(int argc,char **argv)try{
     g1w8_ledger(counts);
 #ifdef BONSAI_MEMORY
     constexpr int paths=4;
+#elif defined(BONSAI_LANES)
+    constexpr int paths=6;
 #else
     constexpr int paths=1;
 #endif

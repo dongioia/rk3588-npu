@@ -26,6 +26,11 @@ else
     provider="$src/../placement/bundle.py"
 fi
 flags=()
+if [[ ${BONSAI_LANES:-0} == 1 ]]; then
+    [[ ${BONSAI_PROFILE:-0} != 1 && ${BONSAI_MEMORY:-0} != 1 ]] || exit 2
+    cp "$src/lanes.inc" .
+    flags+=(-DBONSAI_LANES)
+fi
 if [[ ${BONSAI_MEMORY:-0} == 1 ]]; then
     [[ ${BONSAI_PROFILE:-0} != 1 ]] || exit 2
     cp "$src/memory.inc" .

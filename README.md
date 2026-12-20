@@ -6,7 +6,18 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## T5.35 · Copying Bonsai partials slowed down every pair
+## T5.35 · Contiguous accumulators cut 19.69 ms from the 9B gate
+
+I kept packed A76 as the gate control. On the same ROCK 5B+ configuration
+and inputs described below, I measured 15.76 ms on A76, 29.83 ms on
+Mali, 143.59 ms on Rocket direct, 140.82 ms with four columns per
+vector and 123.89 ms with contiguous state. With worker clocks enabled
+the three Rocket means were 143.57, 139.68 and 123.75 ms. Each mean
+covers eight timed projections. All 147,456 FP32 values matched GGML
+byte for byte. I kept the model paths unchanged for prefill and decode.
+[Gate data and method](engine/src/engine/native/bonsai/LANES.md)
+
+### Copying Bonsai partials slowed down every pair
 
 On my ROCK 5B+ I timed the 9B prefill gate slice, M64 K4096 N2304,
 on Porto and Queue. Across eight timed runs per path, packed A76
@@ -14,8 +25,7 @@ averaged 14.77 ms, Mali 29.21 ms, Rocket direct 145.18 ms and Rocket
 with a copy 190.06 ms. Running both reductions for diagnosis took
 306.62 ms with immediate RAM reads and 667.78 ms with cache pressure.
 All 147,456 FP32 values matched GGML byte for byte. I used CPUs 4–7
-at 2.4 GHz and Mali and NPU at 1 GHz. I will keep direct reads and
-test the NEON reduction. Full prefill, generation and request figures
+at 2.4 GHz and Mali and NPU at 1 GHz. I kept direct reads. Full prefill, generation and request figures
 remain unchanged. [Measurements and method](engine/src/engine/native/bonsai/MEMORY.md)
 
 ## T5.34 · Ternary Bonsai on A76 and Mali
