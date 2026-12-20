@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Inserted in ggml_cpu_try_fuse_ops after the reference and fusion checks.
-    if ((tb_enabled==7 || tb_enabled==8) && !tb_failed && tb_submit &&
+    if ((tb_enabled>=7 && tb_enabled<=10) && !tb_failed && tb_submit &&
         !cplan->abort_callback && params->nth==4 && node_n+1<cgraph->n_nodes &&
         node->op==GGML_OP_MUL_MAT && params->wdata &&
         params->wsize>=128*sizeof(block_q8_0)) {
@@ -39,7 +39,7 @@
         }
         if (!ith) tb_recover=!sent || !tb_submit(5,1,&pair,q,pair.output[0]);
         ggml_barrier(params->threadpool);
-        if (tb_recover || tb_enabled==8) {
+        if (tb_recover || tb_enabled==8 || tb_enabled==10) {
             for (int j=0;j<2;j++) for (int ch=1536*ith;ch<1536*(ith+1);ch++) {
                 float ref;
                 tb_fast(4096,1,&ref,1,bank[j]+64*ch,(const char*)q,0);

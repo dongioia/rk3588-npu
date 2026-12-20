@@ -9,7 +9,7 @@ tmp=$(mktemp -d "$dest/.bonsai.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
 cp "$src"/{ssm9.py,qkv9.py,down9.py,ops9.py,ops9.inc,length_inputs.py,length9.py,resident9.py,graph9.py,bench.cpp,adapt.py,ternary.inc,panels.inc,panels.py,gate.comp,pair_rows.comp,joint.py,joint.inc} .
-cp "$src"/../inkling/integer_queue.inc "$src"/runtime/{split,pair}.inc .
+cp "$src"/../inkling/integer_queue.inc "$src"/runtime/{split,pair,recurrent}.inc .
 python3 -IB "$src/runtime/prepare.py"
 python3 -IB panel_build.py "$K/build"
 mkdir bonsai-runtime

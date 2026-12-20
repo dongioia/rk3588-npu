@@ -28,7 +28,7 @@
                 if (!ith) tb_failed = 1;
                 ggml_barrier(params->threadpool);
             }
-            if (!tb_recover && (tb_enabled==6 || tb_enabled==8)) {
+            if (!tb_recover && (tb_enabled==6 || tb_enabled==8 || tb_enabled==10)) {
                 for (int ch=ith; ch<cols; ch+=nth) {
                     float ref;
                     tb_fast(ne00,1,&ref,1,w+ch*(ne00/64),q,stride);

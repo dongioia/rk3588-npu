@@ -24,6 +24,12 @@ void main() {
     // Only the paired FFN dispatch has 12,288 outputs. Each bank keeps
     // its original block-major stride and contiguous half of the result.
     int first=0, j=index;
+    // One extra workgroup distinguishes QKV + gate from a standalone FFN.
+    if(N==6208) {
+        if(index>=6144) return;
+        N=4096;
+        if(index>=4096) { first=5*BLOCKS*N; j-=N; N=2048; }
+    }
     if(N==12288) {
         N=6144;
         if(index>=N) { first=5*BLOCKS*N; j-=N; }

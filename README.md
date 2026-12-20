@@ -6,6 +6,29 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.39 · Bonsai 9B at 120 submissions per step
+
+I [paired QKV with the attention gate](engine/src/engine/native/bonsai/runtime/RECURRENT.md).
+I now prefer joint when I select Mali for this workload. CPU
+remains the default. I checked recovery on the failing request
+and the next one.
+
+I measured the same Q2_0 model on one ROCK 5B+ (RK3588, S104-P),
+A76 cores 4–7 at 2.4 GHz and Mali-G610 at 1 GHz. Rocket stayed
+unloaded. I used B prefill at 64 tokens and 16 decode steps on
+Porto, Queue, Garden and Chart. I repeated Chart after a gap
+in clock sampling. These are the means of eight warm pairs.
+
+| Decode | Prefill s | Decode s | Forward s | Forward range s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Paired, 144 | 6.4182 | 4.0120 | 10.4302 | 10.3131–10.5347 | 10.9798 | 32.0685 |
+| Joint, 120 | 6.4184 | 3.8275 | 10.2459 | 10.1500–10.3267 | 10.9040 | 31.9920 |
+
+Joint won all eight pairs. Decode time fell 4.60%, total forward
+time 1.77% and process CPU time during decode 0.69%. Mean busy
+cores rose from 2.74 to 2.85. All 408 choices and the digests of
+101,314,560 FP32 logits matched stock GGML across 24 requests.
+
 ## T5.38 · Paired Bonsai 9B decode
 
 I [combined FFN gate and up](engine/src/engine/native/bonsai/runtime/GROUP.md)

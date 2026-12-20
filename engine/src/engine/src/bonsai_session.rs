@@ -36,6 +36,7 @@ pub enum Decode {
     Cpu,
     Mali,
     Paired,
+    Joint,
 }
 
 #[derive(Debug, Deserialize)]

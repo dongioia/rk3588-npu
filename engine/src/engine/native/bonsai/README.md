@@ -1,5 +1,7 @@
 # Resident Ternary Bonsai on Cortex-A76
 
+[T5.39 · QKV and attention gate](runtime/RECURRENT.md)
+
 [T5.38 · Paired gate and up during decode](runtime/GROUP.md)
 
 [T5.37 · Single-token Mali decode](runtime/SINGLE.md)

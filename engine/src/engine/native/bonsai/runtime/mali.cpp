@@ -38,17 +38,17 @@ static_assert(sizeof(W)==18 && sizeof(X)==34);
 // The graph serializes projections. Different groups never alias weight slots.
 template<class Queue,int N,int Blocks,int Group>
 static void project(int rows,const void *weights,const void *input,float *out) {
-    const bool paired=rows==-1;
+    const bool paired=rows<0;
     auto pair=paired?static_cast<const tb_pair*>(weights):nullptr;
     if (paired) rows=1;
     static Queue queue(128,N,2*Blocks,1);
     static std::map<const void*,unsigned> slots;
-    static_assert(Queue::prefix==N*Blocks*20);
+    static_assert(Queue::prefix==(Group==2?6144:N)*Blocks*20);
     require(rows!=1 || queue.single,"integer dot unavailable");
     if (out) {
         queue.finish_work();
         if (paired) {
-            for (int i=0;i<2;i++) memcpy(pair->output[i],(float*)queue.ptr[2]+N*i,N*sizeof(float));
+            for (int i=0;i<2;i++) memcpy(pair->output[i],(float*)queue.ptr[2]+N*i,(i && Group==2?2048:N)*sizeof(float));
             return;
         }
         for (int i=0;i<rows;i++)
@@ -71,7 +71,23 @@ static void project(int rows,const void *weights,const void *input,float *out) {
         return slot;
     };
     unsigned slot=pack(paired?pair->weight[0]:weights);
-    if (paired) require(pack(pair->weight[1])==slot+1,"nonadjacent FFN weights");
+    if constexpr (Group==2) {
+        static std::map<unsigned,const void*> gates;
+        if (paired) {
+            auto [it,fresh]=gates.emplace(slot,pair->weight[1]);
+            require(it->second==pair->weight[1],"gate mismatch");
+            if (fresh) {
+                auto dst=queue.weight(slot)+5*N*Blocks;
+                auto w=static_cast<const W*>(pair->weight[1]);
+                for (int j=0;j<2048;j++) for (int b=0;b<Blocks;b++) {
+                    auto &v=w[j*Blocks+b];
+                    for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*2048+j,v.codes+4*t,4);
+                    float scale=v.scale;
+                    memcpy(dst+(5*b+4)*2048+j,&scale,4);
+                }
+            }
+        }
+    } else if (paired) require(pack(pair->weight[1])==slot+1,"nonadjacent FFN weights");
     auto x=static_cast<const X*>(input);
     auto dst=static_cast<int32_t*>(queue.ptr[0]);
     for (int u=0;u<rows*2*Blocks;u++) {
@@ -87,6 +103,10 @@ extern "C" int bonsai_submit(int group,int rows,const void *w,const void *x,floa
     try {
         if (group==5 && rows==1) {
             project<ff::IntegerQueue,6144,64,0>(-1,w,x,out);
+            return 1;
+        }
+        if (group==6 && rows==1) {
+            project<qkv::IntegerQueue,4096,64,2>(-1,w,x,out);
             return 1;
         }
         using Job=void(*)(int,const void*,const void*,float*);

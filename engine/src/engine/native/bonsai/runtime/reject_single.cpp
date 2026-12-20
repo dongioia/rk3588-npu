@@ -9,7 +9,7 @@ extern "C" int bonsai_submit(int group,int rows,const void *w,const void *x,floa
     static auto real=lib?reinterpret_cast<decltype(&bonsai_submit)>(
         dlsym(lib,"bonsai_submit")):nullptr;
     if (!real || !real(group,rows,w,x,out)) return 0;
-    if (rows==1 && (group==0 || group==5) && out) {
+    if (rows==1 && (group==0 || group==5 || group==6) && out) {
         out[0]=1e30f;
         return 0;
     }

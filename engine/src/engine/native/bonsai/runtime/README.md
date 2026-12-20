@@ -11,6 +11,12 @@ The engine selects the placement and adds its own packed ARM
 and Vulkan kernels. I did not change the Qwen HTTP service,
 install a daemon or enable Rocket for this model.
 
+For 64-token prompts I also tested [joint decode](RECURRENT.md).
+Set "decode" to "joint" or use Decode::Joint in Rust. I count
+both types of pair in decode_pairs. A complete step has 32 FFN
+pairs and 24 QKV pairs. I keep the gate in a private buffer until
+its original graph node. The default remains CPU.
+
 ## Build and run
 
 I used the [9B base GGUF](../../../../../../conversion/bonsai.md)

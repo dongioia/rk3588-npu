@@ -30,6 +30,7 @@ static int submit(int group,int rows,const void *w,const void *q,float *out) {
     }
     if (!out) ++submissions;
     else if (group==5) { calls[0]+=2; ++pairs; }
+    else if (group==6) { ++calls[2]; ++calls[3]; ++pairs; }
     else ++calls[group];
     return 1;
 }
@@ -115,7 +116,7 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     const bool cpu=req.value("cpu",false);
     const int n=in.size(), nv=llama_vocab_n_tokens(vocab);
     const auto decode=req.value("decode",std::string("auto"));
-    if (decode!="auto" && decode!="cpu" && decode!="mali" && decode!="check" && decode!="paired" && decode!="paired-check")
+    if (decode!="auto" && decode!="cpu" && decode!="mali" && decode!="check" && decode!="paired" && decode!="paired-check" && decode!="joint" && decode!="joint-check")
         throw std::invalid_argument("invalid decode mode");
     const bool timing=req.value("timing",false);
     Timer pre{timing}, gen{timing};
@@ -137,11 +138,12 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     const bool pre_failed=failed;
     calls={};
     pairs=submissions=0;
-    const bool paired=decode=="paired" || decode=="paired-check";
+    const bool joint=decode=="joint" || decode=="joint-check";
+    const bool paired=joint || decode=="paired" || decode=="paired-check";
     const bool single=automatic && !cpu && gpu && !failed &&
                       (paired || decode=="mali" || decode=="check");
-    const bool verify=decode=="check" || decode=="paired-check";
-    mode(single?(paired?7:5)+int(verify):2);
+    const bool verify=decode=="joint-check" || decode=="check" || decode=="paired-check";
+    mode(single?(joint?9:paired?7:5)+int(verify):2);
     std::vector<llama_token> out;
     Digest digest;
     for (int i=0;i<limit;i++) {

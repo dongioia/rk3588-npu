@@ -23,6 +23,18 @@ s=s[:i]+'\n'+Path('split.inc').read_text()+s[i:]
 key='    struct ggml_tensor * node = cgraph->nodes[node_n];'
 i=s.index(key,s.index('static int ggml_cpu_try_fuse_ops('))+len(key)
 s=s[:i]+'\n'+Path('pair.inc').read_text()+s[i:]
+key='static int ggml_cpu_try_fuse_ops('
+s=s.replace(key,Path('recurrent.inc').read_text()+'\n'+key)
+key='    for (int node_n = 0; node_n < cgraph->n_nodes && atomic_load_explicit'
+assert s.count(key)==1
+s=s.replace(key,'    struct ggml_tensor *tb_pending=NULL;\n'+key)
+key='const int n_fused = ggml_cpu_try_fuse_ops'
+assert s.count(key)==1
+s=s.replace(key,"""bool done=(tb_enabled==9 || tb_enabled==10) && params.nth==4 &&
+            !params.use_ref && !cplan->abort_callback && params.wdata &&
+            params.wsize>=128*sizeof(block_q8_0) && tb_joint(&params,cgraph,node_n,&tb_pending);
+        const int n_fused = done ? -1 : ggml_cpu_try_fuse_ops""")
+s=s.replace("node_n += n_fused;\n        } else {","node_n += n_fused;\n        } else if (!done) {")
 patched=Path'''))
 
 # A fourth recorded shape shares the same coherent descriptors and packed
@@ -85,6 +97,12 @@ def single_queue(name, shader):
         change('shape<(single?4:3)', 'shape<(single?(slot+1<slots?5:4):3)')
         change('shape==3?single:pipeline', 'shape>=3?single:pipeline')
         change('cols/64,shape==3?1u:', 'shape==4?2*cols/64:cols/64,shape>=3?1u:')
+    if name=='qkv':
+        change('4096ULL','6144ULL')
+        change('recorded[4]', 'recorded[5]')
+        change('shape<(single?4:3)', 'shape<(single?5:3)')
+        change('shape==3?single:pipeline','shape>=3?single:pipeline')
+        change('cols/64,shape==3?1u:', 'shape==4?97u:cols/64,shape>=3?1u:')
     p.write_text(s)
 
 for name in ('four','qkv','square','down'):
