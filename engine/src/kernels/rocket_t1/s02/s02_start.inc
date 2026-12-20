@@ -7,6 +7,14 @@ namespace s02 {
 int initialize_runtime() noexcept;
 static thread_local bool active = false;
 bool selected() { return active && sequence::row; }
+// Keep the adapter's qualification pass, prefill and non-chain rows.
+static thread_local bool decode_chains = false;
+static thread_local uint64_t chain_calls = 0, planned_calls = 0;
+bool selected_chain() {
+    using namespace sequence;
+    return selected() || (decode_chains && row && !row_check && row->rows==1 &&
+                          row->bits==4 && row->pipeline==2 && row->calls==1);
+}
 bool selected_bridge() { return active; }
 bool fixture_w4_ready() {
     using namespace sequence;
@@ -36,7 +44,16 @@ int commit_w4(bool fixture) {
     return RK_NPU_OK;
 }
 int fixture_commit_w4() { return commit_w4(true); }
-int native_commit_w4() { return commit_w4(false); }
+int native_commit_w4(bool planned) {
+    const int rc=commit_w4(false);
+    if (!rc && decode_chains) {
+        // Each populated slot retires one job, including multi-task chains.
+        sequence::sent_jobs+=sequence::group_storage->front().segment.size();
+        ++chain_calls;
+        planned_calls+=planned;
+    }
+    return rc;
+}
 int nonchain_w4_key(NativeKey& key,unsigned wave,int waves,uint64_t& deadline,bool& fixture) {
     using namespace sequence;
     if (!row || row->bits!=4 || row->pipeline==2 || row->calls!=waves ||
@@ -128,12 +145,17 @@ extern "C" int rk_npu_v8_12_shadow_open(const char* device,uint64_t deadline,int
         if (shadow.enabled) return -1;
         const auto choice=s02::read_selection(), first=s02::cache_selection();
         if(choice.t1!=first.t1 || choice.fixture!=first.fixture)return -1;
-        if(choice.t1 && (s02::initialize_runtime() ||
+        const char* opt=std::getenv("RK_NPU_S02_DECODE_CHAINS");
+        if(opt && (std::strcmp(opt,"1") || choice.t1 || choice.fixture)) return -1;
+        const bool native=choice.t1 || opt;
+        if(native && (s02::initialize_runtime() ||
            (!choice.fixture && (!device || std::strcmp(device,s02::attention_node)))))return -1;
         if(choice.fixture)device=nullptr;
-        if(choice.t1 && device && s02::start_native(device))return -1;
+        if(native && device && s02::start_native(device))return -1;
         const int rc=s02_original_shadow_open(device,deadline,quiet);
         if (rc) { s02::close_native(); return rc; }
+        s02::decode_chains=opt!=nullptr;
+        s02::chain_calls=s02::planned_calls=0;
         s02::active=choice.t1;
         std::fprintf(stderr,"S02_SELECT mode=%s fixture=%d\n",rk_npu_s02_backend_mode()?s02::runtime_mode():"adapter",int(!device));
         return 0;
@@ -144,6 +166,12 @@ extern "C" int rk_npu_v8_12_shadow_open(const char* device,uint64_t deadline,int
 }
 extern "C" int rk_npu_v8_12_shadow_close() {
     const int rc=s02_original_shadow_close();
-    if(!rc) { s02::active=false; s02::close_native(); }
+    if(!rc) {
+        if(s02::decode_chains)
+            std::fprintf(stderr,"S02_DECODE mode=%s calls=%llu planned=%llu\n",s02::runtime_mode(),
+                         (unsigned long long)s02::chain_calls,(unsigned long long)s02::planned_calls);
+        s02::decode_chains=s02::active=false;
+        s02::close_native();
+    }
     return rc;
 }

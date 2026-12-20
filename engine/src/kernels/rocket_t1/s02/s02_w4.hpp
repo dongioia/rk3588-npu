@@ -12,6 +12,7 @@
 
 namespace s02 {
 bool selected();
+bool selected_chain();
 int nonchain_w4_key(NativeKey&,unsigned wave,int waves,uint64_t& deadline,bool& fixture);
 int nonchain_w4_partial(unsigned slot,size_t task,int wave,int col,int n,const int16_t*,int16_t*);
 int nonchain_w4_commit(unsigned wave);
@@ -321,7 +322,7 @@ int run_native_w4(Chain& p,const rknpu2_matmul_open::detail::I4Weights& weights,
     uint64_t deadline=0;
     if (native_w4_key(key,deadline)) return RK_NPU_ERR_SUBMIT;
     const auto call=make_w4_call(state,static_cast<const std::byte*>(wmem.vaddr),size_t(wmem.size));
-    return native_linear(key,call,deadline) ? RK_NPU_ERR_SUBMIT : native_commit_w4();
+    return native_linear(key,call,deadline) ? RK_NPU_ERR_SUBMIT : native_commit_w4(call.plan_id!=0);
 }
 
 // S02's existing engine fixture injects reference W4 partials rather than

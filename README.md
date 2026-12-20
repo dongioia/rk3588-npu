@@ -19,7 +19,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 
 ## Engine and Vulkan
 
-- **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace). The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse. I also have an optional [per-core W4 program cache](engine/src/kernels/rocket_t1/W4-PLAN.md). I verified the host code and kept it off pending device tests.
+- **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace). The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse. I also have an optional [per-core W4 program cache](engine/src/kernels/rocket_t1/W4-PLAN.md). I keep the standard adapter enabled. The experimental W4 plans saved less than 1% on full requests against the native control.
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
 
@@ -37,6 +37,16 @@ I report medians of three warm 512-input, 129-output requests. Throughput estima
 | --- | ---: | ---: | ---: | ---: |
 | llama.cpp CPU Q8_0 | 21.057 | 4.07 | 52.498 | 199.48 |
 | Rocket W4A8 | 5.580 | 6.77 | 24.480 | 22.57 |
+
+I also tested [native W4 decode chains](engine/src/kernels/rocket_t1/W4-PLAN.md#qwen35-4b-on-rocket) on three Rocket cores at 1 GHz and A76 cores 4–7 at 2.4 GHz. I used one boot per mode and three warm 512+129 requests per boot. These are medians. Off uses native chains without templates. I kept the standard adapter above as a separate historical result.
+
+| Native T1 | Prefill s | Input tok/s | Decode s | Decode tok/s | HTTP s | CPU s | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| off | 5.593 | 91.54 | 20.458 | 6.257 | 26.054 | 22.52 | 86.42 |
+| direct | 5.566 | 91.99 | 20.452 | 6.259 | 26.029 | 22.44 | 86.60 |
+| shared | 5.588 | 91.62 | 20.259 | 6.318 | 25.859 | 22.45 | 86.79 |
+
+I measured 128 model decode calls. CPU usage counts 100% per core. All three modes matched the archived W4A8 logits and sampled states during qualification. Every request matched all 129 IDs. Shared saved 0.75% in HTTP time versus off. I saw no meaningful reduction in CPU load.
 
 ### GGUF requests
 
