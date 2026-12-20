@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { int y[]; };
+
+// Inkling Q and gate share nine Q8_K activation blocks.
+void main(){
+    const int n=6144;
+    int j=int(gl_GlobalInvocationID.x);
+    for(int b=0;b<9;b++){
+        int sum=0, bias=0;
+        for(int g=0;g<16;g++){
+            int f=w[(80*b+64+g)*n+j];
+            int dot=0;
+            for(int k=0;k<4;k++){
+                int t=4*g+k;
+                int a=x[73*b+t], v=w[(80*b+t)*n+j];
+                for(int h=0;h<32;h+=8)
+                    dot+=bitfieldExtract(a,h,8)*bitfieldExtract(v,h,8);
+            }
+            sum+=dot*bitfieldExtract(f,0,8);
+            if(g%2==0)bias+=x[73*b+64+g/2]*(f>>8);
+        }
+        y[2*b*n+j]=bias;
+        y[(2*b+1)*n+j]=sum;
+    }
+}

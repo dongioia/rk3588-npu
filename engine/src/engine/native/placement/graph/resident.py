@@ -38,4 +38,11 @@ replace('        VkCommandBufferAllocateInfo alloc', '''        for(unsigned slo
         auto &cmd=recorded[slot];
         VkCommandBufferAllocateInfo alloc''')
 replace('check(vkEndCommandBuffer(cmd));', 'check(vkEndCommandBuffer(cmd));\n        }')
-p.write_text(s)
+replace('sizes[2]=size_t(rows)*cols*4*(cols==17920?12:1);',
+        'sizes[2]=size_t(rows)*cols*4*(cols==17920?12:cols==6144 && groups==80?18:1);')
+replace('sc.codeSize=sizeof(triad_spv);sc.pCode=triad_spv;', '''if(cols==6144 && groups==80){
+            sc.codeSize=sizeof(mixed_spv);sc.pCode=mixed_spv;
+        }else{
+            sc.codeSize=sizeof(triad_spv);sc.pCode=triad_spv;
+        }''')
+p.write_text('#include "mixed_spv.h"\n'+s)

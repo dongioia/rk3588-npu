@@ -76,3 +76,29 @@ decode step before reduction. This is an estimate for that layout.
 K512 reduces the output count but repeats each activation eight
 times. I would need exact reductions and coverage of the remaining
 operators before I could test a complete Rocket graph.
+
+## Mixed Inkling projections
+
+For the ISTA IQ3_S file I used the label ista-mixed. The original
+ista label still selects CPU pairing. The expert quantization in
+the file name does not identify the Q and gate matrix formats.
+Those matrices use Q4_K, Q5_K, Q6_K and IQ4_XS. I send both
+projections together only when both accept the same Q8_K input.
+
+I made a temporary copy of each 256-weight block, set its scales
+to one and its minima to zero, then used the pinned GGML decoder
+to recover the integer codes. I check that each value fits a signed
+byte exactly. I store 64 packed words and 16 scale and minimum
+words per block, with consecutive columns next to each other.
+The shader returns the integer dot and minimum correction per
+block. The largest conservative absolute dot bound is
+256 × 128 × 128 × 128, within INT32.
+
+I keep two FP32 factors per block on the host. The final reduction
+follows the A76 dot functions in this build. Q4_K subtracts the
+minimum term from the accumulator before adding the scaled dot
+with a second fused operation. Q5_K rounds the minimum product,
+subtracts it in a fused operation with the dot, then adds the
+result to the accumulator. Q6_K and IQ4_XS use one fused addition
+per block. Changing the compiler or the reference kernels calls
+for a fresh identity check. I did not move the routed experts.

@@ -90,7 +90,7 @@ static void requests(llama_model *model,llama_context *ctx,std::string label,con
         }else require(run.tokens==ref[i].tokens && run.answer==ref[i].answer &&
                      !memcmp(run.logits.data(),ref[i].logits.data(),count*4),"numerical mismatch");
         if(m=='R'||m=='S'){
-            int jobs=lx?28:label=="qwen"?56:label=="gemma"?34:only_cpu?0:30;
+            int jobs=lx?28:label=="qwen"?56:label=="gemma"?34:only_cpu?0:enable_mixed?48:30;
             fprintf(stderr,"jobs %d host %d steps %d failed %d\n",dispatched,host,steps,failed);
             require(!failed && dispatched==steps*jobs && host==steps*(only_cpu?48:label=="unsloth"?6:0),"coverage");
             require((m=='S' && jobs?copied>0:copied==0) && (!rep || !uploaded),"weight reuse");

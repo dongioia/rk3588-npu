@@ -23,6 +23,9 @@ range. The linked records include checks and individual times. I report the samp
 | [Inkling Unsloth](requests_unsloth.txt) | C | 10252.72 | 4889.15 | 15166.26 | 40786.38 | 19263.48 | 60090.84 | 14739–15591 |
 | Inkling Unsloth | S | 10248.43 | 6389.26 | 16662.13 | 40774.22 | 19561.78 | 60376.62 | 16231–17090 |
 | Inkling Unsloth | R | 10250.38 | 5386.66 | 15661.49 | 40780.64 | 18616.07 | 59437.42 | 15220–16114 |
+| [Inkling ISTA mixed](requests_ista-mixed.txt) | C | 11791.66 | 5018.44 | 16834.50 | 46917.97 | 19770.01 | 66728.48 | 16334–17341 |
+| Inkling ISTA mixed | S | 11788.11 | 8877.65 | 20690.15 | 46904.06 | 22113.79 | 69058.23 | 20191–21195 |
+| Inkling ISTA mixed | R | 11787.84 | 7074.52 | 18886.81 | 46900.15 | 20343.62 | 67284.40 | 18388–19387 |
 
 I kept lxask on CPU. Reusing 505,774,080 bytes across 28 gate
 and up pairs saved 469 ms per request over S. It still cost
@@ -59,3 +62,11 @@ but added 3.27% elapsed time. I kept C. All 20,405,916 FP32
 logits per timed variant, token IDs and text matched. CPU recovery
 passed. I discarded an earlier run when the frequency sampler
 missed its two-second limit during file loading.
+
+I used Inkling 2 Mini ISTA IQ3_S with the same 46 and 50 token
+inputs and 16 decode steps. I reused 424,673,280 bytes across
+48 visits to 24 physical pairs per step. R saved 8.72% elapsed
+time over S. It cost 12.19% more time and 0.83% more CPU time
+than C. All 20,405,916 FP32 logits per timed variant matched
+the reference along with the choices, text and recovery tests.
+I kept C. See the [mixed-format kernel](REQUESTS.md#mixed-inkling-projections).

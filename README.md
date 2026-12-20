@@ -82,6 +82,16 @@ For each file I checked all FP32 logits byte for byte, token IDs, text and CPU r
 
 [Model](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-IQ3_XXS.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_unsloth.txt) · 46/50 input tokens, 16 decode steps. 30 Mali and six CPU pairs per step.
 
+#### Inkling 2 Mini · ISTA IQ3_S
+
+| Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A76 | 11.792 | 4.07 | 5.018 | 3.19 | 16.835 | 66.728 |
+| A76 + Mali staged | 11.788 | 4.07 | 8.878 | 1.80 | 20.690 | 69.058 |
+| A76 + Mali resident | 11.788 | 4.07 | 7.075 | 2.26 | 18.887 | 67.284 |
+
+[Model](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/blob/f0da1097633dd7c2f5733e4077cff861be122245/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_ista-mixed.txt) · 46/50 input tokens, 16 decode steps. 48 Q/gate pairs per step using Q4_K, Q5_K, Q6_K and IQ4_XS.
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.

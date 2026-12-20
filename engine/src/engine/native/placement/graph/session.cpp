@@ -5,7 +5,11 @@
 #include <map>
 #include <fstream>
 #include <ctime>
+#include <type_traits>
+#include "mixed.inc"
+static bool enable_mixed=false;
 struct Bank {
+    std::vector<Factors> factors;
     unsigned slot=0;
     bool ready=false;
     std::vector<int> staged;
@@ -35,7 +39,9 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
     int k=a->ne[0],n=a->ne[1];
     bool ink=k!=1536;
     int width=n+b->ne[1];
-    auto &queue=queues[width];
+    bool mixed=enable_mixed && k==2304 && width==6144 &&
+               supported(a->type) && supported(b->type);
+    int key=mixed?-width:width;
     auto ta=ggml_get_type_traits_cpu(a->type);
     auto tb=ggml_get_type_traits_cpu(b->type);
     if(!ta || !tb || !ta->vec_dot || !tb->vec_dot || ta->vec_dot_type!=tb->vec_dot_type ||
@@ -45,7 +51,7 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
     alignas(64) unsigned char q[4096];
     if(ggml_row_size(ta->vec_dot_type,k)>sizeof(q))return 0;
     quant((const float*)input,q,k);
-    if(a->type!=b->type || a->type!=(ink?GGML_TYPE_Q8_0:GGML_TYPE_Q4_K)){
+    if(!mixed && (a->type!=b->type || a->type!=(ink?GGML_TYPE_Q8_0:GGML_TYPE_Q4_K))){
         // Mixed types can share one activation only with matching dot formats.
         for(int j=0;j<n;j++)
             ta->vec_dot(k,left+j,0,(char*)a->data+j*a->nb[1],0,q,0,1);
@@ -55,22 +61,25 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
         return 1;
     }
     try{
-        if(!queue)queue=std::make_unique<IntegerQueue>(1,width,ink?k/32:50,banks(width));
+        auto &queue=queues[key];
+        if(!queue)queue=std::make_unique<IntegerQueue>(1,width,mixed?80:ink?k/32:50,mixed?24:banks(width));
         auto &bank=slots[{a->data,b->data}];
-        size_t words=width*(ink?9*k/32:252);
+        size_t words=width*(mixed?720:ink?9*k/32:252);
         require(4*words==queue->pitch,"descriptor size");
         unsigned slot=0;
         if(route=='R'){
-            if(!bank.slot)bank.slot=++used[width];
+            if(!bank.slot)bank.slot=++used[key];
             slot=bank.slot;
         }
         if((slot && !bank.ready) || (!slot && bank.staged.empty())){
             if(!slot)bank.staged.resize(words);
+            if(mixed)bank.factors.resize(9*width);
             auto dst=slot?queue->weight(slot):bank.staged.data();
             for(int j=0;j<width;j++){
                 auto w=j<n?a:b;
                 auto src=(const char*)w->data+(j<n?j:j-n)*w->nb[1];
-                if(ink)pack8((const block_q8_0*)src,dst+j,width,k/32);
+                if(mixed)pack_mixed(w->type,src,dst+j,bank.factors.data()+9*j);
+                else if(ink)pack8((const block_q8_0*)src,dst+j,width,k/32);
                 else pack4((const block_q4_K*)src,dst+j,width);
             }
             if(slot){bank.ready=true;uploaded+=words*4;}
@@ -81,13 +90,26 @@ static int project(Tensor a,Tensor b,const void *input,float *left,float *right)
         }
         queue->cmd=queue->recorded[slot];
         auto x=(int*)queue->ptr[0];
-        if(ink)pack8((block_q8_0*)q,x,1,k/32);
+        if(mixed){
+            for(int r=0;r<9;r++){
+                const auto &v=((const block_q8_K*)q)[r];
+                memcpy(x+73*r,v.qs,256);
+                for(int g=0;g<8;g++)x[73*r+64+g]=v.bsums[2*g]+v.bsums[2*g+1];
+            }
+        }else if(ink)pack8((block_q8_0*)q,x,1,k/32);
         else pack_input((block_q8_K*)q,x);
         queue->submit_work();
         queue->finish_work();
         ++dispatched;
         if(reject){failed=true;return 0;}
-        if(ink){
+        if(mixed){
+            auto out=static_cast<const int*>(queue->ptr[2]);
+            for(int j=0;j<width;j++){
+                auto w=j<n?a:b;
+                (j<n?left:right)[j%n]=reduce_mixed(w->type,(const block_q8_K*)q,
+                                                  out+j,bank.factors.data()+9*j);
+            }
+        }else if(ink){
             memcpy(left,queue->ptr[2],n*4);
             memcpy(right,(float*)queue->ptr[2]+n,(width-n)*4);
         }else{
@@ -128,6 +150,7 @@ int main(int argc,char **argv){
     auto ctx=llama_init_from_model(model,cp);
     require(ctx,"context");
     int nv=llama_vocab_n_tokens(llama_model_get_vocab(model));
+    enable_mixed=std::string(argv[2])=="ista-mixed";
     bool cpu=std::string(argv[2])=="ista";
     if(argc==4) requests(model,ctx,argv[2],argv[3],install);
     else for(int seed:{31,111}){
