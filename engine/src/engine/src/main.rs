@@ -12,7 +12,16 @@ compile_error!(
 
 use std::{env, os::unix::process::CommandExt, process::Command};
 
+mod bonsai;
+
 fn main() {
+    if env::args_os().nth(1).is_some_and(|s| s == "bonsai") {
+        if let Err(error) = bonsai::run(env::args_os().skip(2)) {
+            eprintln!("Bonsai: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if let Err(error) = ensure_openmp_defaults() {
         eprintln!("Error: OpenMP startup: {error}");
         std::process::exit(1);

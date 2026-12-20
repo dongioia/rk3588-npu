@@ -16,6 +16,11 @@ I also tested a [resident lxask adapter](src/engine/native/lxask/README.md)
 with a split Q6_K output projection. I kept the four A76 cores as the
 default after measuring the hybrid path.
 
+I added the [resident Bonsai 9B command and Rust API](src/engine/native/bonsai/runtime/README.md).
+Build with `TARGET=bonsai` to install the local worker and its
+private GGML backend. The selector uses Mali for qualified prefill
+shapes and keeps an A76 fallback.
+
 ## Where it comes from
 
 The engine is a derivative of two projects by happyme531:

@@ -6,6 +6,7 @@ rust-version = "1.95"
 description = "Rust LLM inference on RK3588 using the open RKNPU2 driver"
 license = "AGPL-3.0-only"
 autoexamples = false
+default-run = "open_rknpu2_lm_infer"
 
 [features]
 default = ["all-models"]

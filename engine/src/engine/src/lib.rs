@@ -2,6 +2,8 @@ pub const PROJECT_NAME: &str = env!("RKNPU_PROJECT_NAME");
 
 pub mod api;
 pub mod bench;
+#[path = "bonsai_session.rs"]
+pub mod bonsai;
 pub mod cli;
 pub mod engine;
 #[cfg(feature = "inkling-cpu")]

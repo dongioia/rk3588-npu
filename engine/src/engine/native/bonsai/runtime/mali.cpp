@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include <vulkan/vulkan.h>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <stdexcept>
+#include <vector>
+#include "four_spv.h"
+#include "down_spv.h"
+
+#define INKLING_PLACE
+using Clock = std::chrono::steady_clock;
+static double ms(Clock::time_point t) {
+    return std::chrono::duration<double,std::milli>(Clock::now()-t).count();
+}
+static void require(bool ok,const char *msg) { if (!ok) throw std::runtime_error(msg); }
+namespace ff {
+#include "four_queue.inc"
+}
+namespace down {
+#include "down_queue.inc"
+}
+namespace qkv {
+#include "qkv_queue.inc"
+}
+namespace square {
+#include "square_queue.inc"
+}
+
+struct W { __fp16 scale; unsigned char codes[16]; };
+struct X { __fp16 scale; signed char codes[32]; };
+static_assert(sizeof(W)==18 && sizeof(X)==34);
+
+// The graph serializes projections. Different groups never alias weight slots.
+template<class Queue,int N,int Blocks,int Group>
+static void project(int rows,const void *weights,const void *input,float *out) {
+    static Queue queue(128,N,2*Blocks,1);
+    static std::map<const void*,unsigned> slots;
+    static_assert(Queue::prefix==N*Blocks*20);
+    if (out) {
+        queue.finish_work();
+        for (int i=0;i<rows;i++)
+            memcpy(out+2*N*i,(float*)queue.ptr[2]+N*i,N*sizeof(float));
+        return;
+    }
+    auto [it,fresh]=slots.emplace(weights,unsigned(slots.size()+1));
+    unsigned slot=it->second;
+    if (fresh) {
+        auto dst=queue.weight(slot);
+        auto w=static_cast<const W*>(weights);
+        for (int j=0;j<N;j++) for (int b=0;b<Blocks;b++) {
+            const auto &v=w[j*Blocks+b];
+            for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*N+j,v.codes+4*t,4);
+            float scale=v.scale;
+            memcpy(dst+(5*b+4)*N+j,&scale,4);
+        }
+    }
+    auto x=static_cast<const X*>(input);
+    auto dst=static_cast<int32_t*>(queue.ptr[0]);
+    for (int u=0;u<rows*2*Blocks;u++) {
+        memcpy(dst+9*u,x[u].codes,32);
+        float scale=x[u].scale;
+        memcpy(dst+9*u+8,&scale,4);
+    }
+    queue.cmd=queue.recorded[rows==32?0:rows==64?1:2][slot];
+    queue.submit_work();
+}
+
+extern "C" int bonsai_submit(int group,int rows,const void *w,const void *x,float *out) noexcept {
+    try {
+        using Job=void(*)(int,const void*,const void*,float*);
+        static const Job jobs[]={
+            project<ff::IntegerQueue,6144,64,0>, project<down::IntegerQueue,2048,192,1>,
+            project<qkv::IntegerQueue,4096,64,2>, project<square::IntegerQueue,2048,64,3>,
+            project<square::IntegerQueue,2048,64,4>};
+        require(group>=0 && group<5 && (rows==64 || (!group && (rows==32 || rows==128))),"shape");
+        jobs[group](rows,w,x,out);
+        return 1;
+    } catch (const std::exception &e) {
+        std::fprintf(stderr,"Mali disabled (%s)\n",e.what());
+        return 0;
+    }
+}

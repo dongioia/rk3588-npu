@@ -1,0 +1,36 @@
+enter auto
+text cpu ok
+enter auto 0 0 B
+verified auto 0 0 64 B 62 31 32 24 24
+enter auto 1 1 R
+verified auto 1 1 32 R 62 0 0 0 0
+enter auto 2 2 R
+verified auto 2 2 128 R 62 0 0 0 0
+enter auto 3 5 B
+verified auto 3 5 64 B 62 31 32 24 24
+enter auto 4 0 cpu
+verified auto 4 0 64 cpu 0 0 0 0 0
+enter auto 5 0 B
+verified auto 5 0 64 B 62 31 32 24 24
+complete auto
+enter cpu
+enter cpu 0 0 cpu
+verified cpu 0 0 64 cpu 0 0 0 0 0
+complete cpu
+enter no-device
+enter no-device 0 0 cpu-recovery
+verified no-device 0 0 64 cpu-recovery 0 0 0 0 0
+enter no-device 1 1 cpu
+verified no-device 1 1 32 cpu 0 0 0 0 0
+complete no-device
+enter no-plugin
+enter no-plugin 0 0 cpu
+verified no-plugin 0 0 64 cpu 0 0 0 0 0
+complete no-plugin
+enter reject-output
+enter reject-output 0 0 cpu-recovery
+verified reject-output 0 0 64 cpu-recovery 0 0 0 0 0
+enter reject-output 1 1 cpu
+verified reject-output 1 1 32 cpu 0 0 0 0 0
+complete reject-output
+complete

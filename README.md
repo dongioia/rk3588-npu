@@ -6,6 +6,20 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.36 · Resident Bonsai 9B in the engine
+
+I closed the [T5.35 exploration](engine/src/engine/native/bonsai/T535.md).
+The [engine command and Rust session](engine/src/engine/native/bonsai/runtime/README.md)
+now accept real text and token IDs. I select B for 64 input tokens
+and R for 32 or 128. Other lengths and generation use the A76s.
+If Mali fails I recompute the missing columns on CPU and keep the
+session on CPU. The Qwen HTTP service stays unchanged.
+
+I [checked the selector and recovery](engine/src/engine/native/bonsai/runtime/checks.txt)
+on a ROCK 5B+ running S104-P. All 204 greedy choices and logit
+digests matched the independent reference. I kept the earlier
+performance figures below. This integration adds no new timings.
+
 ## T5.35 · Attention gate and SSM output on Mali
 
 I [tested both projections](engine/src/engine/native/bonsai/SSM9.md)

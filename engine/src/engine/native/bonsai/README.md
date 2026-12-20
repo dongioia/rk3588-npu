@@ -1,5 +1,7 @@
 # Resident Ternary Bonsai on Cortex-A76
 
+[T5.36 · Resident command, Rust API and CPU recovery](runtime/README.md)
+
 [T5.34 · Packed prefill and decode, Vulkan and Rocket comparisons](PANELS.md)
 
 ## Earlier prefill experiments

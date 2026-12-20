@@ -6,6 +6,7 @@
 #   OUT               build directory (default: ./build)
 #   TARGET            mtp_bench (default) or server; server builds the
 #                     open_rknpu2_lm_infer binary with the serve command
+#   TARGET=bonsai     optional resident Bonsai engine, requires K (GGML tree)
 #   ROCKET_USERSPACE  rocket-userspace checkout
 #                     (default: ./third_party/rocket-userspace)
 #   CARGO_FLAGS       extra cargo flags (default: --locked)
@@ -17,9 +18,10 @@ rocket=${ROCKET_USERSPACE:-$here/third_party/rocket-userspace}
 extra=$here/extra
 read -r -a cargo_flags <<< "${CARGO_FLAGS:---locked}"
 case $target in
+    bonsai) exec bash "$here/src/engine/native/bonsai/runtime/build.sh" "$out/target/release" ;;
     mtp_bench) cargo_select=(--example mtp_bench); out_bin=examples/mtp_bench ;;
     server) cargo_select=(--bin open_rknpu2_lm_infer); out_bin=open_rknpu2_lm_infer ;;
-    *) echo "unknown TARGET: $target; use mtp_bench or server" >&2; exit 1 ;;
+    *) echo "unknown TARGET: $target; use mtp_bench, server or bonsai" >&2; exit 1 ;;
 esac
 test -f "$rocket/CMakeLists.txt" || {
     echo "rocket-userspace not found: run git submodule update --init" >&2
