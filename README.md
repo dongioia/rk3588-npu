@@ -23,7 +23,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
 
-I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) now targets packed ARM and Mali kernels on Qwen and Gemma.
+I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) uses the [faster ARM controls](engine/src/engine/native/placement/graph/ARM.md) to evaluate Mali kernels.
 
 ## Models and performance
 
@@ -50,9 +50,13 @@ I measured 128 model decode calls. CPU usage counts 100% per core. All three mod
 
 ### GGUF requests
 
-I measured two prompts three times each on S104-P, cores 4–7 at 2.4 GHz, Mali at 1 GHz and Rocket unloaded. I used greedy sampling, a fresh context and CPU prefill. **Staged** copies packed pairs per visit. **Resident** reuses them. Times are means in seconds. Rates divide total processed tokens by total phase time. Request time includes tokenization, sampling, logit capture and rendering. CPU time sums all threads. I exclude model loading and warm-up.
+For the staged and resident comparisons I measured two prompts three times each on S104-P, cores 4–7 at 2.4 GHz, Mali at 1 GHz and Rocket unloaded. I used greedy sampling, a fresh context and CPU prefill. **Staged** copies packed pairs per visit. **Resident** reuses them. Times are means in seconds. Rates divide total processed tokens by total phase time. Request time includes tokenization, sampling, logit capture and rendering. CPU time sums all threads. I exclude model loading and warm-up.
 
 For each file I checked all FP32 logits byte for byte, token IDs, text and CPU recovery on the current and next requests. [Protocol](engine/src/engine/native/placement/graph/REQUESTS.md) · [Individual timings and ranges](engine/src/engine/native/placement/graph/MEASUREMENTS.md). **CPU gave the shortest requests** on this sample. Resident Mali cut CPU time most on Qwen and Gemma.
+
+For the [first request on ARM](engine/src/engine/native/placement/graph/ARM.md) I used a new process per run and a warm file cache. Each candidate appears below its own control. Control numbers identify builds. Each path ran first twice. I averaged four pairs on the first prompt per file, including model and context setup in the last two time columns. Peak RSS is the mean process high-water mark. All sampled logits, IDs and text matched exactly. Stock GGML repacking changed logits on all three files, so I excluded it from timing.
+
+I use packed Q4_K weights for the experimental lxask control and four-row activation packing for Q8_0. Copying all eligible Q8_0 weights cost more than it saved on the first request. The four cores stayed busy during inference. The savings came from running them for less time. I kept the defaults unchanged. [Individual runs](engine/src/engine/native/placement/graph/arm_runs.txt).
 
 #### Qwen3.5 4B · Q8_0
 
@@ -61,6 +65,15 @@ For each file I checked all FP32 logits byte for byte, token IDs, text and CPU r
 | A76 | 3.171 | 13.72 | 3.780 | 4.23 | 6.967 | 27.565 |
 | A76 + Mali staged | 3.171 | 13.72 | 10.166 | 1.57 | 13.353 | 26.573 |
 | A76 + Mali resident | 3.172 | 13.72 | 4.722 | 3.39 | 7.909 | 21.281 |
+
+| First request | Prefill s | In tok/s | Decode s | Out tok/s | Request s | Init + request s | CPU s incl. init | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control 4 | 3.198 | 13.76 | 3.785 | 4.23 | 6.999 | 7.659 | 28.309 | 4549.9 |
+| Weights | 2.669 | 16.49 | 3.722 | 4.30 | 6.406 | 7.718 | 28.520 | 8810.7 |
+| Control 5 | 3.198 | 13.76 | 3.784 | 4.23 | 6.998 | 7.653 | 28.306 | 4550.1 |
+| Registers | 2.998 | 14.68 | 3.779 | 4.23 | 6.792 | 7.444 | 27.493 | 4549.1 |
+| Control 6 | 3.197 | 13.76 | 3.781 | 4.23 | 6.994 | 7.642 | 28.289 | 4548.8 |
+| Activations | 2.659 | 16.55 | 3.778 | 4.24 | 6.452 | 7.101 | 26.137 | 4556.1 |
 
 [Model](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q8_0.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_qwen.txt) · 44/43 input tokens, 16 decode steps. 32 FFN pairs and 24 QKV/gate pairs per step.
 
@@ -72,6 +85,15 @@ For each file I checked all FP32 logits byte for byte, token IDs, text and CPU r
 | A76 + Mali staged | 2.808 | 16.56 | 8.217 | 1.95 | 11.049 | 23.417 |
 | A76 + Mali resident | 2.808 | 16.56 | 4.061 | 3.94 | 6.892 | 19.482 |
 
+| First request | Prefill s | In tok/s | Decode s | Out tok/s | Request s | Init + request s | CPU s incl. init | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control 4 | 2.720 | 16.54 | 3.333 | 4.80 | 6.076 | 6.709 | 24.613 | 4319.6 |
+| Weights | 2.316 | 19.43 | 3.250 | 4.92 | 5.589 | 6.855 | 25.125 | 8251.9 |
+| Control 5 | 2.717 | 16.56 | 3.356 | 4.77 | 6.095 | 6.725 | 24.696 | 4319.1 |
+| Registers | 2.602 | 17.29 | 3.323 | 4.82 | 5.948 | 6.576 | 24.122 | 4318.7 |
+| Control 6 | 2.721 | 16.54 | 3.336 | 4.80 | 6.079 | 6.718 | 24.650 | 4321.7 |
+| Activations | 2.450 | 18.37 | 3.329 | 4.81 | 5.802 | 6.434 | 23.531 | 4325.7 |
+
 [Model](https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/blob/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q8_0.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_gemma.txt) · 45/48 input tokens, 16 decode steps. 34 gate/up pairs per step. [W4 conversion checks](conversion/gemma-quality.md) are separate.
 
 #### lxask Round 4 · Q4_K_M
@@ -82,6 +104,8 @@ For each file I checked all FP32 logits byte for byte, token IDs, text and CPU r
 | A76 + Mali staged | 3.188 | 31.53 | 3.357 | 2.09 | 6.556 | 16.607 |
 | A76 + Mali resident | 3.187 | 31.53 | 2.888 | 2.42 | 6.087 | 16.139 |
 
+With both contexts loaded I measured 2.783 s per fresh request for the earlier serial pack and 2.556 s for parallel packing with the revised SDOT loop, against 3.584 and 3.589 s respectively. [Two-prompt results and longer inputs](engine/src/engine/native/placement/graph/ARM.md#fresh-contexts-with-the-models-loaded).
+
 I also tested [prefix reuse on the A76s](engine/src/engine/native/placement/graph/PREFIX.md) in a separate build. I ran each question four times per path in alternating order. I checked every FP32 logit, ID and rendered byte against the unsplit prompt. I kept 91 prompt IDs in the same session. Input rates count only newly evaluated rows.
 
 | A76, same build | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
@@ -90,6 +114,11 @@ I also tested [prefix reuse on the A76s](engine/src/engine/native/placement/grap
 | Prefix hit | 0.324 | 29.35 | 0.382 | 18.31 | 0.715 | 2.808 |
 
 The first request still needs full prefill. With a hit I measured 0.611 s for the date and 0.819 s for disk space. This option is experimental. [Runs, misses and independent questions](engine/src/engine/native/placement/graph/prefix.txt).
+
+| First request | Prefill s | In tok/s | Decode s | Out tok/s | Request s | Init + request s | CPU s incl. init | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control 4 | 3.150 | 31.43 | 0.332 | 18.09 | 3.492 | 3.825 | 14.191 | 1168.4 |
+| Weights | 2.137 | 46.34 | 0.323 | 18.56 | 2.470 | 2.942 | 10.680 | 1758.5 |
 
 [Model](https://github.com/arxhr007/lxask/releases/download/v1.5.18/lxask-round4-Q4_K_M.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_lxask.txt) · 99/102 input tokens, 6/8 decode steps. 28 gate/up pairs per step. [Rocket still needs CPU work](engine/src/engine/native/lxask/PAIRED.md).
 

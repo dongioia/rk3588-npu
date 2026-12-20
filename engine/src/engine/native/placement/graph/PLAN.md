@@ -1,6 +1,6 @@
 # Small-model inference plan
 
-I will next compare packed CPU prefill and signed integer dots on Qwen and Gemma. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
+I will next test signed integer dots on a Gemma gate/up pair against the faster ARM control. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
 
 ## How much work has to disappear?
 
@@ -24,9 +24,9 @@ I tested [prefix reuse](PREFIX.md) on the full CPU graph. Reusing 91 IDs brought
 
 The measured build had GGML_CPU_REPACK enabled, but [the loader](session.cpp) sets use_extra_bufts to false. The pinned [model loader](https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/src/llama-model.cpp#L1394) and [ARM repack choices](https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/ggml/src/ggml-cpu/repack.cpp#L5019) make this a testable difference.
 
-I will first run CPU alone with and without extra buffers on lxask Q4_K and both 4B Q8_0 files. I will verify the selected buffer and kernel per tensor. A changed flag alone proves nothing. I will measure first pack, RSS, prompt rows per second and generation separately. I will check one row, a full tile, a partial tile and the actual 43–48 and 99–102 token prompts before extending to 128 and 256 tokens. For the two 4B models I will keep the original 16-step sample and add a separate longer generation case. I will compare 16 and 64 steps on matched prompts, reporting early stops separately.
+I tested [ARM layouts and complete requests](ARM.md). Stock repacking changed logits on all three files. For fresh requests I will use four-column Q4_K packing on lxask and four-row activation packing with the original Q8_0 weights on Qwen and Gemma. Including setup, these cuts were 23.07%, 7.09% and 4.23% respectively. I will keep the ordinary CPU control as well. The lxask copy needs about 590 MiB more at peak.
 
-I will keep the [graph hook](hook.inc) off for repacked weights. Its pointer arithmetic assumes ordinary GGUF rows. If the stock packed kernels change accumulation order, I will try a CPU tile over multiple input rows that shares weight reads but keeps each row's original scale, lane order and rounding. The faster exact control becomes the baseline for further placement tests.
+I kept the [Vulkan hook](hook.inc) off for these tests. It expects ordinary GGUF rows. The Q8_0 paths preserve those rows. I still need to check both paths together before drawing conclusions about concurrent execution.
 
 ## 3. Give Mali useful work while the A76s run
 
@@ -39,7 +39,7 @@ I checked the archived modules with spirv-dis. The [paired shader](../transfer/p
 
 1. Start with one real Gemma gate/up pair, then Qwen FFN and QKV/gate. Compare the current shader with packed signed dots at the same layout and dispatch count. Reuse the [feature check](../../bonsai/runtime/prepare.py), validate SPIR-V and preserve the four lanes, even/odd sums and FP32 rounding. Keep the portable path when the feature is absent.
 2. The [current callback](session.cpp) submits and waits before it returns. Other workers meet at a barrier. I will measure input preparation, wait and reduction separately. I will split disjoint output columns between Mali and A76, issue the GPU part first and join before the first consumer. I will compare 0%, 25%, 50%, 75% and 100% GPU columns on one pair. I will reject a split if concurrent memory traffic erases the isolated gain.
-3. I will test the winning split on the graph only if it beats the faster CPU pair including synchronization. For a 5% shorter whole request than the original C, with CPU prefill and overhead fixed at C, the current R decode would need to shrink by 27.33% on Qwen or 25.49% on Gemma. I will recompute those limits after changing the CPU control.
+3. I will test the winning split on the graph only if it beats the faster CPU pair including synchronization. To cut the new loaded CPU request by 5% with prefill and other costs unchanged, the old resident decode would need to shrink by 26.24% on Qwen and 24.80% on Gemma. I used 1 − (new CPU decode − 0.05 × new CPU request) / old resident decode. I used the two-prompt means for build 6 and the prior 4.722 and 4.061 s resident means. This is a target across builds.
 
 For lxask the current shader writes 12 integers per output and one worker revisits the original Q4_K blocks for scales. Across 28 pairs of 17,920 outputs, that is 22.97 MiB of logical partials and 3,010,560 block visits per step. A contiguous FP16 scale and minimum array would cost 11.48 MiB. These counts exclude cache effects. I will defer this layout until an isolated projection can justify the large decode gap. For Inkling I will test the same dot primitive before adding new expert copies. I will leave Bonsai's qualified shapes alone.
 
