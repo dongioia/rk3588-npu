@@ -1,5 +1,7 @@
 # Resident Ternary Bonsai on Cortex-A76
 
+[T5.40b · Joint decode on 27B](runtime/WIDE.md)
+
 [T5.39 · QKV and attention gate](runtime/RECURRENT.md)
 
 [T5.38 · Paired gate and up during decode](runtime/GROUP.md)

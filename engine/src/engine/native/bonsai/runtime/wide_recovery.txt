@@ -1,0 +1,6 @@
+start wide-recovery
+enter 0 joint 1
+verified 0 joint 1
+enter 0 joint 1
+verified 0 joint 1
+complete

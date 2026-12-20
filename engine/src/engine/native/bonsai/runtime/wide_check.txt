@@ -1,0 +1,6 @@
+start wide-check
+enter 0 joint-check 1
+verified 0 joint-check 1
+enter 0 joint 16
+verified 0 joint 16
+complete

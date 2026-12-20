@@ -6,6 +6,31 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.40b · Bonsai 27B at 240 submissions per step
+
+I [ported joint decode to 27B Q2_0](engine/src/engine/native/bonsai/runtime/WIDE.md).
+After two swap guard stops I removed the duplicate CPU panels
+and verified CPU recovery with the smaller layout.
+
+I used one ROCK 5B+ (S104-P), cores 4–7 at 2.4 GHz and Mali-G610
+at 1 GHz with Rocket unloaded. I primed the resident graph with
+one step. I ran one pair per text at 64+16, paired first on Porto
+and joint first on Queue. Across the four measured requests all
+68 choices and FP32 digests covering 16,885,760 logits matched
+stock GGML. These are forward times. I excluded model loading,
+selection and verification.
+
+| Path | Prefill s | Decode s | Forward s | CPU prefill s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Paired, 288 | 22.1801 | 11.2418 | 33.4218 | 78.7207 | 39.6861 | 118.4068 |
+| Joint, 240 | 22.1813 | 10.7151 | 32.8964 | 78.6859 | 39.2120 | 117.8978 |
+
+Forward times ranged from 33.396 to 33.448 s paired and 32.887
+to 32.906 s joint. Decode time fell 4.69% and process CPU time
+during decode fell 1.19%. Average busy cores rose from 3.53 to
+3.66. I keep joint optional. Two pairs on one board give me a
+preliminary result.
+
 ## T5.40a · Paired projections on Inkling and lxask
 
 I [tested two more Mali kernels](engine/src/engine/native/placement/transfer/README.md)
