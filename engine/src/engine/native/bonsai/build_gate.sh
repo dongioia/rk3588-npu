@@ -26,6 +26,12 @@ else
     provider="$src/../placement/bundle.py"
 fi
 flags=()
+ledger="$d/w8-ledger.o"
+if [[ ${BONSAI_CHAIN:-0} == 1 ]]; then
+    BONSAI_LANES=1
+    cp "$src/chain.inc" .
+    flags+=(-DBONSAI_CHAIN)
+fi
 if [[ ${BONSAI_LANES:-0} == 1 ]]; then
     [[ ${BONSAI_PROFILE:-0} != 1 && ${BONSAI_MEMORY:-0} != 1 ]] || exit 2
     cp "$src/lanes.inc" .
@@ -43,11 +49,16 @@ printf '%s  %s\n' 53e0496bc5b7aadb9446dd9f28bb087a195b9bf1fd8ed9e59844d654fcbb3a
  098038889d90a514b326b929b756941c936efe4856841648bcc7d8f7497b72f2 "$d/w8-ledger.o" | sha256sum -c -
 glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB gate_provider.py "$r/src/rocket_prepacked_int8.c"
+if [[ ${BONSAI_CHAIN:-0} == 1 ]]; then
+    python3 -IB "$src/chain.py" "$engine/extra/w8-ledger.c"
+    cc -O2 -std=c11 -c chain-ledger.c -o chain-ledger.o
+    ledger=chain-ledger.o
+fi
 cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
     -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o
 objcopy --redefine-syms="$d/w8-syms" planes.o p.o
 g++ "${flags[@]}" -DINK_ACCUMULATE -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -DINKLING_ROCKET -I. \
  -I"$k/src/ggml/include" -I"$k/src/ggml/src" -Wno-missing-field-initializers -D_GLIBCXX_ASSERTIONS \
- -ffp-contract=off gate.cpp p.o "$d/w8-ledger.o" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
+ -ffp-contract=off gate.cpp p.o "$ledger" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
  -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" -lggml -lggml-cpu -lggml-base -lvulkan -pthread -o bundled
 python3 -IBu a76.py host.freq ./bundled host "$inputs"

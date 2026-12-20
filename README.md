@@ -6,6 +6,19 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Hardware chains cut the Rocket gate time by 13.30%
+
+On my ROCK 5B+ running the patched v7.4-rc4 kernel I kept 192 submits
+and 1,536 tasks per resident Bonsai 9B prefill gate (M64 K4096 N2304).
+At 1 GHz, Rocket averaged 120.50 ms grouped and 104.47 ms chained.
+Interrupts dropped from 1,536 to 192. With worker clocks enabled I
+measured 120.88 and 108.35 ms. The four A76 cores at 2.4 GHz took
+15.51 ms. I used eight timed pairs across Porto and Queue. All 147,456
+FP32 values matched GGML byte for byte on every run. I prefer chains
+for this Rocket test. The full model paths and the prefill, generation
+and request figures stay unchanged.
+[Measurements, spread and replay](engine/src/engine/native/bonsai/CHAIN.md)
+
 ## T13(a) · I matched 2,000 Rocket jobs across two observers
 
 On a separate v7.4-rc4 tracing build for the ROCK 5B+, I timed

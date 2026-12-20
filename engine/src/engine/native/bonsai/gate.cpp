@@ -96,6 +96,9 @@ extern "C" void ink_reduce(int,int first,int count,const int32_t *p){
 #include "memory.inc"
 #elif defined(BONSAI_LANES)
 #include "lanes.inc"
+#ifdef BONSAI_CHAIN
+#include "chain.inc"
+#endif
 #endif
 int main(int argc,char **argv)try{
     if(argc!=3)return 2;
@@ -154,6 +157,15 @@ int main(int argc,char **argv)try{
             mode=m;
             reverse_order=(r+text)%2;
             if(m=='W'||m=='E')std::fill(second.begin(),second.end(),NAN);
+#elif defined(BONSAI_CHAIN)
+        for(int r=0;r<(live?5:1);r++)for(char m:std::string((r+text)%2?"HGhgA":"AghGH")){
+            mode='t';
+            chain_enabled=m=='h'||m=='H';
+            chain_profile=m=='G'||m=='H';
+            uint64_t base[2];
+            g1w8_ledger(base);
+            Irqs before{};
+            if(live && m!='A')before=read_irqs();
 #elif defined(BONSAI_LANES)
         for(int r=0;r<(live?5:1);r++)for(char m:std::string((r+text)%2?"tlrTLRVA":"AVRLTrlt")){
             mode=m;
@@ -194,6 +206,8 @@ int main(int argc,char **argv)try{
                 require(!memcmp(second.data(),ref.data(),M*N*sizeof(float)),"RAM identity");
                 report(text,r);
             }
+#elif defined(BONSAI_CHAIN)
+            if(live && m!='A')chain_report(text,r,m,before,base);
 #elif defined(BONSAI_LANES)
             if(m=='R'||m=='L'||m=='T'){
                 std::cout<<"lanes "<<text<<" "<<r<<" "<<m;
@@ -216,7 +230,7 @@ int main(int argc,char **argv)try{
     }
     uint64_t counts[2]{};
     g1w8_ledger(counts);
-#ifdef BONSAI_MEMORY
+#if defined(BONSAI_MEMORY) || defined(BONSAI_CHAIN)
     constexpr int paths=4;
 #elif defined(BONSAI_LANES)
     constexpr int paths=6;
