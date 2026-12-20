@@ -6,6 +6,28 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.32 · Inkling K256 accumulation
+
+[How I kept the original rounding](engine/src/engine/native/placement/ACCUMULATE.md) ·
+I moved the integer sums for eight groups into each K256 NPU task.
+Median time for one gate/up projection fell from 26.18 to 7.66 ms
+against T5.31 on the same boot. Packed A76 still won at 5.07 ms.
+I kept the CPU default.
+
+I tested 109 rows with resident weights on a ROCK 5B+. CPU 4–7 ran
+at 2.4 GHz and Rocket at 1 GHz. Every output matched GGML bit for bit.
+Each row covers 12 timed calls after warm-up. These are prefill
+projection timings. I did not measure full requests or decode here.
+
+
+| Mode | Work | Submissions | Tasks | Min ms | Median ms | Max ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A | Packed A76 | 0 | 0 | 5.043 | 5.066 | 5.523 |
+| B | T5.31, K32 | 27 | 216 | 21.262 | 26.182 | 27.494 |
+| D | K256, one block per call | 27 | 54 | 6.292 | 8.389 | 9.156 |
+| S | K256, three blocks per call | 9 | 54 | 6.472 | 7.876 | 8.651 |
+| L | K256, nine blocks per call | 3 | 54 | 6.738 | 7.658 | 8.271 |
+
 ## T5.31 · Faster Inkling gate/up on Rocket
 
 [Measurements and source](engine/src/engine/native/placement/BUNDLED.md) ·

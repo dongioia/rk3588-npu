@@ -1,10 +1,24 @@
-# Rocket upstream review · 19 December 2026
+# Rocket upstream review · 20 December 2026
 
 Before each mainline assessment, refresh the upstream trees, patch discussions,
 Collabora branches and GitHub pull requests below. Record the date, revisions,
 overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
+
+## 20 December 2026 · K256 accumulation
+
+[Torvalds moved to 1e61db4fe7c3](https://github.com/torvalds/linux/tree/1e61db4fe7c354e8414e0ea90424301678ab0d41).
+I compared the seven files listed under H0 with the T5.31 snapshot.
+All matched, including Panthor after decoding the previous contents
+API response. The other five branch tips stayed put. I repeated the
+GitHub searches and checked the DRM and Rockchip list mirrors.
+Direct list searches returned 403. Collabora branch metadata was
+available but raw source requests returned challenge pages or HTTP 500.
+[Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
+remains a separate submission and layout proposal. I used the existing
+INT8 command generator. This experiment changes weight packing and
+reduction in userspace and leaves the kernel series unchanged.
 
 ## 19 December 2026 · Grouped Inkling submissions
 

@@ -29,8 +29,14 @@ struct Bundle {
     }
 };
 }
+#ifdef INK_ACCUMULATE
+#include "accumulate.inc"
+#endif
 extern "C" void ink_reduce(int,int first,int count,const int32_t *src){
     auto &a=*active;
+#ifdef INK_ACCUMULATE
+    if(count!=8 && count!=24)return reduce_digits(a,first,count,src);
+#endif
     // Keep a stripe of four output channels in each vector. The native
     // cube has four adjacent lanes at each row, with P rows per stripe.
     for(int j=first;j<first+768;j+=4){
@@ -62,6 +68,9 @@ int main(int argc,char **argv)try{
     // The provider checks CBUF fit. Verify its actual plan before opening Rocket.
     require(!setenv("ROCKET_MM_NT","768",1),"slice width");
     require(ink_plan(8) && ink_plan(24),"unexpected group tiling");
+#ifdef INK_ACCUMULATE
+    for(int count:{2,6,18})require(ink_fit(count,256),"K256 plan");
+#endif
     ggml_cpu_init();
     Reference n(false,(std::string(argv[2])+"/npu.routed").c_str(),109);
     auto check=[&](const float *y){require(!memcmp(y,n.expected.data(),n.expected.size()*4),"oracle");};
@@ -70,7 +79,16 @@ int main(int argc,char **argv)try{
     Projection a(n,false,live);
     a.pack_cpu();
     active=&a;
-    Bundle eight(8,a,live),large(24,a,live);
+    Bundle eight(8,a,live);
+#ifdef INK_ACCUMULATE
+    Fold single(1,a,live),triple(3,a,live),all(9,a,live);
+    constexpr uint64_t submissions=858,tasks=4914;
+    const char *order[]={"ABDSL","LSDBA"};
+#else
+    Bundle large(24,a,live);
+    constexpr uint64_t submissions=3627,tasks=11232;
+    const char *order[]={"ARGBT","TBGRA"};
+#endif
     std::vector<int32_t> part(plane*8),cube(live?0:plane*24);
     auto grouped=[&](Bundle &b,bool native){
 #pragma omp parallel for num_threads(4) schedule(static)
@@ -102,11 +120,15 @@ int main(int argc,char **argv)try{
         return a.result.data();
     };
     for(int round=0;round<(live?13:2);round++){
-        for(char m:std::string(round%2?"TBGRA":"ARGBT")){
+        for(char m:std::string(order[round%2])){
             std::fill(a.result.begin(),a.result.end(),NAN);
             auto t=Clock::now();
             const float *out=m=='A'?a.run(false,true,nullptr,true):
+#ifdef INK_ACCUMULATE
+                m=='B'?grouped(eight,true):(m=='D'?single:m=='S'?triple:all).run(a,live,part.data());
+#else
                 m=='R'?a.run(live,true,part.data(),false):grouped(m=='T'?large:eight,m!='G');
+#endif
             double elapsed=ms(t);
             check(out);
             std::cout<<"match "<<round<<" "<<m<<" "<<elapsed<<std::endl;
@@ -114,7 +136,7 @@ int main(int argc,char **argv)try{
     }
     uint64_t counts[2]{};
     g1w8_ledger(counts);
-    require(counts[0]==(live?3627:0) && counts[1]==(live?11232:0),"ledger");
+    require(counts[0]==(live?submissions:0) && counts[1]==(live?tasks:0),"ledger");
     std::cout<<"ledger "<<counts[0]<<" "<<counts[1]<<std::endl;
     return 0;
 }catch(const std::exception &e){std::cerr<<e.what()<<std::endl;return 1;}
