@@ -28,6 +28,16 @@ if [[ ${BONSAI_CPU_ONLY:-0} != 1 ]]; then
         grep -q NoContraction "$name.asm"
         glslangValidator -V "$name.comp" --vn "${name}_spv" -o "${name}_spv.h"
     done
+    for blocks in 64 192; do
+        name=single$blocks
+        args=(-V --target-env vulkan1.1 -DBLOCKS="$blocks" "$src/runtime/single.comp")
+        glslangValidator "${args[@]}" -o "$name.spv"
+        spirv-val --target-env vulkan1.1 "$name.spv"
+        spirv-dis "$name.spv" >"$name.asm"
+        grep -q OpSDot "$name.asm"
+        grep -q NoContraction "$name.asm"
+        glslangValidator "${args[@]}" --vn "$name" -o "$name.h"
+    done
     g++ "${flags[@]}" -fPIC -shared "$src/runtime/mali.cpp" -lvulkan -o bonsai-runtime/mali.so
 fi
 rustc --edition 2024 -O "$src/../../src/bin/bonsai.rs" -o bonsai

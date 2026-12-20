@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+#extension GL_EXT_integer_dot_product : require
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { uint w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+
+// Spread four 2-bit codes into signed bytes without borrowing between bytes.
+int expand4(uint b) {
+    b=(b|(b<<12))&0x000f000fu;
+    b=(b|(b<<6))&0x03030303u;
+    return int((b+0x7f7f7f7fu)^0x80808080u);
+}
+ivec4 products(uint word,int u) {
+    return ivec4(dotPacked4x8EXT(x[u],   expand4(word&255u)),
+                 dotPacked4x8EXT(x[u+1], expand4((word>>8)&255u)),
+                 dotPacked4x8EXT(x[u+2], expand4((word>>16)&255u)),
+                 dotPacked4x8EXT(x[u+3], expand4(word>>24)));
+}
+void main() {
+    int N=int(gl_NumWorkGroups.x)*64;
+    int j=int(gl_GlobalInvocationID.x);
+    precise vec4 acc=vec4(0);
+    for(int b=0;b<BLOCKS;b++) {
+        float sw=uintBitsToFloat(w[(5*b+4)*N+j]);
+        for(int h=0;h<2;h++) {
+            int u=(2*b+h)*9;
+            int k=(5*b+2*h)*N+j;
+            ivec4 dots=products(w[k],u)+products(w[k+N],u+4);
+            precise float scale=sw*intBitsToFloat(x[u+8]);
+            acc=acc+vec4(dots)*scale;
+        }
+    }
+    precise float sum=(acc.x+acc.y)+(acc.z+acc.w);
+    y[j]=sum;
+}

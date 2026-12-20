@@ -6,6 +6,8 @@
 #include <map>
 #include <stdexcept>
 #include <vector>
+#include "single64.h"
+#include "single192.h"
 #include "four_spv.h"
 #include "down_spv.h"
 
@@ -38,6 +40,7 @@ static void project(int rows,const void *weights,const void *input,float *out) {
     static Queue queue(128,N,2*Blocks,1);
     static std::map<const void*,unsigned> slots;
     static_assert(Queue::prefix==N*Blocks*20);
+    require(rows!=1 || queue.single,"integer dot unavailable");
     if (out) {
         queue.finish_work();
         for (int i=0;i<rows;i++)
@@ -63,7 +66,7 @@ static void project(int rows,const void *weights,const void *input,float *out) {
         float scale=x[u].scale;
         memcpy(dst+9*u+8,&scale,4);
     }
-    queue.cmd=queue.recorded[rows==32?0:rows==64?1:2][slot];
+    queue.cmd=queue.recorded[rows==1?3:rows==32?0:rows==64?1:2][slot];
     queue.submit_work();
 }
 
@@ -74,7 +77,7 @@ extern "C" int bonsai_submit(int group,int rows,const void *w,const void *x,floa
             project<ff::IntegerQueue,6144,64,0>, project<down::IntegerQueue,2048,192,1>,
             project<qkv::IntegerQueue,4096,64,2>, project<square::IntegerQueue,2048,64,3>,
             project<square::IntegerQueue,2048,64,4>};
-        require(group>=0 && group<5 && (rows==64 || (!group && (rows==32 || rows==128))),"shape");
+        require(group>=0 && group<5 && (rows==1 || rows==64 || (!group && (rows==32 || rows==128))),"shape");
         jobs[group](rows,w,x,out);
         return 1;
     } catch (const std::exception &e) {

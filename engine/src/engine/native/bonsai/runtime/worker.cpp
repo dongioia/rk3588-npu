@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -85,6 +86,23 @@ static std::vector<llama_token> prompt(const Json &req,const llama_vocab *vocab)
     return ids;
 }
 
+static int64_t stamp(clockid_t clock) {
+    timespec t;
+    if (clock_gettime(clock,&t)) throw std::runtime_error("clock");
+    return t.tv_sec*1000000000LL+t.tv_nsec;
+}
+
+struct Timer {
+    bool enabled;
+    int64_t wall=0, cpu=0;
+    void start() {
+        if (enabled) { cpu-=stamp(CLOCK_PROCESS_CPUTIME_ID); wall-=stamp(CLOCK_MONOTONIC); }
+    }
+    void stop() {
+        if (enabled) { wall+=stamp(CLOCK_MONOTONIC); cpu+=stamp(CLOCK_PROCESS_CPUTIME_ID); }
+    }
+};
+
 static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab,
                      int (*mode)(int),bool automatic) {
     auto in=prompt(req,vocab);
@@ -93,6 +111,11 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     const bool audit=req.value("audit",false);
     const bool cpu=req.value("cpu",false);
     const int n=in.size(), nv=llama_vocab_n_tokens(vocab);
+    const auto decode=req.value("decode",std::string("auto"));
+    if (decode!="auto" && decode!="cpu" && decode!="mali" && decode!="check")
+        throw std::invalid_argument("invalid decode mode");
+    const bool timing=req.value("timing",false);
+    Timer pre{timing}, gen{timing};
     int policy=2;
     if (automatic && !cpu && gpu && !failed) {
         if (n==64) policy=4;
@@ -101,11 +124,18 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     llama_memory_clear(llama_get_memory(ctx),true);
     calls={};
     mode(policy);
+    pre.start();
     for (int i=0;i<n;i+=128) {
         if (llama_decode(ctx,llama_batch_get_one(in.data()+i,std::min(128,n-i))))
             throw std::runtime_error("prefill failed");
     }
-    mode(2);
+    pre.stop();
+    const auto pre_calls=calls;
+    const bool pre_failed=failed;
+    calls={};
+    const bool single=automatic && !cpu && gpu && !failed &&
+                      (decode=="mali" || decode=="check");
+    mode(single?(decode=="check"?6:5):2);
     std::vector<llama_token> out;
     Digest digest;
     for (int i=0;i<limit;i++) {
@@ -116,7 +146,9 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
         llama_token id=std::max_element(logits,logits+nv)-logits;
         out.push_back(id);
         if (llama_vocab_is_eog(vocab,id) || i+1==limit) break;
+        gen.start();
         if (llama_decode(ctx,llama_batch_get_one(&id,1))) throw std::runtime_error("decode failed");
+        gen.stop();
     }
     std::vector<char> text(4096);
     auto render=[&](){return llama_detokenize(vocab,out.data(),out.size(),text.data(),text.size(),true,false);};
@@ -124,9 +156,12 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     if (len<0) { text.resize(-len); len=render(); }
     if (len<0) throw std::runtime_error("detokenize failed");
     const char *path=policy==4?"B":policy==3?"R":"cpu";
-    if (failed && policy>=3) path="cpu-recovery";
+    if (pre_failed && policy>=3) path="cpu-recovery";
     Json response={{"text",std::string(text.data(),len)},{"tokens",out},{"prompt_tokens",n},
-                   {"path",path},{"mali_calls",calls},{"mali_disabled",!gpu || failed}};
+                   {"path",path},{"mali_calls",pre_calls},{"mali_disabled",!gpu || failed}};
+    response["decode_calls"]=calls;
+    response["decode_path"]=out.size()==1?"none":!single?"cpu":failed?"cpu-recovery":"mali";
+    if (timing) response["forward_ns"]={pre.wall,gen.wall,pre.cpu,gen.cpu};
     if (audit) response["logits_sha256"]=digest.hex();
     return response;
 }

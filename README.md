@@ -6,6 +6,27 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.37 · Single-token Bonsai decode on Mali
+
+I [added a one-row shader](engine/src/engine/native/bonsai/runtime/SINGLE.md)
+to the resident 9B Q2_0 engine. I used one ROCK 5B+ running S104-P,
+four A76s at 2.4 GHz and Mali-G610 at 1 GHz. Rocket stayed unloaded.
+I compared CPU decode with a half split on 176 projections per
+step. Both used B prefill. I kept eight warm pairs on Porto, Queue,
+Garden and Chart at 64 input tokens plus 16 decode steps.
+
+| Decode | Prefill s | Decode s | Forward s | Forward range s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A76 | 6.4110 | 4.8650 | 11.2760 | 11.2612–11.2859 | 18.7597 | 39.8392 |
+| A76 and Mali | 6.4108 | 4.8244 | 11.2352 | 11.1910–11.3398 | 11.2501 | 32.3237 |
+
+I saved 40.03% of decode CPU time. Generation went from 3.29
+to 3.32 steps/s. I kept CPU decode as the default and added
+[an explicit Mali option](engine/src/engine/native/bonsai/runtime/README.md#single-token-generation).
+All 24 requests matched the stock choices and FP32 logit digests.
+I also verified CPU recovery after a rejected GPU output.
+Forward times exclude loading, token selection and checks.
+
 ## T5.36 · Resident Bonsai 9B in the engine
 
 I closed the [T5.35 exploration](engine/src/engine/native/bonsai/T535.md).

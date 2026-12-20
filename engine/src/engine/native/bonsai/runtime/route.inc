@@ -7,10 +7,11 @@ __attribute__((visibility("default"))) void tb_install(tb_submit_fn);
 void tb_install(tb_submit_fn fn) { tb_submit = fn; }
 
 static int tb_group(const char *name,int k,int n,int rows) {
-    if (rows!=32 && rows!=64 && rows!=128) return -1;
+    const int decode = (tb_enabled==5 || tb_enabled==6) && rows==1;
+    if (!decode && rows!=32 && rows!=64 && rows!=128) return -1;
     if (k==4096 && n==12288 &&
         (strstr(name,".ffn_gate.weight") || strstr(name,".ffn_up.weight"))) return 0;
-    if (tb_enabled!=4 || rows!=64) return -1;
+    if (!decode && (tb_enabled!=4 || rows!=64)) return -1;
     if (k==12288 && n==4096 && strstr(name,".ffn_down.weight")) return 1;
     if (k==4096 && n==8192 &&
         (strstr(name,".attn_qkv.weight") || strstr(name,".attn_q.weight"))) return 2;

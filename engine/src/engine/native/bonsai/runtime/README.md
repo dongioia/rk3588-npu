@@ -52,6 +52,31 @@ The cpu command argument disables Mali for the whole session.
 The optional audit flag returns SHA-256 over consecutive raw
 FP32 logit vectors. I leave it off for ordinary generation.
 
+## Single-token generation
+
+I added [Mali decode](SINGLE.md) as an explicit option. To
+use it, send a request like this to the auto session.
+
+```json
+{"prompt":"The capital of Italy is","max_tokens":17,"decode":"mali"}
+```
+
+I use the A76s for decode when the field is absent, auto or cpu.
+The cpu command argument and a request with cpu set to true take
+priority. The Rust API exposes `generate_with_decode` with
+`Decode::Mali`, `Decode::Cpu` or `Decode::Auto`. Normal
+`generate` calls keep the previous default. Use decode set to
+check only for verification. It recomputes GPU decode columns
+on ARM and asserts equality. Set timing to true to return
+forward_ns in the order prefill, decode, CPU prefill, CPU decode.
+
+The response separates prefill path and mali_calls from
+decode_path and decode_calls. A single generated token needs only
+prefill and reports none for decode_path. If the driver lacks
+packed integer dots the worker can finish on the CPU. I qualified
+decode timings with 64 input tokens. On other lengths Mali may
+have to pack most weights during the first decode step.
+
 ## Selection and recovery
 
 | Input tokens | Auto prefill | Expected Mali calls |
@@ -63,8 +88,8 @@ FP32 logit vectors. I leave it off for ordinary generation.
 I split half the columns of eligible matrices. The hook checks
 type, dimensions, layout, worker count and operator name.
 The response gives completed calls in the five groups above.
-Decode always uses the A76s. I have not qualified B at 32 or
-128 tokens. Larger inputs use CPU batches of at most 128.
+I have not qualified B at 32 or
+128 tokens. Larger inputs use CPU prefill batches of at most 128.
 
 The worker loads Vulkan separately. A missing plugin or loader
 keeps it on CPU. After a device, submission or completion error
@@ -101,7 +126,7 @@ submission and rejected output. Both failure cases recovered
 the current request and kept the next on CPU. I checked Rust
 session reuse on a 64-token prompt and a separate text input.
 
-I collected no new timing baseline. The [earlier timings](../SSM9.md)
+I collected no new timing baseline in T5.36. The [earlier timings](../SSM9.md)
 exclude service overhead. I have not tested other boards or
 concurrent sessions. The private model, reference and generated
 libraries stay outside the repository. See [NOTICE](../NOTICE).

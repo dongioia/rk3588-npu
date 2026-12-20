@@ -29,6 +29,14 @@ pub struct Request<'a> {
     pub audit: bool,
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Decode {
+    Auto,
+    Cpu,
+    Mali,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct Response {
     pub text: String,
@@ -38,6 +46,8 @@ pub struct Response {
     /// FFN gate/up, down, QKV/Q, attention gate, SSM output.
     pub mali_calls: [usize; 5],
     pub mali_disabled: bool,
+    pub decode_calls: [usize; 5],
+    pub decode_path: String,
     pub logits_sha256: Option<String>,
 }
 
@@ -68,7 +78,18 @@ impl Session {
 
     /// Requests start with empty recurrent state and reuse the resident weights.
     pub fn generate(&mut self, request: &Request<'_>) -> io::Result<Response> {
-        let mut line = serde_json::to_vec(request)?;
+        self.generate_with_decode(request, Decode::Auto)
+    }
+
+    /// The session and request CPU overrides also apply to decode.
+    pub fn generate_with_decode(
+        &mut self,
+        request: &Request<'_>,
+        decode: Decode,
+    ) -> io::Result<Response> {
+        let mut value = serde_json::to_value(request)?;
+        value["decode"] = serde_json::to_value(decode)?;
+        let mut line = serde_json::to_vec(&value)?;
         line.push(b'\n');
         let input = self.input.as_mut().unwrap();
         input.write_all(&line)?;

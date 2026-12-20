@@ -1,0 +1,12 @@
+start pilot
+enter 0 0 cpu 1
+verified 0 0 cpu 1
+enter 0 0 check 1
+verified 0 0 check 1
+enter 0 0 mali 16
+verified 0 0 mali 16
+enter 0 1 cpu 16
+verified 0 1 cpu 16 6402914819 4872924969 21019233554 18761618969
+enter 0 1 mali 16
+verified 0 1 mali 16 6398327869 4848413495 21036026858 11257149641
+complete
