@@ -6,7 +6,15 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## T5.35 · Contiguous accumulators cut 19.69 ms from the 9B gate
+## T5.35 · I kept both scales and all four dot lanes
+
+I checked [five synthetic products](engine/src/engine/native/bonsai/BOUNDARY.md)
+against GGML on A76. Two inputs with identical half sums produced
+0 and 1 because the lanes round independently. I ruled out merging
+the lanes into a single integer per half. This CPU check adds no
+timing data and leaves the model paths unchanged.
+
+### Contiguous accumulators cut 19.69 ms from the 9B gate
 
 I kept packed A76 as the gate control. On the same ROCK 5B+ configuration
 and inputs described below, I measured 15.76 ms on A76, 29.83 ms on
