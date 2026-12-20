@@ -66,7 +66,12 @@ void cpu(){
     }
 }
 }
+#ifdef BONSAI_MEMORY
+static __attribute__((noinline)) void reduce_gate(int first,int count,const int32_t *p,
+                                                  float32x4_t *carry,float *out){
+#else
 extern "C" void ink_reduce(int,int first,int count,const int32_t *p){
+#endif
     if(count!=8)std::abort();
     for(int j=0;j<768;j+=4)for(int i=0;i<M;i++){
         auto pos=i*N+first+j;
@@ -87,6 +92,9 @@ extern "C" void ink_reduce(int,int first,int count,const int32_t *p){
         }
     }
 }
+#ifdef BONSAI_MEMORY
+#include "memory.inc"
+#endif
 int main(int argc,char **argv)try{
     if(argc!=3)return 2;
     bool live=std::string(argv[1])=="rocket";
@@ -139,7 +147,14 @@ int main(int argc,char **argv)try{
 #pragma omp parallel for num_threads(4)
         for(int i=0;i<M;i++)for(int j=0;j<N;j++)
             dot(K,&ref[i*N+j],0,weights.data()+j*B,0,input.data()+i*2*B,0,1);
+#ifdef BONSAI_MEMORY
+        for(int r=0;r<(live?5:1);r++)for(char m:std::string((r+text)%2?"ECWRVA":"AVRWCE")){
+            mode=m;
+            reverse_order=(r+text)%2;
+            if(m=='W'||m=='E')std::fill(second.begin(),second.end(),NAN);
+#else
         for(int r=0;r<(live?5:1);r++)for(char m:std::string(r%2?"RVA":"AVR")){
+#endif
             std::fill(out.begin(),out.end(),NAN);
             start=Clock::now();
             if(m=='A')cpu();
@@ -152,7 +167,7 @@ int main(int argc,char **argv)try{
                 gpu.dispatch(start);
                 memcpy(out.data(),gpu.ptr[2],out.size()*4);
             }
-            if(m=='R')for(block=0;block<B;block++){
+            if(m!='A'&&m!='V')for(block=0;block<B;block++){
                 for(int i=0;i<M;i++)for(int u=0;u<8;u++)
                     memcpy(x.data()+(i*8+u)*32,input[(i*B+block)*2+u/4].q,32);
                 if(live)require(!ink_planes(ctx,8,x.data(),temp.data(),packs[block],1),"Rocket");
@@ -169,6 +184,12 @@ int main(int argc,char **argv)try{
                 }
             }
             double elapsed=ms(start);
+#ifdef BONSAI_MEMORY
+            if(m=='W'||m=='E'){
+                require(!memcmp(second.data(),ref.data(),M*N*sizeof(float)),"RAM identity");
+                report(text,r);
+            }
+#endif
             int bad=0;
             for(size_t j=0;j<out.size();j++)if(!std::isfinite(out[j])||memcmp(&out[j],&ref[j],4))bad++;
             std::cout<<"compare "<<text<<" "<<r<<" "<<m<<" "<<elapsed<<" "<<bad<<std::endl;
@@ -181,7 +202,12 @@ int main(int argc,char **argv)try{
     }
     uint64_t counts[2]{};
     g1w8_ledger(counts);
-    require(counts[0]==(live?1920:0)&&counts[1]==(live?15360:0),"ledger");
+#ifdef BONSAI_MEMORY
+    constexpr int paths=4;
+#else
+    constexpr int paths=1;
+#endif
+    require(counts[0]==(live?1920*paths:0)&&counts[1]==(live?15360*paths:0),"ledger");
     std::cout<<"ledger "<<counts[0]<<" "<<counts[1]<<std::endl;
     return 0;
 }catch(const std::exception &e){std::cerr<<e.what()<<std::endl;return 1;}

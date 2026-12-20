@@ -6,13 +6,17 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
-## T5.35 · Planned comparison of mapped and ordinary memory
+## T5.35 · Copying Bonsai partials slowed down every pair
 
-I will replay the same partial sums in mapped and ordinary memory
-to see how much of the A76 reduction time comes from reading the
-buffer. I will count the cost of copying separately and in the total.
-The [test plan](engine/src/engine/native/bonsai/T535.md) defines the
-controls and the full model checks. The measurements below are unchanged.
+On my ROCK 5B+ I timed the 9B prefill gate slice, M64 K4096 N2304,
+on Porto and Queue. Across eight timed runs per path, packed A76
+averaged 14.77 ms, Mali 29.21 ms, Rocket direct 145.18 ms and Rocket
+with a copy 190.06 ms. Running both reductions for diagnosis took
+306.62 ms with immediate RAM reads and 667.78 ms with cache pressure.
+All 147,456 FP32 values matched GGML byte for byte. I used CPUs 4–7
+at 2.4 GHz and Mali and NPU at 1 GHz. I will keep direct reads and
+test the NEON reduction. Full prefill, generation and request figures
+remain unchanged. [Measurements and method](engine/src/engine/native/bonsai/MEMORY.md)
 
 ## T5.34 · Ternary Bonsai on A76 and Mali
 

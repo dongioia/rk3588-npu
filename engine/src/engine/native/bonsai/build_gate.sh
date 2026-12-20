@@ -25,6 +25,12 @@ else
     cp "$src/gate.cpp" .
     provider="$src/../placement/bundle.py"
 fi
+flags=()
+if [[ ${BONSAI_MEMORY:-0} == 1 ]]; then
+    [[ ${BONSAI_PROFILE:-0} != 1 ]] || exit 2
+    cp "$src/memory.inc" .
+    flags+=(-DBONSAI_MEMORY)
+fi
 cp "$src"/{gate.comp,a76.py} .
 cp "$src"/../inkling/integer_queue.inc .
 sed 's/112/64/g' "$provider" >gate_provider.py
@@ -35,7 +41,7 @@ python3 -IB gate_provider.py "$r/src/rocket_prepacked_int8.c"
 cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
     -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o
 objcopy --redefine-syms="$d/w8-syms" planes.o p.o
-g++ -DINK_ACCUMULATE -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -DINKLING_ROCKET -I. \
+g++ "${flags[@]}" -DINK_ACCUMULATE -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -DINKLING_ROCKET -I. \
  -I"$k/src/ggml/include" -I"$k/src/ggml/src" -Wno-missing-field-initializers -D_GLIBCXX_ASSERTIONS \
  -ffp-contract=off gate.cpp p.o "$d/w8-ledger.o" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
  -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" -lggml -lggml-cpu -lggml-base -lvulkan -pthread -o bundled
