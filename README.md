@@ -25,6 +25,9 @@ range. The linked records include checks and individual times.
 | [Qwen3.5 4B Q8_0](engine/src/engine/native/placement/graph/requests_qwen.txt) | C | 3171.46 | 3779.96 | 6966.90 | 12607.53 | 14906.02 | 27564.80 | 6952–6979 |
 | Qwen3.5 4B Q8_0 | S | 3171.33 | 10165.94 | 13352.75 | 12607.24 | 13917.44 | 26572.94 | 13325–13394 |
 | Qwen3.5 4B Q8_0 | R | 3171.56 | 4721.95 | 7909.01 | 12607.14 | 8624.61 | 21280.69 | 7885–7937 |
+| [Gemma 3 4B IT Q8_0](engine/src/engine/native/placement/graph/requests_gemma.txt) | C | 2810.12 | 3333.85 | 6166.57 | 11172.01 | 13154.85 | 24380.88 | 6074–6271 |
+| Gemma 3 4B IT Q8_0 | S | 2808.48 | 8217.46 | 11048.60 | 11171.31 | 12190.33 | 23417.22 | 10948–11146 |
+| Gemma 3 4B IT Q8_0 | R | 2808.47 | 4060.68 | 6891.83 | 11169.84 | 8258.21 | 19482.42 | 6691–7344 |
 
 I kept lxask on CPU. Reusing 505,774,080 bytes across 28 gate
 and up pairs saved 469 ms per request over S. It still cost
@@ -44,6 +47,14 @@ compared with C but took 13.52% longer. Against S it cut
 elapsed time by 40.77%. I verified all 25,328,640 FP32 logits
 per timed variant, the choices, the text and both recovery runs.
 I kept C for latency and R as an experiment for reducing CPU time.
+
+Gemma used 34 gate/up pairs and 2,005,401,600 resident bytes.
+For 45 and 48 prompt tokens plus 16 decode steps I saw 20.09%
+less CPU time and 11.76% more elapsed time with R than with C.
+R saved 37.62% of elapsed time over S. All 26,745,216 FP32
+logits per timed variant, choices and answers matched. I also
+verified recovery and the following CPU request. I kept C as
+the default.
 
 ## Grouped weight regression test
 
