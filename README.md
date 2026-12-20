@@ -6,6 +6,29 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Attention gate and SSM output on Mali
+
+I [tested both projections](engine/src/engine/native/bonsai/SSM9.md)
+on the full Bonsai 9B Q2_0 graph. I used one ROCK 5B+ running S104-P,
+four A76s at 2.4 GHz and Mali-G610 at 1 GHz. Rocket stayed unloaded.
+Q already splits FFN, QKV and Q projections. I gave Mali half
+the columns of each additional projection on 24 recurrent blocks.
+I ran Porto, Queue, Garden and Chart at 64+16 and kept eight
+matched groups after warmup.
+
+| Path | Prefill s | Decode s | Forward s | Forward range s | Process CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q · control | 6.8324 | 4.8534 | 11.6857 | 11.6760–11.6963 | 41.6632 |
+| G · attention gate | 6.6314 | 4.8561 | 11.4875 | 11.4837–11.4910 | 40.5508 |
+| S · SSM output | 6.6267 | 4.8565 | 11.4832 | 11.4687–11.4961 | 40.5485 |
+| B · both | 6.4205 | 4.8559 | 11.2764 | 11.2700–11.2853 | 39.4348 |
+
+B saved 6.03% of prefill time and 9.71% of prefill CPU time
+against Q. It adds 120 MiB of packed weights. All 48 requests
+matched stock GGML bit for bit on IDs and logits. Forward times
+exclude setup and checks. I kept the service unchanged and will
+test B against Q at 32 and 128 tokens.
+
 ## T5.35 · Joint QKV and separate Q on Mali
 
 I [split 32 attention projections](engine/src/engine/native/bonsai/QKV9.md)

@@ -5,7 +5,10 @@ export OMP_PLACES='{4},{5},{6},{7}' OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_MA
 export MESA_SHADER_CACHE_DISABLE=true OMP_WAIT_POLICY=PASSIVE
 test "$(awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status)" = 4-7
 extra=
-if [[ ${BONSAI_QKV:-0} == 1 ]]; then
+if [[ ${BONSAI_SSM:-0} == 1 ]]; then
+    python3 -IB ssm9.py
+    extra=down
+elif [[ ${BONSAI_QKV:-0} == 1 ]]; then
     python3 -IB qkv9.py
     extra=down
 elif [[ ${BONSAI_DOWN:-0} == 1 ]]; then
