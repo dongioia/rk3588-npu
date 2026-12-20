@@ -28,6 +28,9 @@ range. The linked records include checks and individual times.
 | [Gemma 3 4B IT Q8_0](engine/src/engine/native/placement/graph/requests_gemma.txt) | C | 2810.12 | 3333.85 | 6166.57 | 11172.01 | 13154.85 | 24380.88 | 6074–6271 |
 | Gemma 3 4B IT Q8_0 | S | 2808.48 | 8217.46 | 11048.60 | 11171.31 | 12190.33 | 23417.22 | 10948–11146 |
 | Gemma 3 4B IT Q8_0 | R | 2808.47 | 4060.68 | 6891.83 | 11169.84 | 8258.21 | 19482.42 | 6691–7344 |
+| [Inkling Unsloth](engine/src/engine/native/placement/graph/requests_unsloth.txt) | C | 10252.72 | 4889.15 | 15166.26 | 40786.38 | 19263.48 | 60090.84 | 14739–15591 |
+| Inkling Unsloth | S | 10248.43 | 6389.26 | 16662.13 | 40774.22 | 19561.78 | 60376.62 | 16231–17090 |
+| Inkling Unsloth | R | 10250.38 | 5386.66 | 15661.49 | 40780.64 | 18616.07 | 59437.42 | 15220–16114 |
 
 I kept lxask on CPU. Reusing 505,774,080 bytes across 28 gate
 and up pairs saved 469 ms per request over S. It still cost
@@ -55,6 +58,15 @@ R saved 37.62% of elapsed time over S. All 26,745,216 FP32
 logits per timed variant, choices and answers matched. I also
 verified recovery and the following CPU request. I kept C as
 the default.
+
+I ran Inkling 2 Mini Unsloth UD-IQ3_XXS with 46 and 50 input
+tokens and 16 decode steps. Each step visited 30 Q8_0 pairs
+on Mali and six pairs on CPU. I reused 191,102,976 bytes across
+the repeated layers. Compared with C, R saved 1.09% CPU time
+but added 3.27% elapsed time. I kept C. All 20,405,916 FP32
+logits per timed variant, token IDs and text matched. CPU recovery
+passed. I discarded an earlier run when the frequency sampler
+missed its two-second limit during file loading.
 
 ## Grouped weight regression test
 
