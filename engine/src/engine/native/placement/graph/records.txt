@@ -1,0 +1,38 @@
+enter-lxask
+verified lxask 31 0 303872 0 0
+verified lxask 31 1 303872 56 0
+verified lxask 111 0 303872 0 0
+verified lxask 111 1 303872 56 0
+verified lxask 111 2 303872 1 0
+verified lxask 111 3 303872 0 0
+complete
+enter-qwen
+verified qwen 31 0 496640 0 0
+verified qwen 31 1 496640 112 0
+verified qwen 111 0 496640 0 0
+verified qwen 111 1 496640 112 0
+verified qwen 111 2 496640 1 0
+verified qwen 111 3 496640 0 0
+complete
+enter-gemma
+verified gemma 31 0 524416 0 0
+verified gemma 31 1 524416 68 0
+verified gemma 111 0 524416 0 0
+verified gemma 111 1 524416 68 0
+verified gemma 111 2 524416 1 0
+verified gemma 111 3 524416 0 0
+complete
+enter-unsloth
+verified unsloth 31 0 400116 0 0
+verified unsloth 31 1 400116 60 12
+verified unsloth 111 0 400116 0 0
+verified unsloth 111 1 400116 60 12
+verified unsloth 111 2 400116 1 0
+verified unsloth 111 3 400116 0 0
+complete
+enter-ista
+verified ista 31 0 400116 0 0
+verified ista 31 1 400116 0 96
+verified ista 111 0 400116 0 0
+verified ista 111 1 400116 0 96
+complete

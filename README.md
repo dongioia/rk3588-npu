@@ -6,6 +6,24 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.40d · Paired projections inside five GGUF graphs
+
+I [checked the full text graphs](engine/src/engine/native/placement/graph/README.md)
+on the ROCK 5B+ with one input token and one greedy step from
+each of two seeds. All 4,250,320 FP32 logits matched the CPU
+reference. I verified recovery on the four GPU paths. ISTA
+shared CPU activation packing. I kept the service and timing
+results unchanged. I still need longer requests before I can
+recommend these paths for performance.
+
+| File | Logits per vector | GPU pairs per step | CPU pairs per step |
+| --- | ---: | ---: | ---: |
+| lxask | 151,936 | 28 | 0 |
+| qwen | 248,320 | 56 | 0 |
+| gemma | 262,208 | 34 | 0 |
+| unsloth | 200,058 | 30 | 6 |
+| ista | 200,058 | 0 | 48 |
+
 ## T5.40c · Paired W4 and W8 projections
 
 I [checked paired projections](engine/src/engine/native/placement/rows/README.md)
