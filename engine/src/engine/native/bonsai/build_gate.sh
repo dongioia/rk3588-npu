@@ -26,6 +26,11 @@ else
     provider="$src/../placement/bundle.py"
 fi
 flags=()
+if [[ ${BONSAI_SHARE:-0} == 1 ]]; then
+    BONSAI_CHAIN=1
+    export OMP_WAIT_POLICY=PASSIVE
+    cp "$src"/{share.py,share.sh,share.inc,pair_rows.comp} .
+fi
 ledger="$d/w8-ledger.o"
 if [[ ${BONSAI_CHAIN:-0} == 1 ]]; then
     BONSAI_LANES=1
@@ -51,6 +56,9 @@ glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB gate_provider.py "$r/src/rocket_prepacked_int8.c"
 if [[ ${BONSAI_CHAIN:-0} == 1 ]]; then
     python3 -IB "$src/chain.py" "$engine/extra/w8-ledger.c"
+    if [[ ${BONSAI_SHARE:-0} == 1 ]]; then
+        bash share.sh
+    fi
     cc -O2 -std=c11 -c chain-ledger.c -o chain-ledger.o
     ledger=chain-ledger.o
 fi

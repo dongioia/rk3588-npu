@@ -6,6 +6,32 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Reducing CPU work on the Bonsai 9B prefill gate
+
+I ran the resident M64 K4096 N2304 gate on my ROCK 5B+ with patched
+v7.4-rc4, four A76s at 2.4 GHz and Mali and Rocket at 1 GHz.
+Giving Mali 768 columns saved 29.35% of elapsed time and 32.76%
+of process CPU time over A76 alone. I would try more columns on
+Mali. With 192 columns on Rocket I cut the partials to 24 MiB,
+but the combination still took longer than the CPU control.
+
+| Path | Mali columns | Rocket columns | Rocket partials | Mean wall ms | Wall range ms | Mean CPU ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · packed A76 | 0 | 0 | 0 | 15.74 | 15.65–16.11 | 61.74 |
+| V · Mali, one row | 2304 | 0 | 0 | 28.81 | 28.17–29.45 | 0.67 |
+| D · Mali, two rows | 2304 | 0 | 0 | 19.19 | 19.14–19.24 | 0.66 |
+| C · Mali and A76 | 768 | 0 | 0 | 11.12 | 10.70–11.69 | 41.51 |
+| R · Rocket chains | 0 | 2304 | 288 MiB | 110.13 | 105.83–114.55 | 165.09 |
+| S · Mali then Rocket | 1728 | 576 | 72 MiB | 50.87 | 46.84–55.91 | 42.18 |
+| P · Mali with Rocket | 1728 | 576 | 72 MiB | 37.23 | 34.63–39.19 | 42.97 |
+| X · Mali with Rocket | 2112 | 192 | 24 MiB | 19.83 | 17.95–22.71 | 24.36 |
+
+I kept eight runs per path across Porto and Queue. All 80 calls
+including warmups matched GGML byte for byte on all 147,456 FP32
+values. These are isolated projection timings. I kept full prefill,
+generation and request results unchanged.
+[Setup, measurements and replay](engine/src/engine/native/bonsai/SHARE.md)
+
 ## T5.35 · Tracing the resident Bonsai 9B prefill gate
 
 On my ROCK 5B+ with the patched v7.4-rc4 tracing build, the mean
