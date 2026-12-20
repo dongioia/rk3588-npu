@@ -23,6 +23,8 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
 
+I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) starts with prefix reuse on lxask and tests packed ARM and Mali kernels on Qwen and Gemma.
+
 ## Models and performance
 
 ### Qwen3.5 4B service
