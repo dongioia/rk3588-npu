@@ -6,6 +6,32 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Full Bonsai 9B graph on A76 and Mali
+
+I measured 64 prompt tokens and 16 decode steps on my ROCK 5B+
+with S104-P (patched v7.4-rc4), four A76s at 2.4 GHz and Mali-G610
+at 1 GHz. Giving Mali half the columns of eligible gate and up
+matrices with four rows per invocation beat my previous one-third
+split in all four timed pairs. Prefill fell by 7.39%, combined
+forward time by 4.82% and process CPU time by 5.23%.
+The A76s handled decode throughout.
+
+| Policy | Prefill s | Decode s | Combined s | Combined range s | CPU prefill s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| S · Original CPU dot | 16.647 | 5.252 | 21.899 | 21.893–21.907 | 66.060 | 20.302 | 86.362 |
+| P · Packed CPU | 9.950 | 4.870 | 14.820 | 14.798–14.845 | 39.376 | 18.782 | 58.158 |
+| G · Mali ⅓, one row | 9.035 | 4.877 | 13.912 | 13.900–13.920 | 33.297 | 18.786 | 52.084 |
+| H · Mali ½, four rows | 8.367 | 4.874 | 13.242 | 13.233–13.250 | 30.571 | 18.788 | 49.358 |
+| M · Mali full width, four rows | 11.006 | 4.870 | 15.876 | 15.872–15.878 | 22.369 | 18.783 | 41.152 |
+
+I kept four warm requests per path across Porto and Queue. All
+30 requests including warmups matched GGML on every greedy choice
+and all 126,643,200 FP32 logits I checked. The CPU columns in the
+table give summed process CPU seconds. I prefer H for latency and
+would test M when CPU availability matters more. M covers only
+the eligible projections. I kept the service defaults unchanged.
+[Coverage, spread, setup costs and records](engine/src/engine/native/bonsai/GRAPH9.md)
+
 ## T5.35 · Halving CPU work on a resident Bonsai 9B prefill gate
 
 On my ROCK 5B+ running S104-P (patched v7.4-rc4), I gave Mali-G610

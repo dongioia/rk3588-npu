@@ -9,7 +9,7 @@ model=$(realpath "$2")
 root=$(realpath "$3")
 test "$(awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status)" = 4-7
 case "$mode" in
-    oracle|scalar|vector|scale|snapshot|split|joint|wide) ;;
+    oracle|scalar|vector|scale|snapshot|split|joint|wide|graph9) ;;
     *) exit 2 ;;
 esac
 mkdir "$root/$mode"
@@ -23,6 +23,9 @@ case "$mode" in
         python3 -IB wide.py
         sed 's/python3 -IB joint.py/python3 -IB wide_joint.py/' "$src/joint.sh" >wide.sh
         bash wide.sh "$model" "$root/oracle/oracle.bin" ;;
+    graph9)
+        cp "$src"/{graph9.py,pair_rows.comp} .
+        bash "$src/graph9.sh" "$model" "$root/oracle/oracle.bin" ;;
     joint) bash "$src/joint.sh" "$model" "$root/oracle/oracle.bin" ;;
     split) bash "$src/split.sh" "$root/snapshot" ;;
     snapshot) bash "$src/snapshot.sh" "$model" "$root/oracle/oracle.bin" ;;
