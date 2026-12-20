@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+void main(){
+    int j=int(gl_GlobalInvocationID.x),i=int(gl_GlobalInvocationID.y);
+    const int N=2304;
+    precise vec4 acc=vec4(0);
+    for(int b=0;b<64;b++){
+        float sw=intBitsToFloat(w[(b*5+4)*N+j]);
+        for(int h=0;h<2;h++){
+            int u=(i*128+2*b+h)*9;
+            ivec4 dot=ivec4(0);
+            for(int t=0;t<2;t++){
+                int word=w[(b*5+2*h+t)*N+j];
+                for(int l=0;l<4;l++){
+                    int a=x[u+t*4+l];
+                    for(int z=0;z<4;z++)
+                        dot[l]+=bitfieldExtract(a,8*z,8)*(int(bitfieldExtract(uint(word),8*l+2*z,2))-1);
+                }
+            }
+            precise float d=sw*intBitsToFloat(x[u+8]);
+            acc=acc+vec4(dot)*d;
+        }
+    }
+    precise float result=(acc.x+acc.y)+(acc.z+acc.w);
+    y[i*N+j]=result;
+}

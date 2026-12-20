@@ -7,6 +7,8 @@ for RK3588. It powers the NPU, maps buffers and submits work. The
 userspace runtime handles the model and its operations. My engine
 calls Rocket directly.
 
+[How I use runtime observations to choose between engine and driver changes](RUNTIME.md)
+
 ## Which kernel produced which result
 
 - I applied [18 patches](README.md) to v7.4-rc4. The resulting

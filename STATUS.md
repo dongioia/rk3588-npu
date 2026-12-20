@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
-| [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B and 27B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Confirm on longer held-out inputs |
+| [PrismML Ternary Bonsai](engine/src/engine/native/bonsai/PANELS.md) | Packed Q2_0 on 9B and 27B. Exact 9B gate on Rocket and Vulkan | Avoid a second weight copy and extend the prompt set |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
 | [Concurrent Inkling experts](engine/src/engine/native/placement/CONCURRENT.md) | 10.55 ms hybrid versus 14.39 ms serial with three CPU workers | Four A76 cores won 29/30 at 9.70 ms. Keep CPU for this group |

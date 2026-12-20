@@ -1,5 +1,9 @@
 # Resident Ternary Bonsai on Cortex-A76
 
+[T5.34 · Packed prefill and decode, Vulkan and Rocket comparisons](PANELS.md)
+
+## Earlier prefill experiments
+
 I use a private build of the llama.cpp CPU backend to test a Q2_0
 kernel. The graph, tokenizer and state still come from llama.cpp.
 This is a kernel integration experiment, not a standalone graph.

@@ -6,6 +6,45 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.34 · Ternary Bonsai on A76 and Mali
+
+I measured **13.78 s on 9B** and **46.19 s on 27B** for 64 input
+tokens and 16 decode steps on a ROCK 5B+. In the same runs, my
+packed CPU path took 14.73 s and 50.01 s. Mali handled part of
+the feed-forward work during prefill. The CPU generated tokens at
+3.31 and 1.05 steps/s. I checked the logits byte for byte against
+stock llama.cpp. The graph still uses llama.cpp.
+
+| Model | Packed CPU prefill s | Hybrid prefill s | Hybrid decode s | Combined reduction vs packed CPU |
+| --- | ---: | ---: | ---: | ---: |
+| 9B | 9.896 | 8.944 | 4.837 | 6.45% |
+| 27B | 34.807 | 30.999 | 15.195 | 7.63% |
+
+I ran four requests per policy on 9B and two on 27B. This prototype
+keeps additional CPU and GPU copies of the weights it uses. Timings
+exclude setup. On the same 9B gate slice, A76 took 14.64 ms, Vulkan
+28.74 ms and Rocket 152.21 ms. I kept Rocket out of these full graph
+runs. My Q2_0 layout preserves four sums per activation scale and
+produces 288 MiB of partial outputs on that slice.
+
+[Full results and reproduction](engine/src/engine/native/bonsai/PANELS.md) ·
+[Runtime study and Linux driver assessment](kernel/RUNTIME.md)
+
+### CPU comparison
+
+I timed the following CPU runs separately. The 27B stock result comes
+from the earlier session. H is my earlier prefill kernel. P uses the
+packed layout during prefill and decode.
+
+| Model and policy | Prefill s | 16 decode steps s | Decode steps/s | Combined s |
+| --- | ---: | ---: | ---: | ---: |
+| 9B S, stock | 16.511 | 5.146 | 3.109 | 21.657 |
+| 9B H, earlier prefill | 10.356 | 5.171 | 3.094 | 15.528 |
+| 9B P, packed | 9.924 | 4.849 | 3.300 | 14.773 |
+| 27B S, earlier stock run | 58.634 | 16.513 | 0.969 | 75.147 |
+| 27B H, earlier prefill kernel retested | 36.056 | 16.307 | 0.981 | 52.363 |
+| 27B P, packed | 34.829 | 15.240 | 1.050 | 50.069 |
+
 ## T5.33 · Overlapping three Inkling experts
 
 I ran the 109-row expert on Rocket while the A76 cores handled the
@@ -120,8 +159,8 @@ of 9,216 floats, so I kept the activation on CPU.
 | [lxask](#lxask) | Resident Round 4 Q4_K_M on four A76s | 953 ms per short request on average in T5.19. K512 decode trails CPU. The small K64 gain varied by prompt. |
 | [Inkling 2 Mini](#inkling-2-mini) | Unsloth UD-IQ3_XXS text graph | Up to 3.095 tokens/s on four A76s over 96 steps. An earlier run including A55s and Mali reached 3.180. |
 | [Gemma 3 4B IT](#gemma-3-4b-it) | Experimental loader and CPU weight checks | I rejected both tested W4 variants for deployment. Full NPU inference remains open. |
-| [Ternary Bonsai 2 9B](engine/src/engine/native/bonsai/README.md) | Q2_0 on four A76s, experimental prefill kernel | 15.55 vs 21.74 s for 64 input tokens and 16 decode steps. Generation alone stayed near 3.09 steps/s. |
-| [Ternary Bonsai 2.5 27B](engine/src/engine/native/bonsai/README.md) | Q2_0 on four A76s, experimental prefill kernel | 52.68 vs 75.15 s for 64 input tokens and 16 decode steps. Generation alone reached 0.968 steps/s. |
+| [Ternary Bonsai 2 9B](engine/src/engine/native/bonsai/PANELS.md) | Q2_0 on four A76s | Packed run at 3.300 decode steps/s. 14.77 s vs 21.66 s stock for 64 input tokens and 16 steps. |
+| [Ternary Bonsai 2.5 27B](engine/src/engine/native/bonsai/PANELS.md) | Q2_0 on four A76s | Packed run at 1.050 steps/s. 50.07 s vs 52.36 s with my earlier kernel in the same process. |
 
 I measured complete HTTP streams for Qwen, local command suggestions
 for lxask and forward passes for Inkling. Compare rows within a test.
