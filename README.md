@@ -6,6 +6,18 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T13(a) · I matched 2,000 Rocket jobs across two observers
+
+On a separate v7.4-rc4 tracing build for the ROCK 5B+, I timed
+serialized INT4 jobs (M4 K1792 N1024) with the NPU at 1 GHz.
+Hard IRQ to finished fence took a median 4.375 µs with N4C and
+4 µs in tracefs. I matched the caller events for every job.
+All 4,096 outputs matched the CPU before and after the loop.
+I will keep the observers separate for short intervals. This
+test leaves prefill, generation and request timings unchanged.
+I verified the return to S104-P and removed the tracing slot.
+[Setup, measurements and limits](kernel/TILE-TRACE.md)
+
 ## T5.35 · I kept the 64-wide Mali gate and the global barrier
 
 On my ROCK 5B+ running S104-P I timed the Bonsai 9B prefill gate
