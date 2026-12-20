@@ -1,0 +1,6 @@
+start group-recovery
+enter recovery 0
+verified recovery 0 cpu-recovery 0 0 1 1 1
+enter recovery 1
+verified recovery 1 cpu 0 0 0 0 0
+complete

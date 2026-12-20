@@ -20,18 +20,25 @@ ivec4 products(uint word,int u) {
 }
 void main() {
     int N=int(gl_NumWorkGroups.x)*64;
-    int j=int(gl_GlobalInvocationID.x);
+    int index=int(gl_GlobalInvocationID.x);
+    // Only the paired FFN dispatch has 12,288 outputs. Each bank keeps
+    // its original block-major stride and contiguous half of the result.
+    int first=0, j=index;
+    if(N==12288) {
+        N=6144;
+        if(index>=N) { first=5*BLOCKS*N; j-=N; }
+    }
     precise vec4 acc=vec4(0);
     for(int b=0;b<BLOCKS;b++) {
-        float sw=uintBitsToFloat(w[(5*b+4)*N+j]);
+        float sw=uintBitsToFloat(w[first+(5*b+4)*N+j]);
         for(int h=0;h<2;h++) {
             int u=(2*b+h)*9;
-            int k=(5*b+2*h)*N+j;
+            int k=first+(5*b+2*h)*N+j;
             ivec4 dots=products(w[k],u)+products(w[k+N],u+4);
             precise float scale=sw*intBitsToFloat(x[u+8]);
             acc=acc+vec4(dots)*scale;
         }
     }
     precise float sum=(acc.x+acc.y)+(acc.z+acc.w);
-    y[j]=sum;
+    y[index]=sum;
 }

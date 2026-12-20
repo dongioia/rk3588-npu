@@ -1,0 +1,8 @@
+start group-check
+enter 0 0 mali 1
+verified 0 0 mali 1
+enter 0 0 paired-check 1
+verified 0 0 paired-check 1
+enter 0 0 paired 16
+verified 0 0 paired 16
+complete

@@ -6,6 +6,30 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.38 · Paired Bonsai 9B decode
+
+I [combined FFN gate and up](engine/src/engine/native/bonsai/runtime/GROUP.md)
+on Mali. I now use 144 submissions and waits for 176 projections
+per step when I select paired decode. I kept CPU decode as the
+default and verified CPU recovery after an injected failure.
+
+I ran Q2_0 on one ROCK 5B+ (RK3588, S104-P), A76 cores 4–7 at
+2.4 GHz and Mali-G610 at 1 GHz with Rocket unloaded. These are
+means for eight warm pairs on Porto, Queue, Garden and Chart,
+with B prefill at 64 tokens and 16 single-token steps.
+
+| Mali decode | Prefill s | Decode s | Forward s | Forward range s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Separate | 6.4135 | 4.8178 | 11.2313 | 11.1555–11.3044 | 11.2688 | 32.3722 |
+| Paired | 6.4117 | 3.9324 | 10.3442 | 10.1720–10.4657 | 11.0262 | 32.1316 |
+
+Paired decode won all eight pairs. It cut decode time by 18.38%
+and forward time by 7.90%. Process CPU seconds during decode fell
+2.15% while average busy cores rose from 2.34 to 2.80. Across all
+24 requests, 408 choices and the digests of 101,314,560 FP32
+logits matched stock GGML. I prefer paired for this GPU workload.
+I still need a larger sample before changing the default.
+
 ## T5.37 · Single-token Bonsai decode on Mali
 
 I [added a one-row shader](engine/src/engine/native/bonsai/runtime/SINGLE.md)

@@ -21,13 +21,16 @@ using Submit = int(*)(int,int,const void*,const void*,float*);
 static Submit gpu;
 static bool failed;
 static std::array<unsigned,5> calls;
+static unsigned pairs, submissions;
 
 static int submit(int group,int rows,const void *w,const void *q,float *out) {
     if (!gpu(group,rows,w,q,out)) {
         failed=true;
         return 0;
     }
-    if (out) ++calls[group];
+    if (!out) ++submissions;
+    else if (group==5) { calls[0]+=2; ++pairs; }
+    else ++calls[group];
     return 1;
 }
 
@@ -112,7 +115,7 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     const bool cpu=req.value("cpu",false);
     const int n=in.size(), nv=llama_vocab_n_tokens(vocab);
     const auto decode=req.value("decode",std::string("auto"));
-    if (decode!="auto" && decode!="cpu" && decode!="mali" && decode!="check")
+    if (decode!="auto" && decode!="cpu" && decode!="mali" && decode!="check" && decode!="paired" && decode!="paired-check")
         throw std::invalid_argument("invalid decode mode");
     const bool timing=req.value("timing",false);
     Timer pre{timing}, gen{timing};
@@ -133,9 +136,12 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     const auto pre_calls=calls;
     const bool pre_failed=failed;
     calls={};
+    pairs=submissions=0;
+    const bool paired=decode=="paired" || decode=="paired-check";
     const bool single=automatic && !cpu && gpu && !failed &&
-                      (decode=="mali" || decode=="check");
-    mode(single?(decode=="check"?6:5):2);
+                      (paired || decode=="mali" || decode=="check");
+    const bool verify=decode=="check" || decode=="paired-check";
+    mode(single?(paired?7:5)+int(verify):2);
     std::vector<llama_token> out;
     Digest digest;
     for (int i=0;i<limit;i++) {
@@ -160,6 +166,8 @@ static Json generate(const Json &req,llama_context *ctx,const llama_vocab *vocab
     Json response={{"text",std::string(text.data(),len)},{"tokens",out},{"prompt_tokens",n},
                    {"path",path},{"mali_calls",pre_calls},{"mali_disabled",!gpu || failed}};
     response["decode_calls"]=calls;
+    response["decode_pairs"]=pairs;
+    response["decode_submissions"]=submissions;
     response["decode_path"]=out.size()==1?"none":!single?"cpu":failed?"cpu-recovery":"mali";
     if (timing) response["forward_ns"]={pre.wall,gen.wall,pre.cpu,gen.cpu};
     if (audit) response["logits_sha256"]=digest.hex();

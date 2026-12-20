@@ -6,6 +6,7 @@
 #include <map>
 #include <stdexcept>
 #include <vector>
+#include "pair.h"
 #include "single64.h"
 #include "single192.h"
 #include "four_spv.h"
@@ -37,28 +38,40 @@ static_assert(sizeof(W)==18 && sizeof(X)==34);
 // The graph serializes projections. Different groups never alias weight slots.
 template<class Queue,int N,int Blocks,int Group>
 static void project(int rows,const void *weights,const void *input,float *out) {
+    const bool paired=rows==-1;
+    auto pair=paired?static_cast<const tb_pair*>(weights):nullptr;
+    if (paired) rows=1;
     static Queue queue(128,N,2*Blocks,1);
     static std::map<const void*,unsigned> slots;
     static_assert(Queue::prefix==N*Blocks*20);
     require(rows!=1 || queue.single,"integer dot unavailable");
     if (out) {
         queue.finish_work();
+        if (paired) {
+            for (int i=0;i<2;i++) memcpy(pair->output[i],(float*)queue.ptr[2]+N*i,N*sizeof(float));
+            return;
+        }
         for (int i=0;i<rows;i++)
             memcpy(out+2*N*i,(float*)queue.ptr[2]+N*i,N*sizeof(float));
         return;
     }
-    auto [it,fresh]=slots.emplace(weights,unsigned(slots.size()+1));
-    unsigned slot=it->second;
-    if (fresh) {
-        auto dst=queue.weight(slot);
-        auto w=static_cast<const W*>(weights);
-        for (int j=0;j<N;j++) for (int b=0;b<Blocks;b++) {
-            const auto &v=w[j*Blocks+b];
-            for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*N+j,v.codes+4*t,4);
-            float scale=v.scale;
-            memcpy(dst+(5*b+4)*N+j,&scale,4);
+    auto pack=[&](const void *weights) {
+        auto [it,fresh]=slots.emplace(weights,unsigned(slots.size()+1));
+        unsigned slot=it->second;
+        if (fresh) {
+            auto dst=queue.weight(slot);
+            auto w=static_cast<const W*>(weights);
+            for (int j=0;j<N;j++) for (int b=0;b<Blocks;b++) {
+                const auto &v=w[j*Blocks+b];
+                for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*N+j,v.codes+4*t,4);
+                float scale=v.scale;
+                memcpy(dst+(5*b+4)*N+j,&scale,4);
+            }
         }
-    }
+        return slot;
+    };
+    unsigned slot=pack(paired?pair->weight[0]:weights);
+    if (paired) require(pack(pair->weight[1])==slot+1,"nonadjacent FFN weights");
     auto x=static_cast<const X*>(input);
     auto dst=static_cast<int32_t*>(queue.ptr[0]);
     for (int u=0;u<rows*2*Blocks;u++) {
@@ -66,12 +79,16 @@ static void project(int rows,const void *weights,const void *input,float *out) {
         float scale=x[u].scale;
         memcpy(dst+9*u+8,&scale,4);
     }
-    queue.cmd=queue.recorded[rows==1?3:rows==32?0:rows==64?1:2][slot];
+    queue.cmd=queue.recorded[paired?4:rows==1?3:rows==32?0:rows==64?1:2][slot];
     queue.submit_work();
 }
 
 extern "C" int bonsai_submit(int group,int rows,const void *w,const void *x,float *out) noexcept {
     try {
+        if (group==5 && rows==1) {
+            project<ff::IntegerQueue,6144,64,0>(-1,w,x,out);
+            return 1;
+        }
         using Job=void(*)(int,const void*,const void*,float*);
         static const Job jobs[]={
             project<ff::IntegerQueue,6144,64,0>, project<down::IntegerQueue,2048,192,1>,

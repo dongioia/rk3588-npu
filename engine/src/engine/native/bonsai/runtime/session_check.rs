@@ -24,16 +24,20 @@ fn main() -> io::Result<()> {
         cpu: false,
         audit: true,
     };
-    let result = session.generate_with_decode(&req, Decode::Mali)?;
+    let result = session.generate_with_decode(&req, Decode::Paired)?;
     assert_eq!(result.decode_path, "mali");
     assert_eq!(result.decode_calls, [64, 32, 32, 24, 24]);
+    assert_eq!(result.decode_pairs, 32);
+    assert_eq!(result.decode_submissions, 144);
     assert_eq!(result.path, "B");
     assert_eq!(result.mali_calls, [62, 31, 32, 24, 24]);
     assert_eq!(result.tokens[0], i32::from_le_bytes(expected));
     req.cpu = true;
-    let cpu = session.generate_with_decode(&req, Decode::Mali)?;
+    let cpu = session.generate_with_decode(&req, Decode::Paired)?;
     assert_eq!(cpu.decode_path, "cpu");
     assert_eq!(cpu.decode_calls, [0; 5]);
+    assert_eq!(cpu.decode_pairs, 0);
+    assert_eq!(cpu.decode_submissions, 0);
     assert_eq!(cpu.path, "cpu");
     assert_eq!(cpu.mali_calls, [0; 5]);
     assert_eq!(cpu.tokens, result.tokens);

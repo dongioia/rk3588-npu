@@ -1,5 +1,7 @@
 # Resident Ternary Bonsai on Cortex-A76
 
+[T5.38 · Paired gate and up during decode](runtime/GROUP.md)
+
 [T5.37 · Single-token Mali decode](runtime/SINGLE.md)
 
 [T5.36 · Resident command, Rust API and CPU recovery](runtime/README.md)

@@ -3,11 +3,11 @@
 from pathlib import Path
 from statistics import mean
 
-def parse(lines):
+def parse(lines, modes=('cpu','mali'), action='pairs'):
     order=[]
     data={}
     pending=None
-    assert lines[0]=='start pairs' and lines[-1]=='complete'
+    assert lines[0]=='start '+action and lines[-1]=='complete'
     for line in lines[1:-1]:
         event,text,r,mode,steps,*times=line.split()
         key=int(text),int(r),mode
@@ -28,22 +28,22 @@ def parse(lines):
                 data[key]=None
     assert pending is None
     assert order==[(i,r,m) for j,i in enumerate((0,5,7,9)) for r in range(3)
-                   for m in (('mali','cpu') if (j+r)%2 else ('cpu','mali'))]
+                   for m in (modes[::-1] if (j+r)%2 else modes)]
     return data
 
-def report(data):
+def report(data, modes=('cpu','mali')):
     keys=[(i,r) for i in (0,5,7,9) for r in (1,2)]
     def columns(mode):
         return list(zip(*(data[i,r,mode] for i,r in keys)))
     def show(*items):
         print(*(round(v,5) if isinstance(v,float) else v for v in items))
     print('ms prefill, decode, total, CPU prefill, CPU decode, CPU total')
-    for mode in ('cpu','mali'):
+    for mode in modes:
         cols=columns(mode)
         for f in (mean,min,max):
             show(mode,f.__name__,*map(f,cols))
         show('steps/s and busy cores',16000/mean(cols[1]),mean(cols[4])/mean(cols[1]))
-    for n,(cpu,gpu) in enumerate(zip(columns('cpu'),columns('mali'))):
+    for n,(cpu,gpu) in enumerate(zip(columns(modes[0]),columns(modes[1]))):
         diff=[x-y for x,y in zip(cpu,gpu)]
         show(n,'saved percent, ms, range',100*mean(diff)/mean(cpu),mean(diff),min(diff),max(diff))
         if n in (1,4):

@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 runpy.run_path('ssm9.py')
 runpy.run_path('panels.py')
 with open('panel_kernel.inc','a') as f:
-    f.write('\n'+(root/'route.inc').read_text())
+    f.write('\n'+(root/'pair.h').read_text()+'\n'+(root/'route.inc').read_text())
 p = Path('panel_build.py')
 s = p.read_text()
 assert s.count('patched=Path') == 1
@@ -20,6 +20,9 @@ s=s.replace('tb_enabled==2','tb_enabled>=2')
 key='    ggml_barrier(params->threadpool);'
 i=s.index(key,s.index('void ggml_compute_forward_mul_mat(\n'))+len(key)
 s=s[:i]+'\n'+Path('split.inc').read_text()+s[i:]
+key='    struct ggml_tensor * node = cgraph->nodes[node_n];'
+i=s.index(key,s.index('static int ggml_cpu_try_fuse_ops('))+len(key)
+s=s[:i]+'\n'+Path('pair.inc').read_text()+s[i:]
 patched=Path'''))
 
 # A fourth recorded shape shares the same coherent descriptors and packed
@@ -74,6 +77,14 @@ def single_queue(name, shader):
     change('cols/64,8u<<shape,','cols/64,shape==3?1u:8u<<shape,')
     change('vkDestroyPipeline(dev,pipeline,nullptr);',
            'vkDestroyPipeline(dev,single,nullptr);\n        vkDestroyPipeline(dev,pipeline,nullptr);')
+    if name=='four':
+        change('recorded[4]', 'recorded[5]')
+        change('info[1].offset=slot*prefix;', """info[1].offset=slot*prefix;
+        info[1].range=slot+1<slots?2*prefix:prefix;""")
+        change('require(prefix%', 'require(2*prefix<=prop.limits.maxStorageBufferRange,"pair range");\n        require(prefix%')
+        change('shape<(single?4:3)', 'shape<(single?(slot+1<slots?5:4):3)')
+        change('shape==3?single:pipeline', 'shape>=3?single:pipeline')
+        change('cols/64,shape==3?1u:', 'shape==4?2*cols/64:cols/64,shape>=3?1u:')
     p.write_text(s)
 
 for name in ('four','qkv','square','down'):

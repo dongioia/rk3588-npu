@@ -52,6 +52,23 @@ The cpu command argument disables Mali for the whole session.
 The optional audit flag returns SHA-256 over consecutive raw
 FP32 logit vectors. I leave it off for ordinary generation.
 
+## Paired gate and up
+
+I added [paired decode](GROUP.md) for the 9B checkpoint.
+Select it in an auto session with a request like this.
+
+```json
+{"prompt":"The capital of Italy is","max_tokens":17,"decode":"paired"}
+```
+
+In Rust call `generate_with_decode` with `Decode::Paired`.
+The engine reports logical projections in decode_calls, completed
+pairs in decode_pairs and successful submissions in
+decode_submissions. I keep the CPU override and the original
+mali mode. The automatic decode default remains CPU. I use
+paired-check only in validation because it recomputes GPU columns
+on ARM. Timing results cover warm requests with a 64-token prompt.
+
 ## Single-token generation
 
 I added [Mali decode](SINGLE.md) as an explicit option. To

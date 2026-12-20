@@ -35,6 +35,7 @@ pub enum Decode {
     Auto,
     Cpu,
     Mali,
+    Paired,
 }
 
 #[derive(Debug, Deserialize)]
@@ -47,6 +48,8 @@ pub struct Response {
     pub mali_calls: [usize; 5],
     pub mali_disabled: bool,
     pub decode_calls: [usize; 5],
+    pub decode_pairs: usize,
+    pub decode_submissions: usize,
     pub decode_path: String,
     pub logits_sha256: Option<String>,
 }
