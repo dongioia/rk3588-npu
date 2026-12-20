@@ -6,6 +6,34 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.33 · Overlapping three Inkling experts
+
+I ran the 109-row expert on Rocket while the A76 cores handled the
+other two. The fastest hybrid took 10.55 ms, down from 14.39 ms in
+series with the same three CPU workers. Four A76 cores alone finished
+in 9.70 ms and beat that hybrid in 29 of 30 rounds. I kept the CPU
+default. These are resident gate/up times for one prefill group on
+one ROCK 5B+. All 744 expert outputs matched GGML byte for byte,
+including warm-up. [Timing records and weight costs](engine/src/engine/native/placement/CONCURRENT.md)
+
+With nine blocks per call, replacing one CPU pack added 30.73 ms
+of setup and 4,743,168 bytes of required weights and scales. With
+three blocks the increases were 20.96 ms and 4,939,776 bytes.
+In the table, Rocket includes A76 reduction. Overlap measures the
+intersection of the two branches on the host. Mali ran no inference.
+
+
+| Mode | Blocks × CPU workers | Median ms | p95 ms | Prep ms | CPU ms | Rocket ms | Overlap ms | Join ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | A76 per expert | 9.739 | 10.745 | 0.357 | 9.383 | 0.000 | 0.000 | 0.000 |
+| C | A76 fixed columns | 9.704 | 10.147 | 0.354 | 9.350 | 0.000 | 0.000 | 0.000 |
+| L | Serial 9 × 4 | 12.877 | 13.606 | 0.351 | 4.493 | 7.866 | 0.000 | 0.000 |
+| P | Concurrent 9 × 4 | 10.840 | 12.212 | 0.340 | 5.249 | 7.835 | 2.490 | 5.136 |
+| S | Serial 3 × 4 | 12.753 | 16.390 | 0.361 | 4.500 | 7.773 | 0.000 | 0.000 |
+| T | Concurrent 3 × 4 | 11.200 | 11.940 | 0.351 | 5.551 | 7.988 | 2.658 | 5.230 |
+| E | Serial 9 × 3 | 14.393 | 15.391 | 0.362 | 5.945 | 7.942 | 0.000 | 0.000 |
+| F | Concurrent 9 × 3 | 10.555 | 11.957 | 0.396 | 9.618 | 8.683 | 8.493 | 0.546 |
+
 ## T5.32 · Inkling K256 accumulation
 
 [How I kept the original rounding](engine/src/engine/native/placement/ACCUMULATE.md) ·

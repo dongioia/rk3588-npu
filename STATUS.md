@@ -9,6 +9,8 @@
 | [PrismML Ternary Bonsai](conversion/bonsai.md) | [9B and 27B exact prefill and decode](engine/src/engine/native/bonsai/README.md) | Confirm on longer held-out inputs |
 | [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
 | [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
+| [Concurrent Inkling experts](engine/src/engine/native/placement/CONCURRENT.md) | 10.55 ms hybrid versus 14.39 ms serial with three CPU workers | Four A76 cores won 29/30 at 9.70 ms. Keep CPU for this group |
+
 | [Inkling K256 accumulation](engine/src/engine/native/placement/ACCUMULATE.md) | 7.66 ms on Rocket versus 26.18 ms for K32 in the same session | A76 led at 5.07 ms. Full-model benefit untested |
 
 | [Inkling grouped submissions](engine/src/engine/native/placement/BUNDLED.md) | 26.80 ms versus 54.06 ms on Rocket for 109 rows | Packed A76 still leads at 5.51 ms |

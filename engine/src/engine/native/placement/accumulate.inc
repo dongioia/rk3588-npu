@@ -79,9 +79,11 @@ struct Fold {
             ink_reduce(r,r*stripe,2*batch,dst);
         }
     }
-    const float *run(Projection &a,bool live,int32_t *scratch){
+    const float *run(Projection &a,bool live,int32_t *scratch,bool prepared=false){
+        if(!prepared){
 #pragma omp parallel for num_threads(4) schedule(static)
         for(int i=0;i<M;i++)a.t.activation((float*)a.ref.x->data+i*H,i);
+        }
         for(int base=0;base<blocks;base+=batch){
             start_group=8*base;
             for(int i=0;i<M;i++)for(int b=0;b<batch;b++){

@@ -60,6 +60,7 @@ extern "C" void ink_reduce(int,int first,int count,const int32_t *src){
         }
     }
 }
+#ifndef INK_CONCURRENT
 int main(int argc,char **argv)try{
     if(argc!=3)return 2;
     bool live=std::string(argv[1])=="rocket";
@@ -140,3 +141,4 @@ int main(int argc,char **argv)try{
     std::cout<<"ledger "<<counts[0]<<" "<<counts[1]<<std::endl;
     return 0;
 }catch(const std::exception &e){std::cerr<<e.what()<<std::endl;return 1;}
+#endif
