@@ -9,7 +9,7 @@ model=$(realpath "$2")
 root=$(realpath "$3")
 test "$(awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status)" = 4-7
 case "$mode" in
-    oracle|scalar|vector|scale|snapshot|split|joint|wide|graph9|resident9) ;;
+    oracle|scalar|vector|scale|snapshot|split|joint|wide|graph9|resident9|length_oracle|length9) ;;
     *) exit 2 ;;
 esac
 mkdir "$root/$mode"
@@ -23,7 +23,17 @@ case "$mode" in
         python3 -IB wide.py
         sed 's/python3 -IB joint.py/python3 -IB wide_joint.py/' "$src/joint.sh" >wide.sh
         bash wide.sh "$model" "$root/oracle/oracle.bin" ;;
+    length_oracle|length9)
+        cp "$src/length_inputs.py" .
+        cp "$src"/../inkling/{garden.txt,chart.txt} .
+        if [[ $mode == length_oracle ]]; then
+            bash "$src/length_oracle.sh" "$model"
+        else
+            cp "$src"/{length9.py,resident9.py,graph9.py,pair_rows.comp} .
+            BONSAI_LENGTHS=1 bash "$src/graph9.sh" "$model" "$root/length_oracle/oracle.bin"
+        fi ;;
     graph9|resident9)
+        export BONSAI_LENGTHS=0
         export BONSAI_RESIDENT=0
         if [[ $mode == resident9 ]]; then
             cp "$src/resident9.py" .

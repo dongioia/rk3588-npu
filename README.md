@@ -6,6 +6,33 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Why the resident Bonsai 9B weights saved little time
+
+I timed 62 weight copies on my ROCK 5B+ running S104-P (patched
+v7.4-rc4). I kept half the eligible gate and up columns on Mali-G610
+at 1 GHz, four A76s at 2.4 GHz and Rocket unloaded. H copies 465 MiB
+per prefill. R reuses mapped slots. At 64 tokens the copies took
+69.77 ms. I saved 68.32 ms of prefill by removing them, 0.82%
+of prefill. All 16 decode steps stayed on the CPU.
+
+| Prompt | Path | Prefill s | Decode s | Combined s | Combined range s | CPU prefill s | CPU decode s | CPU total s |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | H | 4.2945 | 4.8573 | 9.1518 | 9.1378–9.1789 | 15.4511 | 18.7393 | 34.1904 |
+| 32 | R | 4.2279 | 4.8628 | 9.0907 | 9.0739–9.1182 | 15.3838 | 18.7413 | 34.1251 |
+| 64 | H | 8.3627 | 4.8659 | 13.2287 | 13.2054–13.2670 | 30.6087 | 18.7489 | 49.3576 |
+| 64 | R | 8.2944 | 4.8678 | 13.1622 | 13.1389–13.2052 | 30.5390 | 18.7517 | 49.2906 |
+| 128 | H | 16.5191 | 4.8552 | 21.3743 | 21.3650–21.3847 | 61.2630 | 18.7152 | 79.9782 |
+| 128 | R | 16.4720 | 4.8552 | 21.3272 | 21.2953–21.4938 | 61.1932 | 18.7120 | 79.9052 |
+
+I measured eight pairs per length across Porto, Queue, Garden and
+Chart. R won 23 of 24 pairs on combined time and all 24 on process
+CPU time. Mean savings were 0.40% and 0.13% respectively. All 72
+requests including warmups matched GGML on 303,943,680 FP32 logits
+and 1,224 greedy choices. I kept the slower Garden result and
+would profile the rest of the graph next. Service defaults stay
+unchanged.
+[Timing breakdown, dispersion and replay](engine/src/engine/native/bonsai/LENGTHS.md)
+
 ## T5.35 · Resident Mali weights on the full Bonsai 9B graph
 
 I removed 465 MiB of repeated weight copies per prefill on my
