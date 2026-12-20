@@ -6,6 +6,26 @@ build uses Linux v7.4-rc4 with [18 patches](kernel/README.md).
 I still need to reproduce these results on a second RK3588 board
 and on an unmodified kernel.
 
+## T5.35 · Resident Mali weights on the full Bonsai 9B graph
+
+I removed 465 MiB of repeated weight copies per prefill on my
+ROCK 5B+ running S104-P (patched v7.4-rc4). I kept half the
+eligible gate and up columns on Mali-G610 at 1 GHz, four rows
+per invocation and four A76s at 2.4 GHz. I measured 64 prompt
+tokens and 16 CPU decode steps. Rocket was unloaded.
+
+| Half-width policy | Prefill s | Decode s | Combined s | Combined range s | CPU prefill s | CPU decode s | CPU total s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H · Copy per projection | 8.3589 | 4.8716 | 13.2306 | 13.2169–13.2441 | 30.4821 | 18.7293 | 49.2115 |
+| R · Resident weights | 8.2866 | 4.8779 | 13.1645 | 13.1508–13.1739 | 30.4093 | 18.7257 | 49.1350 |
+
+Resident weights saved 72.3 ms in prefill and 66.1 ms overall
+on average across four pairs on Porto and Queue. Process CPU time
+fell by 0.16%. All 12 requests including warmups matched GGML on
+204 choices and 50,657,280 FP32 logits byte for byte. I would keep
+R for further tests. The service defaults stay unchanged.
+[Setup, measurements and replay](engine/src/engine/native/bonsai/RESIDENT9.md)
+
 ## T5.35 · Full Bonsai 9B graph on A76 and Mali
 
 I measured 64 prompt tokens and 16 decode steps on my ROCK 5B+
