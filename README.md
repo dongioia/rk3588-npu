@@ -27,6 +27,12 @@ exclude setup. On the same 9B gate slice, A76 took 14.64 ms, Vulkan
 runs. My Q2_0 layout preserves four sums per activation scale and
 produces 288 MiB of partial outputs on that slice.
 
+I [timed the same slice again](engine/src/engine/native/bonsai/PROFILE.md).
+Of 151.75 ms on average, I spent 1.15 ms submitting jobs, 70.62 ms
+waiting for output buffers and 66.61 ms reconstructing the result
+on A76. A76 alone averaged 14.80 ms for the whole slice. All three
+paths matched GGML byte for byte.
+
 [Full results and reproduction](engine/src/engine/native/bonsai/PANELS.md) ·
 [Runtime study and Linux driver assessment](kernel/RUNTIME.md)
 

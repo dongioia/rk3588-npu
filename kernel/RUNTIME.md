@@ -67,3 +67,27 @@ reduction, and verify recovery and buffer lifetime. A change to the
 arithmetic or layout belongs in the inference engine. The
 [driver review](STATUS.md) and [upstream review](PENDING.md) track
 the remaining kernel work.
+
+## What the BSP can tell me
+
+I checked the [BSP job code](https://github.com/beryllium-org/linux-beryllium/blob/c0e4abe3bfdd4df1327a82b280e2ca2af39a1b5f/drivers/rknpu/rknpu_job.c).
+It accepts per-core task ranges, programs a task count and can submit
+another group at completion. Its elapsed time starts in software before
+commit and ends in the completion path. I cannot use it as an arithmetic
+unit timer. I used this source to interpret the mechanism. I have not
+verified a binary match with the historical BSP module.
+
+I recomputed two earlier single-core comparisons on the same board.
+I kept the NPU program fixed within each row, used core 0 at 1 GHz,
+ran the caller on CPU 4 and routed interrupts to CPU 7. The probes
+differed across kernels. I did not lock CPU and DDR clocks in that
+experiment. Times are means in microseconds per job.
+
+| Program | Jobs per stack | BSP | Patched mainline | Extra time up to IRQ | Extra time after IRQ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| W4-o3 | 288 | 735.365 | 849.380 | 52.260 | 61.756 |
+| Prefill W4-o33 | 1440 | 253.983 | 267.709 | 5.971 | 7.755 |
+
+The post-interrupt interval explains just over half the gap in each
+row. It includes waking the caller and scheduling. I cannot transfer
+these W4 costs to each INT8 task in [the Bonsai timing study](../engine/src/engine/native/bonsai/PROFILE.md).

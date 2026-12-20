@@ -18,9 +18,16 @@ mkdir "$2"
 cd "$2"
 export OMP_PLACES='{4},{5},{6},{7}' OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_MAX_ACTIVE_LEVELS=1 OMP_THREAD_LIMIT=4
 export MESA_SHADER_CACHE_DISABLE=true
-cp "$src"/{gate.cpp,gate.comp,a76.py} .
+if [[ ${BONSAI_PROFILE:-0} == 1 ]]; then
+    python3 -IB "$src/instrument_gate.py"
+    provider=bundle.py
+else
+    cp "$src/gate.cpp" .
+    provider="$src/../placement/bundle.py"
+fi
+cp "$src"/{gate.comp,a76.py} .
 cp "$src"/../inkling/integer_queue.inc .
-sed 's/112/64/g' "$src"/../placement/bundle.py >gate_provider.py
+sed 's/112/64/g' "$provider" >gate_provider.py
 printf '%s  %s\n' 53e0496bc5b7aadb9446dd9f28bb087a195b9bf1fd8ed9e59844d654fcbb3a96 "$d/libw8-provider.a" \
  098038889d90a514b326b929b756941c936efe4856841648bcc7d8f7497b72f2 "$d/w8-ledger.o" | sha256sum -c -
 glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
