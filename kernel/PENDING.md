@@ -6,6 +6,31 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 20 December 2026 · Driver snapshot
+
+I refreshed the following tips for the project overview.
+
+| Source | Revision |
+| --- | --- |
+| [Torvalds](https://github.com/torvalds/linux/tree/5c47761b404470f779cf524b06adf402d7754fe2) | 5c47761b4044 |
+| [linux-next](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux/+/1c7085b7b1c1af7a491a7c8275f02acb853e4045) | 1c7085b7b1c1 |
+| [drm-next](https://gitlab.freedesktop.org/drm/kernel/-/tree/43e52d5ab5d7e8ef6919de6e02f666e9716cdd01) | 43e52d5ab5d7 |
+| [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/078561e859fc2ad49dd792a5e8a96606664dd236) | 078561e859fc |
+| [drm-misc-fixes](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/5fe591913550e288e3f19ef56d22f50481b397e8) | 5fe591913550 |
+| [Collabora rockchip-devel](https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux/-/tree/7ab4c4bc9faa0c33de78f177150e443d83f7c4e4) | 7ab4c4bc9faa |
+
+For the first five trees I compared the Rocket driver, job, GEM and UAPI
+files, Rockchip IOMMU, RK3588 base DTS and Panthor device code with the
+K256 snapshot. All seven matched their previous versions in each tree.
+I found no change to the overlap with the 18 local patches in those files.
+I checked the dri-devel and linux-rockchip mirrors including RK3568 work,
+GitHub forks and pull requests, SCMI searches and Mesa. [Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
+was open. I found no new disposition for the proposals listed below.
+
+Direct list queries returned 403. Collabora exposed branch and open MR
+metadata but the raw file links served challenge pages. I cannot rule
+out other changes, withdrawals or patches queued elsewhere.
+
 ## 20 December 2026 · K256 accumulation
 
 [Torvalds moved to 1e61db4fe7c3](https://github.com/torvalds/linux/tree/1e61db4fe7c354e8414e0ea90424301678ab0d41).
