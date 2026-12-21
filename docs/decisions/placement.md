@@ -1,6 +1,6 @@
 # Where to spend the next inference step
 
-My [current priorities and per-model budgets](performance.md) supersede the work order below.
+My [generation plan](generation.md) supersedes the earlier [request priorities](performance.md) and the work order below.
 
 21 December 2026. I reviewed the [board results](../../README.md#models-and-performance)
 through f0b90b9 on one ROCK 5B+. I ran an integer check offline.

@@ -1,6 +1,6 @@
 # Status
 
-I use the [request budgets](docs/decisions/performance.md) to choose which operators to optimize. The review leaves the engine defaults unchanged.
+I prioritize [generation speed](docs/decisions/generation.md) on one active stream. I keep the current defaults while I check single-token expert work.
 
 ## Current scope
 

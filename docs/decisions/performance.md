@@ -1,5 +1,7 @@
 # Which work can I remove from a request?
 
+I now prioritize [single-stream generation](generation.md). The request analysis below remains a regression check.
+
 21 December 2026. I reviewed one ROCK 5B+ through 6b16a8f. I would
 start with the work repeated across rows and requests. I would keep
 three separate decisions for first response, sustained generation
