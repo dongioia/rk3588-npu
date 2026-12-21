@@ -27,6 +27,7 @@ glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB bundle.py "$r/src/rocket_prepacked_int8.c"
 ledger="$d/w8-ledger.o"
 main=bundled.cpp
+if [[ ${INK_COLUMNS8:-0} == 1 ]]; then INK_TAIL8=1; fi
 if [[ ${INK_TAIL8:-0} == 1 ]]; then INK_PARALLEL8=1; fi
 if [[ ${INK_PARALLEL8:-0} == 1 ]]; then
     INK_TIME8=1
@@ -63,6 +64,10 @@ if [[ ${INK_DIGIT_CHAIN:-0} == 1 || ${INK_PRODUCT_DIAG:-0} == 1 ]]; then
         if [[ ${INK_TAIL8:-0} == 1 ]]; then
             cp "$src/tail8.inc" .
             python3 -IB "$src/tail8.py"
+            if [[ ${INK_COLUMNS8:-0} == 1 ]]; then
+                cp "$src/columns8.inc" .
+                sed -i '1i#define INK_COLUMNS8' parallel8.cpp
+            fi
         fi
     fi
     if [[ ${INK_PRODUCT_DIAG:-0} == 1 ]]; then

@@ -195,6 +195,17 @@ Only A, S and T below cover all four experts (109, 50, 48 and 47 rows). In S and
 
 Starting the fourth expert early saved 4.49% elapsed time against S. Against A it saved 21.12% CPU time and 0.32% elapsed time by median paired ratios, with a higher p95. I keep A76 as the default. These isolated projections give no generation or full-request rate.
 
+I tested [two column splits](engine/src/engine/native/placement/COLUMNS8.md) on the same board, clocks and four resident experts. T starts the fourth expert as soon as the other CPU experts finish. B and C start each worker's first portion after all three S9 submits return in wave two, then resume after all three in wave three. I checked every FP32 value against GGML and verified CPU fallback. These are isolated prefill groups, 32 balanced rounds per path. CPU time and load are medians, with 100% per core.
+
+| Expert group | Median ms | Range ms | p95 ms | CPU ms | CPU range ms | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · four A76 | 12.329 | 12.120–18.782 | 15.388 | 47.983 | 47.878–48.185 | 389.0 |
+| T · early start | 12.442 | 11.085–17.955 | 13.935 | 37.427 | 36.362–38.220 | 304.3 |
+| B · 192 + 384 | 11.129 | 10.713–15.239 | 13.285 | 38.381 | 37.621–38.968 | 344.7 |
+| C · 288 + 288 | 11.143 | 10.500–13.250 | 12.334 | 38.502 | 37.881–39.051 | 345.7 |
+
+C beat A in all 32 rounds. Median paired savings were 10.81% elapsed and 19.79% process CPU time. Against T, C saved 7.67% elapsed but used 2.72% more CPU time. B and C were close. I would test C on the full graph first for its lower p95. I keep A76 as the default pending complete requests and generation tests.
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |

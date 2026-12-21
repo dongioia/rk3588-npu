@@ -11,6 +11,9 @@
         team.extra=mode=='F'?nullptr:&extra;
         team.advance=team.extra && mode!='S';
         team.fourth=false;
+#ifdef INK_COLUMNS8
+        windows.reset(mode,live);
+#endif
         for(auto &wave:timeline)for(auto &worker:wave)worker=Marks{};
         double cpu=cpu_ms();
         auto start=Clock::now();
@@ -64,5 +67,8 @@
                 previous=hi;
             }
         }
+#ifdef INK_COLUMNS8
+        windows.report(start,team.opened,team.closed,timeline);
+#endif
         std::cout<<std::endl;
     };

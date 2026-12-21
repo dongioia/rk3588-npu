@@ -16,8 +16,11 @@ in paired rounds. I keep this split experimental.
 
 I [started a fourth expert early](../../engine/src/engine/native/placement/TAIL8.md).
 It finished within S9 every time, but S9 itself took 1.80 ms longer
-by paired median. I would test short CPU column ranges after all
-three wave submissions and check the delay before the next wave.
+by paired median. I [split expert 111 by column](../../engine/src/engine/native/placement/COLUMNS8.md).
+With 288 columns per worker after each of waves two and three
+submitted all their jobs, I saved 10.81% group time and 19.79% CPU
+time against A76 in paired rounds. I would test this split on the
+full graph and track delays to downstream operators across routes.
 Four A76 cores remain the default.
 
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split

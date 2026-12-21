@@ -6,6 +6,17 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Inkling column scheduling
+
+I compared [linux-next 742bc5b](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux-next/+/742bc5bf1c12d4ca86de3d45fc3347781332dd54)
+with 1c7085b. All seven files matched. The other five branch tips
+and Mesa 103bc13 held. Mesa MR 47275 remained open. I found an open
+[FreeRKNPU proposal in a llama.cpp fork](https://github.com/allbilly/llama.cpp/pull/1)
+for F32 matrix multiplication. It concerns a userspace backend.
+I found no change to the v11 decisions in the accessible sources.
+Direct list queries returned 403. I used the GitHub contents API after
+raw file rate limits. Collabora served challenges for source files.
+
 ## 21 December 2026 · S9 worker timings
 
 I compared [Linux a3e4404](https://github.com/torvalds/linux/commit/a3e4404bbb721136a8b0ba045562e1288db9ecf3)

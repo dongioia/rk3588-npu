@@ -12,11 +12,17 @@ namespace {
 constexpr int EXTRA=47;
 struct alignas(64) Marks { Clock::time_point t[6]; };
 Marks timeline[3][4];
+#ifdef INK_COLUMNS8
+#include "columns8.inc"
+#endif
 }
 extern "C" void tail_mark(int worker,int event){
     if(unsigned(worker)>3 || unsigned(event)>=6 || start_group%24 || unsigned(start_group)>=72)
         std::abort();
     timeline[start_group/24][worker].t[event]=Clock::now();
+#ifdef INK_COLUMNS8
+    if(event==1)windows.mark(start_group/24,worker);
+#endif
 }
 #endif
 namespace {
@@ -62,9 +68,13 @@ struct Team {
             g.unlock();
 #ifdef INK_TAIL8
             if(fourth){
+#ifdef INK_COLUMNS8
+                windows.run(*extra,id,lo,hi,opened[id],closed[id]);
+#else
                 opened[id]=Clock::now();
                 extra->fused<false>(lo,hi);
                 closed[id]=Clock::now();
+#endif
                 g.lock();
                 if(!--left)done.notify_one();
                 continue;
@@ -174,10 +184,19 @@ int main(int argc,char **argv)try{
                  <<" "<<first<<" "<<last<<" "<<begin<<" "<<end<<std::endl;
     };
 #endif
-    for(char m:std::string("ASTF"))run(0,m,three);
+#ifdef INK_COLUMNS8
+    const char *order[]={"ATCB","TBAC","BCTA","CABT"};
+    const char *warm="ATBC";
+    constexpr char recovery='C';
+#else
+    const char *order[]={"ASFT","STAF","TFSA","FATS"};
+    const char *warm="ASTF";
+    constexpr char recovery='T';
+#endif
+    for(char m:std::string(warm))run(0,m,three);
     {
         Fold rejected(3,a,live);
-        run(0,'T',rejected);
+        run(0,recovery,rejected);
         a.result[0]=NAN;
         rejected.disabled=memcmp(a.result.data(),n.expected.data(),n.expected.size()*4)!=0;
         require(rejected.disabled,"reject");
@@ -187,7 +206,6 @@ int main(int argc,char **argv)try{
         require(before[0]==(live?36:0) && before[1]==(live?216:0),"recovery ledger");
         std::cout<<"checked CPU recovery"<<std::endl;
     }
-    const char *order[]={"ASFT","STAF","TFSA","FATS"};
     for(int r=1;r<=(live?32:4);r++)
         for(char m:std::string(order[(r-1)%4]))run(r,m,three);
     uint64_t counts[2]{};
