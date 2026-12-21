@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+#extension GL_EXT_integer_dot_product : require
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { ivec4 w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+
+vec4 product(int g,int j,int n,float scale){
+    int a=g*9;
+    ivec4 l=w[2*g*n+j],h=w[(2*g+1)*n+j];
+    ivec4 d=ivec4(dotPacked4x8EXT(x[a],l.x),dotPacked4x8EXT(x[a+1],l.y),
+                  dotPacked4x8EXT(x[a+2],l.z),dotPacked4x8EXT(x[a+3],l.w))
+           +ivec4(dotPacked4x8EXT(x[a+4],h.x),dotPacked4x8EXT(x[a+5],h.y),
+                  dotPacked4x8EXT(x[a+6],h.z),dotPacked4x8EXT(x[a+7],h.w));
+    precise float f=scale*intBitsToFloat(x[a+8]);
+    precise vec4 v=vec4(d)*f;
+    return v;
+}
+void main(){
+    int n=int(gl_NumWorkGroups.x)*64,j=int(gl_GlobalInvocationID.x);
+    precise vec4 even=vec4(0),odd=vec4(0);
+    for(int g=0;g<80;g+=8){
+        ivec4 scales=w[(160+g/8)*n+j];
+        for(int i=0;i<4;i++){
+            vec2 s=unpackHalf2x16(uint(scales[i]));
+            even+=product(g+2*i,j,n,s.x);
+            odd+=product(g+2*i+1,j,n,s.y);
+        }
+    }
+    precise float sum=((even.x+even.y)+(even.z+even.w))+((odd.x+odd.y)+(odd.z+odd.w));
+    y[j]=sum;
+}

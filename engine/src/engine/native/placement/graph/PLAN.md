@@ -1,6 +1,6 @@
 # Small-model inference plan
 
-I will next test signed integer dots on a Gemma gate/up pair against the faster ARM control. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
+I will next separate single-stream latency from multi-request throughput on Gemma. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
 
 ## How much work has to disappear?
 
@@ -26,24 +26,60 @@ The measured build had GGML_CPU_REPACK enabled, but [the loader](session.cpp) se
 
 I tested [ARM layouts and complete requests](ARM.md). Stock repacking changed logits on all three files. For fresh requests I will use four-column Q4_K packing on lxask and four-row activation packing with the original Q8_0 weights on Qwen and Gemma. Including setup, these cuts were 23.07%, 7.09% and 4.23% respectively. I will keep the ordinary CPU control as well. The lxask copy needs about 590 MiB more at peak.
 
-I kept the [Vulkan hook](hook.inc) off for these tests. It expects ordinary GGUF rows. The Q8_0 paths preserve those rows. I still need to check both paths together before drawing conclusions about concurrent execution.
+I kept the [Vulkan hook](hook.inc) off for these tests. It expects ordinary GGUF rows. The Q8_0 paths preserve those rows. I used the mapped Q8_0 path for the split tests below.
 
-## 3. Give Mali useful work while the A76s run
+## 3. Decide where to run single-token decode
 
-I checked the archived modules with spirv-dis. The [paired shader](../transfer/paired.comp) and [mixed shader](mixed.comp) both had zero OpSDot instructions. The modules contain signed bit-field extracts. I cannot infer the final machine instructions or speed from SPIR-V. The [Bonsai path](../../bonsai/runtime/SINGLE.md) already checked acceleration for packed signed bytes on this GPU.
+I tested [signed integer dots on real layer-zero pairs and full
+graphs](DOT.md). Keeping the original FP16 scales and loading four
+words at once helped more on Gemma than changing the dot instruction
+alone. A 50% split beat the ARM mean on all three pairs. It also
+raised all three pair p95s. I will keep the split experimental.
 
-| Module | SHA-256 | OpSDot | OpBitFieldSExtract |
-| --- | --- | ---: | ---: |
-| paired | 25a00d5354f7d26867d626d0e11292eca7857634cfff4e3fbc3ac458036781a2 | 0 | 2 |
-| mixed | 9ee7249ab44c72517a4ca9d774dbe3ffc820fcba23221228ccde6c7c0346b9cd | 0 | 3 |
+For 2,560 inputs, each Q8_0 output reads 80 blocks of 34 bytes.
+The measured layer counts give 1,806.25 MiB per Gemma step and
+2,295 MiB per Qwen step for these pairs alone. These are logical
+weight sizes. I did not measure DRAM traffic. A split still reads
+the same number of weight bytes. In the Gemma replay, half the
+columns took the four A76s 2.42 ms while Mali ran, compared with
+2.66 ms for all columns on ARM alone. This is consistent with shared
+memory contention. It does not isolate a hardware bandwidth limit.
 
-1. Start with one real Gemma gate/up pair, then Qwen FFN and QKV/gate. Compare the current shader with packed signed dots at the same layout and dispatch count. Reuse the [feature check](../../bonsai/runtime/prepare.py), validate SPIR-V and preserve the four lanes, even/odd sums and FP32 rounding. Keep the portable path when the feature is absent.
-2. The [current callback](session.cpp) submits and waits before it returns. Other workers meet at a barrier. I will measure input preparation, wait and reduction separately. I will split disjoint output columns between Mali and A76, issue the GPU part first and join before the first consumer. I will compare 0%, 25%, 50%, 75% and 100% GPU columns on one pair. I will reject a split if concurrent memory traffic erases the isolated gain.
-3. I will test the winning split on the graph only if it beats the faster CPU pair including synchronization. To cut the new loaded CPU request by 5% with prefill and other costs unchanged, the old resident decode would need to shrink by 26.24% on Qwen and 24.80% on Gemma. I used 1 − (new CPU decode − 0.05 × new CPU request) / old resident decode. I used the two-prompt means for build 6 and the prior 4.722 and 4.061 s resident means. This is a target across builds.
+### Next test
+
+I will keep four-row ARM prefill and start with Gemma. I will
+compare two and four active A76 workers on the CPU half, keeping
+the other workers asleep during the GPU job where possible.
+I will time the entire pair including the next consumer. I will
+keep a second control with the original GGML worker pool.
+The isolated two-worker result saves CPU time but misses the
+four-worker latency. I will score low CPU use separately from speed.
+
+For faster generation I will first try to reduce repeated weight
+reads. I will compare one traversal for two independent one-token
+requests with two serial traversals. I will keep the original
+single-row dot order for each sequence and check its logits against
+serial decode. This targets aggregate throughput. It cannot predict
+how fast a single stream will run. For one stream I will first
+measure the cost of the remaining projections and final vocabulary
+head against the time saved by the split. I will test a larger
+device assignment only if it can save 5% of the whole decode step.
 
 For lxask the current shader writes 12 integers per output and one worker revisits the original Q4_K blocks for scales. Across 28 pairs of 17,920 outputs, that is 22.97 MiB of logical partials and 3,010,560 block visits per step. A contiguous FP16 scale and minimum array would cost 11.48 MiB. These counts exclude cache effects. I will defer this layout until an isolated projection can justify the large decode gap. For Inkling I will test the same dot primitive before adding new expert copies. I will leave Bonsai's qualified shapes alone.
 
 ## 4. Restrict the next Rocket test to a compatible reduction
+
+I will keep Rocket on the separately qualified Qwen W4A8 path.
+That service uses a different representation. I cannot use its
+tokens/s as a same-precision result for these GGUF files.
+A direct Q8_0 design returning four INT32 lanes per 32 weights
+would produce 850 MiB per token for all the Gemma pairs and
+1,080 MiB for Qwen (outputs × 80 × 16 bytes). Reading these
+partials back adds another pass. These are estimates for this
+particular layout, not NPU measurements. I will require an exact
+reduction close to the computation or a smaller measured transfer
+before trying three devices together. I will check scale products,
+even and odd sums, cancellation and rounding before timing.
 
 I used [runtime observations](../../../../../../kernel/RUNTIME.md) to separate model preparation, per-shape programs and per-request work. The static evidence supports partitioned linears and per-worker buffers. It does not establish the active dispatch pattern or exact GGUF arithmetic for a given model.
 

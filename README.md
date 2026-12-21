@@ -21,7 +21,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 
 - **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace). The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse. I also have an optional [per-core W4 program cache](engine/src/kernels/rocket_t1/W4-PLAN.md). I keep the standard adapter enabled. The experimental W4 plans saved less than 1% on full requests against the native control.
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
-- **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. The rest of the graph still runs on CPU.
+- **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. I also tested [packed signed dots](engine/src/engine/native/placement/graph/DOT.md) with half the output columns on Mali and half on A76. The rest of the graph runs on CPU.
 
 I keep CPU as the low-latency GGUF default. My [small-model plan](engine/src/engine/native/placement/graph/PLAN.md) uses the [faster ARM controls](engine/src/engine/native/placement/graph/ARM.md) to evaluate Mali kernels.
 
@@ -58,6 +58,16 @@ For the [first request on ARM](engine/src/engine/native/placement/graph/ARM.md) 
 
 I use packed Q4_K weights for the experimental lxask control and four-row activation packing for Q8_0. Copying all eligible Q8_0 weights cost more than it saved on the first request. The four cores stayed busy during inference. The savings came from running them for less time. I kept the defaults unchanged. [Individual runs](engine/src/engine/native/placement/graph/arm_runs.txt).
 
+For the **Q8_0 decode split** I used four-row ARM prefill and ran four pairs per text with weights resident. I checked every output logit, ID, rendered byte and CPU recovery on the rejected request and the next one. CPU seconds sum all threads. I excluded setup from the resident means. The split cut decode time by 1.69% on each model. I kept it experimental. On the first request with the model loaded, setup raised Gemma time from 5.810 to 6.716 s and Qwen from 6.481 to 7.616 s. [First use, p95 and all projection tests](engine/src/engine/native/placement/graph/DOT.md) · [Individual runs](engine/src/engine/native/placement/graph/dot_runs.txt).
+
+I also timed individual layer-zero pairs on two real inputs, 30 rounds each. These means include input packing, synchronization and output copy in ms. Extract, signed, unrolled and compact run the entire pair on Mali. The 50% column uses compact weights. I tested 25%, 50%, 75% and 100% GPU shares, two or four CPU workers for compact splits and both default and passive OpenMP waiting. The table uses default waiting and four workers.
+
+| Pair | A76 | Extract | Signed | Unrolled | Compact | 50% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemma gate/up | 2.671 | 3.946 | 3.658 | 3.695 | 3.150 | 2.601 |
+| Qwen gate/up | 2.503 | 3.799 | 3.431 | 3.388 | 2.883 | 2.438 |
+| Qwen QKV/gate | 1.732 | 2.476 | 2.307 | 2.294 | 2.037 | 1.670 |
+
 #### Qwen3.5 4B · Q8_0
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
@@ -74,6 +84,11 @@ I use packed Q4_K weights for the experimental lxask control and four-row activa
 | Registers | 2.998 | 14.68 | 3.779 | 4.23 | 6.792 | 7.444 | 27.493 | 4549.1 |
 | Control 6 | 3.197 | 13.76 | 3.781 | 4.23 | 6.994 | 7.642 | 28.289 | 4548.8 |
 | Activations | 2.659 | 16.55 | 3.778 | 4.24 | 6.452 | 7.101 | 26.137 | 4556.1 |
+
+| Resident decode test | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A76 | 2.676 | 16.26 | 3.808 | 4.20 | 6.503 | 25.575 |
+| A76 + Mali 50% | 2.677 | 16.25 | 3.743 | 4.27 | 6.440 | 25.235 |
 
 [Model](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q8_0.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_qwen.txt) · 44/43 input tokens, 16 decode steps. 32 FFN pairs and 24 QKV/gate pairs per step.
 
@@ -93,6 +108,11 @@ I use packed Q4_K weights for the experimental lxask control and four-row activa
 | Registers | 2.602 | 17.29 | 3.323 | 4.82 | 5.948 | 6.576 | 24.122 | 4318.7 |
 | Control 6 | 2.721 | 16.54 | 3.336 | 4.80 | 6.079 | 6.718 | 24.650 | 4321.7 |
 | Activations | 2.450 | 18.37 | 3.329 | 4.81 | 5.802 | 6.434 | 23.531 | 4325.7 |
+
+| Resident decode test | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A76 | 2.472 | 18.81 | 3.348 | 4.78 | 5.847 | 22.995 |
+| A76 + Mali 50% | 2.472 | 18.81 | 3.292 | 4.86 | 5.790 | 22.708 |
 
 [Model](https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/blob/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q8_0.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_gemma.txt) · 45/48 input tokens, 16 decode steps. 34 gate/up pairs per step. [W4 conversion checks](conversion/gemma-quality.md) are separate.
 

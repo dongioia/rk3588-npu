@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#version 450
+#extension GL_EXT_integer_dot_product : require
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer X { int x[]; };
+layout(binding=1,std430) readonly buffer W { int w[]; };
+layout(binding=2,std430) writeonly buffer Y { float y[]; };
+
+#define DOT(i) dotPacked4x8EXT(x[a+i],w[p+(i)*n])
+vec4 blockSum(int g,int j,int n){
+    int a=g*9,p=a*n+j;
+    ivec4 d=ivec4(DOT(0),DOT(1),DOT(2),DOT(3))
+           +ivec4(DOT(4),DOT(5),DOT(6),DOT(7));
+    precise float scale=intBitsToFloat(x[a+8])*intBitsToFloat(w[p+8*n]);
+    precise vec4 v=vec4(d)*scale;
+    return v;
+}
+void main(){
+    int n=int(gl_NumWorkGroups.x)*64;
+    int j=int(gl_GlobalInvocationID.x);
+    precise vec4 even=vec4(0),odd=vec4(0);
+    for(int g=0;g<80;g+=2){
+        even+=blockSum(g,j,n);
+        odd+=blockSum(g+1,j,n);
+    }
+    precise float sum=((even.x+even.y)+(even.z+even.w))+((odd.x+odd.y)+(odd.z+odd.w));
+    y[j]=sum;
+}
