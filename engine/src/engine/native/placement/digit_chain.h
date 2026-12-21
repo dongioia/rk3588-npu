@@ -71,6 +71,12 @@ static int digit_pack(rocket_bo *rc, rocket_bo *out, rocket_task_desc *tasks,
         size_t next=off+rkt_chain_words(count);
         if(rkt_chain_pack_at(rc,tasks,i,off,i==62?off:next,v,count,
                              op==0 || op==6?words:dw))return -1;
+        // A 128-bit fetch covers two words. A previous command may have
+        // written into the unused half of the last pair on this same BO.
+        if(count&1){
+            if(next!=off+count+1 || next>rc->size/sizeof(uint64_t))return -1;
+            ((uint64_t *)rc->ptr)[off+count]=0;
+        }
         off=next;
     }
     return rkt_chain_verify(rc,tasks,63);
