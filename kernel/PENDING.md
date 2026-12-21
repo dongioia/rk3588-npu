@@ -1,4 +1,4 @@
-# Rocket upstream review · 20 December 2026
+# Rocket upstream review · 21 December 2026
 
 Before each mainline assessment, refresh the upstream trees, patch discussions,
 Collabora branches and GitHub pull requests below. Record the date, revisions,
@@ -6,30 +6,41 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
-## 20 December 2026 · Driver snapshot
+## 21 December 2026 · Driver snapshot
 
-I checked these tips before the Qwen W4A8 tests.
+I checked these tips before testing three submission workers on Qwen W4A8.
 
 | Source | Revision |
 | --- | --- |
-| [Torvalds](https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88) | 87b69755cfd3 |
+| [Torvalds](https://github.com/torvalds/linux/tree/64d0b2eb8742862beb59c400a33fafcf924f1165) | 64d0b2eb8742 |
 | [linux-next](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux/+/1c7085b7b1c1af7a491a7c8275f02acb853e4045) | 1c7085b7b1c1 |
-| [drm-next](https://gitlab.freedesktop.org/drm/kernel/-/tree/43e52d5ab5d7e8ef6919de6e02f666e9716cdd01) | 43e52d5ab5d7 |
+| [drm-next](https://gitlab.freedesktop.org/drm/kernel/-/tree/d38fec6627e2e412506457d1c17f38a68e9bce38) | d38fec6627e2 |
 | [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/078561e859fc2ad49dd792a5e8a96606664dd236) | 078561e859fc |
 | [drm-misc-fixes](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/5fe591913550e288e3f19ef56d22f50481b397e8) | 5fe591913550 |
-| [Collabora rockchip-devel](https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux/-/tree/93bc8aa2da7d6f85161ef0dcf78b2c1817787b54) | 93bc8aa2da7d |
+| [Collabora rockchip-devel](https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux/-/tree/35a86880f1cc1503a297c0b950d258cb069e9fa4) | 35a86880f1cc |
 
 For the first five trees I compared the Rocket driver, job, GEM and UAPI
 files, Rockchip IOMMU, RK3588 base DTS and Panthor device code with the
 previous 20 December snapshot. All seven matched their previous versions in each tree.
-I found no change to the overlap with the 18 local patches in those files.
-I checked the dri-devel and linux-rockchip mirrors including RK3568 work,
-GitHub forks and pull requests, SCMI searches and Mesa. [Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
-was open. I found no new disposition for the proposals listed below.
 
-Direct list queries and one GitHub chain search returned 403. Collabora exposed branch and open MR
-metadata but the raw file links served challenge pages. I cannot rule
-out other changes, withdrawals or patches queued elsewhere.
+Midgy Balon posted [RK3568 v9](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/d9109ac3c7c9c9f6fd5ad271bee6d7c670baa01c/m). I have two local
+backports from earlier work. I would compare [v9 reset ordering](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/a6ccfe117647f58ea8fe94e0fbcffe2d0004b51b/m)
+with patch 14 before replacing it. The reset lock and buffer allocation
+checks affect timeout handling. [Domain lifetime](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/b753babd46f853497114f080b80250f31e6d18f2/m)
+overlaps patch 09. Weihong Guan's RK3588 test tag refers to v8.
+[Jiaxing Hu's error propagation patch](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/c84b423aa1a0db21b23b7af6786b877d06163d4a/m) also needs
+review against local batch submission and buffer waits (11 and 18).
+The [page table constraint](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/c275e04f44eb8d27131428cadd71580423a8a5f0/m) targets the RK3568 NPU
+IOMMU. I did not apply v9 or change the 18-patch build.
+
+I checked the dri-devel and linux-rockchip mirrors, GitHub forks,
+PRs including [Armbian 11995](https://github.com/armbian/build/pull/11995),
+SCMI and Mesa. [Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
+remained open. I treat v9 as posted. I could not confirm a queue
+or merge. Direct list queries returned 403. I recovered four
+rate-limited Torvalds files through the GitHub contents API.
+Collabora exposed branch and open MR metadata but the raw links
+returned challenge pages. The searches may miss other changes.
 
 ## 20 December 2026 · K256 accumulation
 
