@@ -1,0 +1,18 @@
+8975be7c14bdf81c6baa5cb72dd55ecb302cfe3e196511d334cb01cb0535fb41  audit
+commands 63 gemm_words 126 ew_words 61 pointers 63 links 62 off64 47 amounts_different 45
+commands 63 explicit_pointer_writes CNA 0 CORE 0 DPU 63 RDMA 63 clear 0
+offsets_only_in_product 4100 4104 4108 410c 4110 4114 4118 411c 4120 4124 4128 412c
+offsets_only_in_ew
+conditional unit 4 starts 0,1 phase_flip_after_56 0 after_63 1 after_126 0 first_common_values_equal 1
+conditional unit 5 starts 0,1 phase_flip_after_56 0 after_63 1 after_126 0 first_common_values_equal 1
+alignment 16 ew_words 61 slot_bytes 40464 off64 47 short_under_local_rule 45
+alignment 16 ew_words 62 slot_bytes 40464 off64 47 short_under_local_rule 0
+alignment 64 ew_words 61 slot_bytes 41472 off64 0 short_under_local_rule 45
+alignment 64 ew_words 62 slot_bytes 41472 off64 0 short_under_local_rule 0
+pass 0 nonzero_padding 0
+commands 18 gemm_words 126 ew_words 0 pointers 18 links 17 off64 13 amounts_different 0
+commands 18 explicit_pointer_writes CNA 0 CORE 0 DPU 18 RDMA 18 clear 0
+pass 3 nonzero_padding 0
+pass 4 nonzero_padding 0
+repeat: identical active words and padding
+negative: padding change detected with valid links

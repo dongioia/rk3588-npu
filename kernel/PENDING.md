@@ -38,7 +38,8 @@ the checked trees. I kept all 18 local patches.
   fetch count or re-enable mixed DPU chains.
 - [07](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/b0ff55b0bbe4c06f5c3aba612881b05d64bd531c/m) revises GEM cleanup after failed setup.
   The low-memory constraint targets 32-bit DMA. [09](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/bd86b1354fb79cb571a2e19a116ef1b1d3d5f89f/m)
-  limits RK3568 NPU IOMMU page tables.
+  limits RK3568 NPU IOMMU page tables. [Diederik de Haas](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/14b11d8fd750876f4c143d43fa308926fa86b8f3/m)
+  asked for a source link in the related DTS commit message.
 - Jiaxing Hu's [08](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/a82d7dea3e3133c5d2e7e29ef6f9ddc2e9097593/m) stops at the first job
   rejected during submission. Local 10 already checks that return value.
   Earlier jobs can remain queued. This does not report a later hardware

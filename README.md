@@ -153,7 +153,7 @@ The first request still needs full prefill. With a hit I measured 0.611 s for th
 
 [Model](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-IQ3_XXS.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_unsloth.txt) · 46/50 input tokens, 16 decode steps. 30 Mali and six CPU pairs per step.
 
-For [one resident gate/up projection](engine/src/engine/native/placement/DIGITS.md) I keep the packed A76 path. I measured 109 valid prefill rows on one ROCK 5B+ with four A76s at 2.4 GHz and three Rocket cores at 1 GHz. These are medians over 12 warm rounds with identical FP32 outputs. I verified CPU recovery. I keep mixed DPU submission disabled after two timeouts. My [command buffer check](engine/src/engine/native/placement/COMMANDS.md) now verifies zero padding on reuse. I have only tested this change offline. I have no decode or full-request timings for this change.
+For [one resident gate/up projection](engine/src/engine/native/placement/DIGITS.md) I keep the packed A76 path. I measured 109 valid prefill rows on one ROCK 5B+ with four A76s at 2.4 GHz and three Rocket cores at 1 GHz. These are medians over 12 warm rounds with identical FP32 outputs. I verified CPU recovery. I keep mixed DPU submission disabled after two timeouts. My [offline checks](engine/src/engine/native/placement/ISOLATION.md) separate alignment from command length. I still need DPU and RDMA register readings between submissions.
 
 | Mode | Work | Submits | Tasks | IRQs | Median ms | Range ms | CPU ms | CPU range ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

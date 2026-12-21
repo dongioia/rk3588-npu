@@ -57,6 +57,7 @@ static unsigned dirty(const uint64_t *buf,const rocket_task_desc *t, uint64_t ba
     }
     return count;
 }
+#include "isolation.inc"
 int main(void){
     static uint64_t buf[63*128],ref[63*128],g[18][128];
     rocket_bo out={.dma_address=0x10000000,.size=63*digit_cells*4};
@@ -87,6 +88,10 @@ int main(void){
         }else CHECK(!digit_pack(&rc,&out,t,g,words));
         CHECK(!rkt_chain_verify(&rc,t,n));
         CHECK(!inspect(&rc,t,n,pass==0 || pass==2));
+        CHECK(!pointers(&rc,t,n,pass==0 || pass==2));
+        if(pass==0)CHECK(!replay(&rc,t));
+        if(n==63)for(unsigned a=2;a<=8;a*=4)for(unsigned e=0;e<=1;e++)
+            CHECK(!geometry(&rc,t,a,e,pass==0));
         if(n==63){
             unsigned pads=dirty(buf,t,rc.dma_address);
             printf("pass %d nonzero_padding %u\n",pass,pads);
