@@ -15,7 +15,7 @@ I run text inference on a ROCK 5B+ (RK3588). **Qwen3.5 4B W4A8** is the model I 
 | 10, 11 | gregordinary | Extensible submission interface and batches |
 | 04, 12–13, 15–18 | Francesco Saverio Pavone | Board configuration, page-table checks, timeout diagnostics, SCMI clock checks, core pinning and buffer waits |
 
-I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experiment](kernel/GPU-SCMI.md) uses four changes by Jonas Karlman (Kwiboo). I distinguish those builds from the S104-P board runs below. I kept the existing IOMMU backports pending [review of Midgy Balon’s RK3568 v9 series](kernel/PENDING.md).
+I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experiment](kernel/GPU-SCMI.md) uses four changes by Jonas Karlman (Kwiboo). I distinguish those builds from the S104-P board runs below. I kept the existing backports after [reviewing Midgy Balon’s RK3568 v11 series](kernel/PENDING.md). It retains the RK3588 command count in pairs.
 
 ## Engine and Vulkan
 

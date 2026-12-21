@@ -8,38 +8,51 @@ Check the actual source before applying a backport.
 
 ## 21 December 2026 · Driver snapshot
 
-I refreshed the Qwen W4A8 review before testing DPU chains on Inkling.
-Only drm-misc-next advanced. Its tip concerns display plane formats.
+I checked the following revisions before comparing command layouts.
 
 | Source | Revision |
 | --- | --- |
 | [Torvalds](https://github.com/torvalds/linux/tree/64d0b2eb8742862beb59c400a33fafcf924f1165) | 64d0b2eb8742 |
 | [linux-next](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux/+/1c7085b7b1c1af7a491a7c8275f02acb853e4045) | 1c7085b7b1c1 |
 | [drm-next](https://gitlab.freedesktop.org/drm/kernel/-/tree/d38fec6627e2e412506457d1c17f38a68e9bce38) | d38fec6627e2 |
-| [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/c4b75eeff93cf05527ce68286612324f7ba2e084) | c4b75eeff93c |
-| [drm-misc-fixes](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/5fe591913550e288e3f19ef56d22f50481b397e8) | 5fe591913550 |
+| [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/69c77d089100a3016a24a3c58e3ec6accc5f5ba1) | 69c77d089100 |
+| [drm-misc-fixes](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/262cdc0d60f0f12083f457a639e25d89cd1e2409) | 262cdc0d60f0 |
 | [Collabora rockchip-devel](https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux/-/tree/35a86880f1cc1503a297c0b950d258cb069e9fa4) | 35a86880f1cc |
 
 For the first five trees I compared the Rocket driver, job, GEM and UAPI
 files, Rockchip IOMMU, RK3588 base DTS and Panthor device code with the
 earlier 21 December snapshot. All seven matched their previous versions in each tree.
 
-Midgy Balon posted [RK3568 v9](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/d9109ac3c7c9c9f6fd5ad271bee6d7c670baa01c/m). I have two local
-backports from earlier work. I would compare [v9 reset ordering](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/a6ccfe117647f58ea8fe94e0fbcffe2d0004b51b/m)
-with patch 14 before replacing it. The reset lock and buffer allocation
-checks affect timeout handling. [Domain lifetime](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/b753babd46f853497114f080b80250f31e6d18f2/m)
-overlaps patch 09. Weihong Guan's RK3588 test tag refers to v8.
-[Jiaxing Hu's error propagation patch](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/c84b423aa1a0db21b23b7af6786b877d06163d4a/m) also needs
-review against local batch submission and buffer waits (11 and 18).
-The [page table constraint](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/c275e04f44eb8d27131428cadd71580423a8a5f0/m) targets the RK3568 NPU
-IOMMU. I did not apply v9 or change the 18-patch build.
+Midgy Balon posted [v11](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/36934b33987a442ccfbbe9ee53663cab460f3461/m) for RK3568.
+It separates nine driver patches from the five [device tree changes](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/3930c711359a8effa044c8c907b6dec000f3600a/m).
+I found the driver series on the lists and could not confirm it in
+the checked trees. I kept all 18 local patches.
+
+- [04](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/44cfae266cd654af44c784002fea9da88346a981/m) overlaps local 14 on reset before IOMMU detach.
+  I would compare reset locking and buffer creation during reset before rebasing.
+- [05](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/7525d28fa9e5d88f286e52ed5fae713b05b70fcc/m) overlaps local 09 on retaining the domain.
+  Following Sidong Yang's review, v11 pairs runtime PM acquisition and
+  release even if the core was active. My 09 has a different detach path.
+- [06](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/c666f9261a434d57104cd4a8d7f62f714322c3f8/m) counts single 64-bit commands on RK3568.
+  RK3588 still counts pairs. I see no reason here to change the RK3588
+  fetch count or re-enable mixed DPU chains.
+- [07](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/b0ff55b0bbe4c06f5c3aba612881b05d64bd531c/m) revises GEM cleanup after failed setup.
+  The low-memory constraint targets 32-bit DMA. [09](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/bd86b1354fb79cb571a2e19a116ef1b1d3d5f89f/m)
+  limits RK3568 NPU IOMMU page tables.
+- Jiaxing Hu's [08](https://github.com/lore-kernel-org-archives/dri-devel.2/blob/a82d7dea3e3133c5d2e7e29ef6f9ddc2e9097593/m) stops at the first job
+  rejected during submission. Local 10 already checks that return value.
+  Earlier jobs can remain queued. This does not report a later hardware
+  timeout or replace the local batch and buffer wait changes (11 and 18).
+
+The cover letter reports v11 tests on ROCK 3B. The RK3588 results
+in that letter refer to an earlier revision. I have no v11 timings
+on the ROCK 5B+.
 
 I checked the dri-devel and linux-rockchip mirrors, GitHub forks,
 PRs including [Armbian 11995](https://github.com/armbian/build/pull/11995),
 SCMI and Mesa. [Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)
-remained open. I treat v9 as posted. I could not confirm a queue
-or merge. Direct list queries returned 403. I recovered four
-rate-limited Torvalds files through the GitHub contents API.
+remained open. Direct list queries returned 403. I checked four
+Torvalds files through the GitHub contents API.
 Collabora exposed branch and open MR metadata but the raw links
 returned challenge pages. The searches may miss other changes.
 
