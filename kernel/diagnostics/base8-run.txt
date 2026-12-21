@@ -1,0 +1,15 @@
+enter 0
+verified 0 mask 7
+enter 1
+verified 1 mask 63
+enter 2
+verified 2 mask 511
+enter 3
+verified 3 mask 7
+enter 4
+verified 4 mask 63
+enter 5
+verified 5 mask 511
+checked rejected projection
+checked CPU recovery
+ledger 18 324

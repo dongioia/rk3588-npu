@@ -12,7 +12,10 @@ ROW = re.compile(
 )
 
 
-def decode(lines, *, parity=False):
+def decode(lines, *, parity=False, balanced_steps=None):
+    if balanced_steps is not None and (parity or not 1 <= balanced_steps <= 6):
+        raise ValueError('invalid balanced prefix')
+    count = 6 if balanced_steps is None else balanced_steps
     steps = (1, 2, 3, 2, 1) if parity else (1,) * 5
     streams = [[], [], []]
     for line in lines:
@@ -26,11 +29,16 @@ def decode(lines, *, parity=False):
                                    int(span), tuple(int(v, 16) for v in values)))
     pairs = []
     for core, rows in enumerate(streams):
-        if len(rows) != 12:
+        if len(rows) != 2 * count:
             raise ValueError(f'core {core} has {len(rows)} samples')
         for i, (kick, gen, edge, ns, span, values) in enumerate(rows):
             if edge != ('irq' if i % 2 else 'start') or span <= 0 or kick < 1:
                 raise ValueError('invalid edge or counter')
+            if balanced_steps is not None:
+                if any(values[::2]) or any(v & 0x10001 for v in values[1::2]):
+                    raise ValueError('unexpected status or bank')
+                if i and edge == 'start' and values != rows[i-1][-1]:
+                    raise ValueError('bank registers changed between submissions')
             if i == 0:
                 continue
             prev, epoch, _, when, duration, old = rows[i-1]

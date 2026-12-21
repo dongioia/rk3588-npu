@@ -27,8 +27,8 @@ driver and checked the [Mesa register map](https://gitlab.freedesktop.org/mesa/m
 I do not write either new page.
 
 The module logs at most six 18-task batches per core. The filter
-checks length and batching only. I restrict the workload separately
-to integer products. The per-core kick number includes other starts.
+checks length and batching only. I select the workload separately. I tested products alone,
+then mixed chains and [two balanced projections](BASE8.md). The per-core kick number includes other starts.
 A reset or runtime resume changes the generation. The span covers
 the reads, excluding the log write. Logging can delay submission
 and fence delivery. I would not use this build for timing.

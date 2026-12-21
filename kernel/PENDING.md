@@ -16,6 +16,11 @@ open. I found no change to the decisions below in the accessible
 mail mirrors, PRs or forks. Direct list queries still returned 403.
 Collabora raw files remained behind a challenge page.
 
+Before the base-8 test I repeated this search. The six tips above
+and the four Rocket files at [Mesa 47d05f5](https://gitlab.freedesktop.org/mesa/mesa/-/tree/47d05f5536bacf1807a4a8378e2d43b91688d708/src/gallium/drivers/rocket)
+still matched the placement review. I found no new relevant patch
+in the accessible sources. The same list and Collabora gaps remain.
+
 ## What I would port after the product test
 
 I ran `git apply --check` against the [18-patch tree](../results/kernel-series.txt)

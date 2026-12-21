@@ -9,8 +9,13 @@ static int mix_pack(rocket_bo *rc, rocket_bo *out, rocket_task_desc *t, int step
        out->dma_address>UINT32_MAX-18*bytes || (out->dma_address&15) ||
        rc->size<18*126*8 || rc->dma_address>UINT32_MAX-18*126*8)return -1;
     const unsigned base=out->dma_address;
+#ifdef INK_RADIX8
+    const int products=6, first=6*(step%3), adds=4;
+#else
+    const int adds=5;
     const int products=!step?18:step==5?13:8;
     const int first=step?4*(step-1):0;
+#endif
     uint64_t saved[18][126],add[128];
     for(int i=0;i<18;i++){
         if(t[i].regcmd!=rc->dma_address+8*126*i || t[i].regcmd_count!=126)return -1;
@@ -32,8 +37,8 @@ static int mix_pack(rocket_bo *rc, rocket_bo *out, rocket_task_desc *t, int step
             }
             if(found!=1)return -1;
         }else{
-            int b=(i-products)/5,op=(i-products)%5;
-            int a=op?i-1:2*b+1,rhs=op==4?2*b:a;
+            int b=(i-products)/adds,op=(i-products)%adds;
+            int a=op?i-1:2*b+1,rhs=op==adds-1?2*b:a;
             v=add;
             n=digit_add(v,base+a*bytes,base+rhs*bytes,base+i*bytes,saved[0]+122);
             if(n!=61 || (uint32_t)(v[n-1]>>16)!=24)return -1;

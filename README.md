@@ -23,7 +23,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. I also tested [packed signed dots](engine/src/engine/native/placement/graph/DOT.md) with half the output columns on Mali and half on A76. The rest of the graph runs on CPU.
 
-I keep CPU as the low-latency GGUF default. My [hardware plan](docs/decisions/placement.md) prioritizes prefix reuse on lxask and a repeat of the Bonsai 9B weight layout test. For Inkling I checked a base-8 schedule offline. The mixed DPU path remains disabled for inference.
+I keep CPU as the low-latency GGUF default. My [hardware plan](docs/decisions/placement.md) prioritizes prefix reuse on lxask and a repeat of the Bonsai 9B weight layout test. For Inkling I verified [two consecutive base-8 DPU projections](kernel/diagnostics/BASE8.md) on Rocket. I keep packed A76 for inference until I have comparable timings.
 
 ## Models and performance
 

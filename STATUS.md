@@ -9,7 +9,7 @@
 | [Bonsai 9B and 27B](engine/src/engine/native/bonsai/runtime/LAYOUT.md) | Joint Mali decode and interleaved weights | Repeat with balanced order and measure CPU cost |
 | [Gemma 3](engine/GEMMA3.md) | Dense loader and weight checks. I also ran a separate [Q8_0 GGUF graph](engine/src/engine/native/placement/graph/STREAM.md) | Full dense engine qualification |
 | [lxask](engine/src/engine/native/placement/graph/PREFIX.md) | Exact prompt reuse on A76 | Combine with packed weights |
-| [Inkling mixed chains](kernel/diagnostics/MIXED.md) | I saw different register banks after 13 products and five adds. All nine blocks matched. | Check two consecutive projections with balanced enables |
+| [Inkling mixed chains](kernel/diagnostics/MIXED.md) | I saw different register banks after 13 products and five adds. All nine blocks matched. | [Two balanced projections matched](kernel/diagnostics/BASE8.md). Compare elapsed and CPU time next |
 | [Concurrent Inkling experts](engine/src/engine/native/placement/CONCURRENT.md) | 10.55 ms hybrid versus 14.39 ms serial with three CPU workers | Four A76 cores won 29/30 at 9.70 ms. Keep CPU for this group |
 | [Inkling K256 accumulation](engine/src/engine/native/placement/ACCUMULATE.md) | 7.66 ms on Rocket versus 26.18 ms for K32 in the same session | A76 led at 5.07 ms. Full-model benefit untested |
 | [Inkling grouped submissions](engine/src/engine/native/placement/BUNDLED.md) | 26.80 ms versus 54.06 ms on Rocket for 109 rows | Packed A76 still leads at 5.51 ms |

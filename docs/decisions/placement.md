@@ -5,7 +5,11 @@ through f0b90b9 on one ROCK 5B+. I ran an integer check offline.
 All timings below come from earlier runs. I kept the service, kernel
 and model defaults unchanged.
 
-## 1. Finish the Inkling correctness check
+## 1. Inkling correctness
+
+I completed the [two-projection check](../../kernel/diagnostics/BASE8.md)
+after this review. I kept the original rationale below. The next
+decision is the equal-submission comparison.
 
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split
 CNA and CORE from DPU and RDMA on all three cores after 13 products
