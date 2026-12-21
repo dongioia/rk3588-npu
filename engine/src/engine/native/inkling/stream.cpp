@@ -48,6 +48,14 @@ struct Reference {
     std::vector<uint8_t> scratch;
     Vec expected=Vec(M*H);
     float factor=1;
+#ifdef INK_GRAPH8
+    Reference(const void *src,float scale,int rows):M(rows),factor(scale){
+        require(ctx && src && std::isfinite(scale),"resident expert");
+        w=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_IQ3_XXS,H,H);
+        x=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_F32,H,M);
+        memcpy(w->data,src,ggml_nbytes(w));
+    }
+#endif
     Reference(bool down,const char *path,int rows=109,int workers=4):M(rows) {
         auto c=ctx.get();
         require(c,"GGML context");

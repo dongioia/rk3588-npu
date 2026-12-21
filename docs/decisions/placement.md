@@ -19,8 +19,10 @@ It finished within S9 every time, but S9 itself took 1.80 ms longer
 by paired median. I [split expert 111 by column](../../engine/src/engine/native/placement/COLUMNS8.md).
 With 288 columns per worker after each of waves two and three
 submitted all their jobs, I saved 10.81% group time and 19.79% CPU
-time against A76 in paired rounds. I would test this split on the
-full graph and track delays to downstream operators across routes.
+time against A76 in paired rounds. I then [ran the full graph](../../engine/src/engine/native/placement/GRAPH8.md).
+The three groups occupied less than 0.2% of prefill on both texts.
+I saw no consistent savings. I would rank operators by their time in
+the full graph and check coverage before adding resident banks.
 Four A76 cores remain the default.
 
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split

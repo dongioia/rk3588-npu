@@ -204,7 +204,18 @@ I tested [two column splits](engine/src/engine/native/placement/COLUMNS8.md) on 
 | B · 192 + 384 | 11.129 | 10.713–15.239 | 13.285 | 38.381 | 37.621–38.968 | 344.7 |
 | C · 288 + 288 | 11.143 | 10.500–13.250 | 12.334 | 38.502 | 37.881–39.051 | 345.7 |
 
-C beat A in all 32 rounds. Median paired savings were 10.81% elapsed and 19.79% process CPU time. Against T, C saved 7.67% elapsed but used 2.72% more CPU time. B and C were close. I would test C on the full graph first for its lower p95. I keep A76 as the default pending complete requests and generation tests.
+C beat A in all 32 rounds. Median paired savings were 10.81% elapsed and 19.79% process CPU time. Against T, C saved 7.67% elapsed but used 2.72% more CPU time. B and C were close. I chose C for the full graph test because of its lower p95.
+
+I tested [288 + 288 in the complete Inkling graph](engine/src/engine/native/placement/GRAPH8.md) on the ROCK 5B+ with four A76 cores at 2.4 GHz, a 256 MiB adaptive cache and three Rocket cores at 1 GHz. Each row averages two warm runs of 128 input tokens and eight greedy decode steps. Total covers the forward calls. CPU seconds sum all threads, with 100% per core. All 18,005,220 logits matched llama.cpp bit for bit, including both CPU recovery checks.
+
+| Text | Path | Prefill s | tok/s | Decode s | tok/s | Total s | CPU s | CPU % pre / decode |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chart | A76 | 18.162 | 7.048 | 2.628 | 3.044 | 20.790 | 81.743 | 393.2 / 393.1 |
+| Chart | S9 + A76 | 18.171 | 7.044 | 2.624 | 3.049 | 20.795 | 81.743 | 393.1 / 392.9 |
+| Garden | A76 | 18.136 | 7.058 | 2.633 | 3.038 | 20.770 | 81.653 | 393.2 / 393.0 |
+| Garden | S9 + A76 | 18.143 | 7.055 | 2.650 | 3.019 | 20.793 | 81.702 | 393.0 / 392.6 |
+
+Three hybrid groups per prompt took 33.72 ms on Chart and 35.83 ms on Garden. Initial bank setup added 396.69 and 385.03 ms respectively, outside the table. Rocket processed about 0.9% of the adaptive gate rows. Decode ran on A76. I saw no repeatable gain in request time or CPU use across four pairs. I keep the CPU default.
 
 #### Inkling 2 Mini · ISTA IQ3_S
 

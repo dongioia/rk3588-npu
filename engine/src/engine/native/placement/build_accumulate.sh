@@ -27,6 +27,7 @@ glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB bundle.py "$r/src/rocket_prepacked_int8.c"
 ledger="$d/w8-ledger.o"
 main=bundled.cpp
+if [[ ${INK_GRAPH8:-0} == 1 ]]; then INK_COLUMNS8=1; fi
 if [[ ${INK_COLUMNS8:-0} == 1 ]]; then INK_TAIL8=1; fi
 if [[ ${INK_TAIL8:-0} == 1 ]]; then INK_PARALLEL8=1; fi
 if [[ ${INK_PARALLEL8:-0} == 1 ]]; then
@@ -84,8 +85,17 @@ fi
 cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
     -DROCKETNPU_DRIVER_NAME='"mainline rocket driver"' -O3 -DNDEBUG -std=gnu11 -fPIC -c planes.c -o planes.o
 objcopy --redefine-syms="$d/w8-syms" planes.o p.o
+units=("$main")
+if [[ ${INK_GRAPH8:-0} == 1 ]]; then
+    cp "$src"/{graph8.h,provider8.cpp,graph8.cpp} "$src"/../inkling/{graph.cpp,adaptive.inc,down.inc} .
+    units=(provider8.cpp graph8.cpp)
+fi
 g++ -DINK_ACCUMULATE -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -DINKLING_ROCKET -I. \
  -I"$k/src/ggml/include" -I"$k/src/ggml/src" -Wno-missing-field-initializers -D_GLIBCXX_ASSERTIONS \
- "$main" p.o "$ledger" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
+ "${units[@]}" p.o "$ledger" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
  -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" -lggml -lggml-cpu -lggml-base -lvulkan -pthread -o bundled
-python3 -IBu a76.py host.freq ./bundled host "$inputs"
+if [[ ${INK_GRAPH8:-0} == 1 ]]; then
+    python3 -IBu a76.py host.freq ./bundled host "${INK_MODEL:?}" "${INK_REFERENCES:?}"
+else
+    python3 -IBu a76.py host.freq ./bundled host "$inputs"
+fi

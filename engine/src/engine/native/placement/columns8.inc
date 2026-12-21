@@ -23,6 +23,12 @@ struct ColumnWindows {
         submitted[wave]|=bits;
         if(submitted[wave]==7)changed.notify_all();
     }
+    // If submission fails, release both waits and discard the whole group.
+    void cancel(){
+        std::lock_guard<std::mutex> guard(lock);
+        submitted[1]=submitted[2]=7;
+        changed.notify_all();
+    }
     void wait(int wave){
         std::unique_lock<std::mutex> guard(lock);
         if(!changed.wait_for(guard,std::chrono::seconds(2),

@@ -6,6 +6,16 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Inkling full graph
+
+I repeated the upstream checks before running the native graph.
+The six branch tips and Mesa 103bc13 held. I found no changes in
+the seven files on each readable Linux branch, the four Mesa Rocket
+files or the v11 decisions below. Mesa MR 47275 remained open.
+I used the GitHub contents API after raw file rate limits. Direct
+list queries returned 403. Collabora served challenges for source
+files. I kept the driver unchanged.
+
 ## 21 December 2026 · Inkling column scheduling
 
 I compared [linux-next 742bc5b](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux-next/+/742bc5bf1c12d4ca86de3d45fc3347781332dd54)

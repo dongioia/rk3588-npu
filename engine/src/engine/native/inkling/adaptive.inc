@@ -156,7 +156,19 @@ struct Adaptive {
 #ifdef INKLING_PLACE
 #include "schedule.inc"
 #endif
+#ifdef INKLING_GRAPH8
+    const float *routed[E]{};
+    void select8(const float *x);
+#endif
     void compute(const Work &job,int j,float *out)const{
+#ifdef INKLING_GRAPH8
+        if(auto src=routed[job.id]){
+            if(job.packed && !job.hit)pack(job.packed[j/4],job.id,j);
+            for(int i=0;i<job.count;i++)
+                memcpy(out+job.row[i]*H+j,src+i*H+j,4*sizeof(float));
+            return;
+        }
+#endif
 #ifdef INKLING_PLACE
         if(placement && placement->selected>=0 && &job==work+placement->selected && j<Placement::cols){
             // A GPU hit can coincide with a fresh CPU slot. Complete that slot
@@ -213,6 +225,9 @@ struct Adaptive {
         a.route(static_cast<int32_t*>(dst->data),static_cast<const float*>(x->data));
 #ifdef INKLING_PLACE
         if(a.placement)a.placement->choose(a);
+#endif
+#ifdef INKLING_GRAPH8
+        a.select8(static_cast<const float*>(x->data));
 #endif
     }
     static void fill(T dst,const ggml_tensor *,const ggml_tensor *,int ith,int,void *ctx){
