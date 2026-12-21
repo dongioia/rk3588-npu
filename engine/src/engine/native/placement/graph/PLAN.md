@@ -1,5 +1,7 @@
 # Small-model inference plan
 
+I updated the [order of work](../../../../../../docs/decisions/placement.md) after the mixed-chain test. The estimates below describe the earlier experiments.
+
 I measured [single-stream decode and worker placement](STREAM.md). I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
 
 ## How much work has to disappear?

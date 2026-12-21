@@ -6,19 +6,15 @@
 | --- | --- | --- |
 | [Kernel](kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
 | [Qwen service](results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
-| [PrismML Ternary Bonsai](engine/src/engine/native/bonsai/PANELS.md) | Packed Q2_0 on 9B and 27B. Exact 9B gate on Rocket and Vulkan | Avoid a second weight copy and extend the prompt set |
-| [Gemma 3](engine/GEMMA3.md) | Loader and weight checks | Complete inference |
-| [Resident lxask](engine/src/engine/native/lxask/README.md) | T5.28 matched all logits for prefill and decode. | Identify savings beyond the exposed wait |
+| [Bonsai 9B and 27B](engine/src/engine/native/bonsai/runtime/LAYOUT.md) | Joint Mali decode and interleaved weights | Repeat with balanced order and measure CPU cost |
+| [Gemma 3](engine/GEMMA3.md) | Dense loader and weight checks. I also ran a separate [Q8_0 GGUF graph](engine/src/engine/native/placement/graph/STREAM.md) | Full dense engine qualification |
+| [lxask](engine/src/engine/native/placement/graph/PREFIX.md) | Exact prompt reuse on A76 | Combine with packed weights |
+| [Inkling mixed chains](kernel/diagnostics/MIXED.md) | I saw different register banks after 13 products and five adds. All nine blocks matched. | Check two consecutive projections with balanced enables |
 | [Concurrent Inkling experts](engine/src/engine/native/placement/CONCURRENT.md) | 10.55 ms hybrid versus 14.39 ms serial with three CPU workers | Four A76 cores won 29/30 at 9.70 ms. Keep CPU for this group |
-
 | [Inkling K256 accumulation](engine/src/engine/native/placement/ACCUMULATE.md) | 7.66 ms on Rocket versus 26.18 ms for K32 in the same session | A76 led at 5.07 ms. Full-model benefit untested |
-
 | [Inkling grouped submissions](engine/src/engine/native/placement/BUNDLED.md) | 26.80 ms versus 54.06 ms on Rocket for 109 rows | Packed A76 still leads at 5.51 ms |
-
 | [Inkling graph placement](engine/src/engine/native/inkling/PLACEMENT.md) | Four texts with bitwise CPU reference checks. Opt-in Vulkan split | No deployment gain established. Replication on another RK3588 pending |
-
 | [Inkling equal inputs](engine/src/engine/native/placement/SAME.md) | Matched 109 rows on A76, Vulkan and Rocket. Packed A76 won | Reduce Rocket partial output traffic before retesting |
-
 | [Inkling MoE on A76](engine/src/engine/native/inkling/JOINT.md) | Single-token NVFP4 down projection and bitwise full-model checks | Measure a complete resident expert on Vulkan |
 | [Inkling on four A76 cores](engine/src/engine/native/inkling/A76.md) | 192 steps per text, identical logits and per-phase comparisons | Expert weight traffic and worker imbalance |
 | [Inkling](engine/src/engine/native/inkling/README.md) | CPU graph and long-context checks | More inputs and formats |
@@ -79,17 +75,11 @@ I compared [32 fixed windows](results/window-ppl.md) and checked [G1 against an 
 
 ## Next
 
-[Plan before T5.29](docs/decisions/shared-memory.md). [H0](engine/src/engine/native/placement/README.md)
-identified the last host branch in the earlier concurrency test. [The probe](engine/src/engine/native/placement/PROBE.md)
-identified gate/up as the main expert cost. [Mali reduction](engine/src/engine/native/placement/GATE.md)
-matched the tested rows bit for bit. A partial column split beat
-packed A76 for two experts. [Reloading the bank](engine/src/engine/native/placement/REUSE.md)
-lost on first use even with the queue open. Full-model placement remains unchanged. I tested Bonsai 9B first, then 27B.
-The stage tables record earlier experiments and their open questions.
-
-I added [offline placement checks](engine/src/engine/native/placement/decision.md)
-for resource conflicts and paired timing comparisons. Their five tests use
-synthetic inputs. They do not enable a new runtime default.
+My [placement plan](docs/decisions/placement.md) covers the next
+correctness check and the decisions for each model. I use the
+[paired comparison rules](engine/src/engine/native/placement/decision.md)
+before changing defaults. The [earlier shared memory plan](docs/decisions/shared-memory.md)
+records the starting point for the projection tests.
 
 ## Later
 

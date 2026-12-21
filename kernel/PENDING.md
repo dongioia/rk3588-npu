@@ -6,6 +6,16 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Placement review
+
+I rechecked the six branch tips in the [driver snapshot](#21-december-2026--driver-snapshot).
+They stayed at the same revisions. At [Mesa 8a95af8](https://gitlab.freedesktop.org/mesa/mesa/-/tree/8a95af82c82ab1a2ffed614e27a6fab35b09cf99/src/gallium/drivers/rocket)
+I compared rkt_regcmd.c, registers.xml, rkt_ml.c and rkt_task.c
+byte for byte with cc8898b. All four matched. MR 47275 remained
+open. I found no change to the decisions below in the accessible
+mail mirrors, PRs or forks. Direct list queries still returned 403.
+Collabora raw files remained behind a challenge page.
+
 ## What I would port after the product test
 
 I ran `git apply --check` against the [18-patch tree](../results/kernel-series.txt)
