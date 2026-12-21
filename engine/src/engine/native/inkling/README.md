@@ -16,6 +16,10 @@ matrix kernels. Only the reference program links libllama. See
 
 ## Optional adaptive execution
 
+I added [single-token IQ2_S, IQ3_XXS and NVFP4 kernels](TOKEN.md)
+behind the token feature. They require four workers, an adaptive cache
+and explicit selection. I keep both switches off by default.
+
 [Single-token generation](GENERATION.md) uses borrowed state buffers,
 shorter visible attention ranges and a 4/7/6 CPU schedule with automatic
 threading and a positive cache budget. A separate Vulkan experiment

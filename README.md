@@ -226,6 +226,37 @@ My [per-layer profile](engine/src/engine/native/inkling/PROFILE8.md) puts IQ2_S 
 | Garden | off | 17.944 | 7.133 | 70.858 | 394.9 |
 | Garden | on | 17.957 | 7.128 | 70.882 | 394.7 |
 
+I measured [single-token expert kernels](engine/src/engine/native/inkling/TOKEN.md) on S104-P with four A76s at 2.4 GHz, a 256 MiB adaptive cache budget and no accelerator work. Each row averages two 96-step continuations from the same 128-token context per text. CPU time sums process threads, with 100% per core. All 315,691,524 logits matched llama.cpp bit for bit including checks. I verified intermediate states and the switch back to the CPU control on short continuations. I timed forward steps only. I have no new prefill or full request times.
+
+| Text | Mode | ms/token | tok/s | CPU ms/token | CPU % | FFN ms | p95 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Porto | Original | 323.71 | 3.089 | 1275.37 | 394.0 | 186.71 | 330.30 |
+| Porto | Gate/up | 319.63 | 3.129 | 1256.91 | 393.2 | 183.05 | 323.58 |
+| Porto | Down | 322.06 | 3.105 | 1268.92 | 394.0 | 184.84 | 328.69 |
+| Porto | Both | 318.24 | 3.142 | 1251.31 | 393.2 | 181.59 | 322.31 |
+| Queue | Original | 323.45 | 3.092 | 1274.66 | 394.1 | 186.61 | 329.67 |
+| Queue | Gate/up | 320.04 | 3.125 | 1257.48 | 392.9 | 183.32 | 326.13 |
+| Queue | Down | 322.64 | 3.099 | 1268.77 | 393.2 | 185.45 | 328.92 |
+| Queue | Both | 317.79 | 3.147 | 1249.51 | 393.2 | 181.32 | 321.97 |
+
+I measured 3.090 steps/s on the original path and 3.145 with both kernels (+1.75%). Process CPU time fell from 1,275.01 to 1,250.41 ms per step (−1.93%). Both kernels together won all four pairs, saving 1.64–1.80% elapsed time. Gate/up alone won four pairs and down alone won three. I keep both kernels opt-in. The gain falls short of my 10% planning example and leaves nearly four cores busy.
+
+<details>
+<summary>Short expert kernel trials, including slower paths</summary>
+
+I used four A76s with no retained expert panels and two eight-step runs per mode on each text. P1 tested per-pair signs and half conversion of down scales. P2 batched the signs and moved scaling to the input. P3 paired down columns. P4 added IQ3_XXS and unrolled the down loop. I compared full logits on each path. Compare each candidate with its own original column. [Per-text samples, ranges and CPU load](engine/src/engine/native/inkling/token_runs/report.txt).
+
+Each cell gives ms/token, tokens/s and process CPU ms/token across both texts.
+
+| Eight-step build | Original | Gate/up | Down | Both |
+| --- | ---: | ---: | ---: | ---: |
+| P1 | 316.31 / 3.161 / 1250.69 | 319.05 / 3.134 / 1261.64 | 318.26 / 3.142 / 1258.21 | 320.90 / 3.116 / 1269.00 |
+| P2 | 321.16 / 3.114 / 1269.00 | 314.39 / 3.181 / 1242.26 | 323.14 / 3.095 / 1277.86 | 318.90 / 3.136 / 1260.34 |
+| P3 | 320.68 / 3.118 / 1267.46 | 318.03 / 3.144 / 1256.34 | 329.81 / 3.032 / 1303.46 | 324.76 / 3.079 / 1283.55 |
+| P4 | 327.03 / 3.058 / 1293.00 | 314.23 / 3.182 / 1241.88 | 325.29 / 3.074 / 1286.20 | 312.85 / 3.196 / 1236.00 |
+
+</details>
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |

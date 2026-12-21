@@ -1,7 +1,13 @@
 #include "down.inc"
 // SPDX-License-Identifier: AGPL-3.0-only
 // One cache per model mapping. Admission rationale and prior art in ADAPTIVE.md.
+#ifdef INKLING_TOKEN
+#include "token.inc"
+#endif
 struct Adaptive {
+#ifdef INKLING_TOKEN
+    TokenGate one;
+#endif
     static constexpr int E=128, N=128, G=72, panels=H/4;
     struct Panel {
         int8_t code[G][8][16];

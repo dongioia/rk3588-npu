@@ -5,7 +5,13 @@ for one active request. I track CPU ms/token and memory alongside
 latency. I keep first-token time and full request time as regression
 checks. This order supersedes the [earlier plan](performance.md).
 
-## Start with one token on Inkling
+## First single-token result
+
+I [tested IQ2_S and IQ3_XXS gate/up and NVFP4 down](../../engine/src/engine/native/inkling/TOKEN.md).
+I measured 3.090 steps/s on the original path and 3.145 with both kernels (+1.75%). Process CPU time fell from 1,275.01 to 1,250.41 ms per step (−1.93%). Both kernels together won all four pairs, saving 1.64–1.80% elapsed time. Gate/up alone won four pairs and down alone won three. I keep both kernels opt-in. The gain falls short of my 10% planning example and leaves nearly four cores busy. I would next separate gate/up by format and measure time spent
+waiting at the last worker before expanding the packed weight cache.
+
+## Initial plan for one token on Inkling
 
 I checked [the FFN dispatch](../../engine/src/engine/native/inkling/graph.cpp).
 Single-token adaptive sessions can use the dedicated NVFP4 down kernel.

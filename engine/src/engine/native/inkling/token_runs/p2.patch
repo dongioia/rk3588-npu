@@ -1,0 +1,91 @@
+--- a/down.inc
++++ b/down.inc
+@@ -21,31 +21,11 @@
+-    // Each worker owns two complete expert outputs. Issue two independent
+-    // columns together, preserving block order within each dot.
+-    void pair(int i,float *out)const{
+-        auto &g=groups[i];
+-        auto base=static_cast<const char*>(w->data)+g.expert*w->nb[2];
+-        float factor=scale?static_cast<const float*>(scale->data)[g.expert]:1.f;
+-        auto grid=vld1q_s8(kvalues_mxfp4);
+-        const Packed *x=a[g.row[0]];
+-        out+=g.row[0]*H;
+-        for(int j=0;j<H;j+=2){
+-            auto blocks=reinterpret_cast<const block_nvfp4*>(base+j*w->nb[1]);
+-            float32x4_t sums[2]{};
+-            for(int b=0;b<B;++b){
+-                const auto &p=x[b];
+-                for(int l=0;l<2;l++){
+-                    auto &z=blocks[b+l*B];
+-                    float32x4_t f{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
+-                    int32x4_t part[2];
+-                    for(int k=0;k<2;k++){
+-                        auto v=vld1q_u8(z.qs+16*k);
+-                        auto lo=vqtbl1q_s8(grid,vandq_u8(v,vdupq_n_u8(15)));
+-                        auto hi=vqtbl1q_s8(grid,vshrq_n_u8(v,4));
+-                        auto d=vdotq_s32(vdupq_n_s32(0),lo,p.lo[k]);
+-                        part[k]=vdotq_s32(d,hi,p.hi[k]);
+-                    }
+-                    auto dot=vcvtq_f32_s32(vpaddq_s32(part[0],part[1]));
+-                    sums[l]=vfmaq_f32(sums[l],dot,vmulq_f32(f,p.d));
+-                }
+-            }
+-            for(int l=0;l<2;l++)out[j+l]=vaddvq_f32(sums[l])*factor;
+-        }
++    // The seven-bit scale has the same exponent field as half at a bias
++    // offset of seven. Substitute zero for the reserved code.
++    float32x4_t unpack(const uint8_t *d)const{
++        uint32_t word;
++        memcpy(&word,d,4);
++        if(word&0x80808080u)
++            return vmulq_n_f32(float32x4_t{factors[d[0]],factors[d[1]],factors[d[2]],factors[d[3]]},1.f/128);
++        auto v=vreinterpret_u8_u32(vdup_n_u32(word));
++        v=vbic_u8(v,vceq_u8(v,vdup_n_u8(127)));
++        auto half=vreinterpret_f16_u16(vget_low_u16(vshll_n_u8(v,7)));
++        return vcvt_f32_f16(half);
+@@ -91,0 +72,3 @@
++#ifdef INKLING_TOKEN
++                    if(n==8 && op.fast)p.d[2*i]=p.d[2*i+1]=p.d[2*i]*128.f;
++#endif
+@@ -96 +79 @@
+-    template<int N> void compute(const Group &g,int col,float *out)const{
++    template<int N,bool Fast=false> void compute(const Group &g,int col,float *out)const{
+@@ -103,0 +87,3 @@
++            if constexpr(Fast){
++                if(j+2<H)__builtin_prefetch(base+(j+2)*w->nb[1],0,0);
++            }
+@@ -107 +93,6 @@
+-                float32x4_t f{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
++                float32x4_t f;
++#ifdef INKLING_TOKEN
++                if constexpr(Fast)f=unpack(z.d);
++                else
++#endif
++                    f=float32x4_t{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
+@@ -128 +119 @@
+-    static void run(T dst,const ggml_tensor *,const ggml_tensor *,int ith,int nth,void *ctx){
++    static void run(T dst,const ggml_tensor *,const ggml_tensor *,int,int,void *ctx){
+@@ -131,8 +121,0 @@
+-#ifdef INKLING_TOKEN
+-        if(op.fast && op.count==8 && ggml_nelements(dst)==8*H){
+-            for(int i=ith;i<8;i+=nth)op.pair(i,out);
+-            return;
+-        }
+-#else
+-        (void)ith;(void)nth;
+-#endif
+@@ -142,0 +126,6 @@
++#ifdef INKLING_TOKEN
++            if(op.fast && op.count==8 && g.n==1){
++                op.compute<1,true>(g,pos%H,out);
++                continue;
++            }
++#endif
+--- a/token.cpp
++++ b/token.cpp
+@@ -29,0 +30,5 @@
++    for(int i=0;i<256;i+=4){
++        uint8_t u[4]={uint8_t(i),uint8_t(i+1),uint8_t(i+2),uint8_t(i+3)};
++        auto v=vmulq_n_f32(a.down.unpack(u),128.f);
++        require(!memcmp(&v,a.down.factors+i,16),"scale");
++    }

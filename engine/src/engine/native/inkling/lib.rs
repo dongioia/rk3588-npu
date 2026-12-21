@@ -22,6 +22,8 @@ pub type Trace = unsafe extern "C" fn(i32, *const f32, i32);
 unsafe extern "C" {
     fn ink_open(file: *const c_char, threads: i32) -> *mut c_void;
     fn ink_close(s: *mut c_void);
+    #[cfg(feature = "token")]
+    fn ink_token(s: *mut c_void, mode: i32) -> i32;
     #[cfg(feature = "adaptive")]
     fn ink_cache(s: *mut c_void, mib: usize) -> i32;
     #[cfg(feature = "placement")]
@@ -62,6 +64,17 @@ impl Session {
     pub fn set_expert_cache(&mut self, mib: usize) -> Result<(), &'static str> {
         if unsafe { ink_cache(self.raw.as_ptr(), mib) } != 0 {
             return Err("configure up to 512 MiB at a clean session boundary");
+        }
+        Ok(())
+    }
+
+    /// Select the single-row expert kernels after configuring the four-worker
+    /// adaptive session. Disable both to recover the original ARM path.
+    #[cfg(feature = "token")]
+    pub fn set_token_experts(&mut self, gate: bool, down: bool) -> Result<(), &'static str> {
+        let mode = i32::from(gate) | (i32::from(down) << 1);
+        if unsafe { ink_token(self.raw.as_ptr(), mode) } != 0 {
+            return Err("configure an idle four-worker adaptive session first");
         }
         Ok(())
     }

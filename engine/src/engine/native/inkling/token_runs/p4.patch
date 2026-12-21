@@ -1,0 +1,41 @@
+--- a/graph.cpp
++++ b/graph.cpp
+@@ -635,9 +634,0 @@
+-#ifdef INKLING_TOKEN
+-extern "C" int ink_token(Session *s,int mode){
+-    if(mode<0 || mode>3 || s->threads!=4 || !s->adaptive || s->position || s->poisoned)
+-        return -1;
+-    s->adaptive->one.enabled=(mode&1)!=0;
+-    s->adaptive->down.fast=(mode&2)!=0;
+-    return 0;
+-}
+-#endif
+--- a/down.inc
++++ b/down.inc
+@@ -63 +62,0 @@
+-    // The 18 blocks keep the same FP32 order across six unrolled iterations.
+--- a/token.inc
++++ b/token.inc
+@@ -2 +2 @@
+-// One Q8_K activation, eight IQ2_S or IQ3_XXS experts. See NOTICE for the GGML formats.
++// One IQ2_S activation, eight experts. See NOTICE for the GGML formats.
+@@ -14 +13,0 @@
+-    // Reduce four group dots at once, then add even and odd groups in GGML order.
+@@ -51 +49,0 @@
+-    // Keep signed subgroups in INT32 until the 256-element block boundary.
+--- a/token.cpp
++++ b/token.cpp
+@@ -28 +28 @@
+-    require(ink_token(&s,3)==-1 && !ink_cache(&s,256),"cache");
++    s.adaptive=std::make_unique<Adaptive>(0);
+@@ -39 +39 @@
+-        if(t)std::rotate(order.begin(),order.begin()+order.size()/2,order.end());
++        if(t)std::reverse(order.begin(),order.end());
+@@ -53 +53 @@
+-        require(!ink_token(&s,0),"reset");
++        a.one.enabled=a.down.fast=false;
+@@ -65,3 +65 @@
+-            require(ink_token(&s,mode)==-1,"active state");
+-            ink_reset(&s);
+-            require(!ink_token(&s,mode),"select");
++            a.one.enabled=mode&1;a.down.fast=mode&2;

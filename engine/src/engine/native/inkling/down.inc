@@ -57,6 +57,43 @@ struct Down {
             }
         }
     }
+#ifdef INKLING_TOKEN
+    bool fast=false;
+    unsigned singles=0;
+    // The 18 blocks keep the same FP32 order across six unrolled iterations.
+    void single(const Group &g,int col,float *out)const{
+        auto base=static_cast<const char*>(w->data)+g.expert*w->nb[2];
+        float factor=scale?static_cast<const float*>(scale->data)[g.expert]:1.f;
+        auto grid=vld1q_s8(kvalues_mxfp4);
+        const Packed *input=a[g.row[0]];
+        for(int j=col;j<col+tile;++j){
+            auto blocks=reinterpret_cast<const block_nvfp4*>(base+j*w->nb[1]);
+            float32x4_t sum{};
+            #pragma GCC unroll 3
+            for(int b=0;b<B;++b){
+                auto &z=blocks[b];
+                float32x4_t f{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
+                int8x16_t lo[2],hi[2];
+                for(int k=0;k<2;k++){
+                    auto v=vld1q_u8(z.qs+16*k);
+                    lo[k]=vqtbl1q_s8(grid,vandq_u8(v,vdupq_n_u8(15)));
+                    hi[k]=vqtbl1q_s8(grid,vshrq_n_u8(v,4));
+                }
+                {
+                    auto &p=input[b];
+                    int32x4_t part[2];
+                    for(int k=0;k<2;k++){
+                        auto d=vdotq_s32(vdupq_n_s32(0),lo[k],p.lo[k]);
+                        part[k]=vdotq_s32(d,hi[k],p.hi[k]);
+                    }
+                    auto dot=vcvtq_f32_s32(vpaddq_s32(part[0],part[1]));
+                    sum=vfmaq_f32(sum,dot,vmulq_f32(f,p.d));
+                }
+            }
+            out[g.row[0]*H+j]=vaddvq_f32(sum)*factor;
+        }
+    }
+#endif
     template<int N> void compute(const Group &g,int col,float *out)const{
         auto base=static_cast<const char*>(w->data)+g.expert*w->nb[2];
         float factor=scale?static_cast<const float*>(scale->data)[g.expert]:1.f;
@@ -96,6 +133,12 @@ struct Down {
             int pos=op.next.fetch_add(tile,std::memory_order_relaxed);
             if(pos>=op.count*H)return;
             auto &g=op.groups[pos/H];
+#ifdef INKLING_TOKEN
+            if(op.fast && op.count==8 && g.n==1){
+                op.single(g,pos%H,out);
+                continue;
+            }
+#endif
             switch(g.n){
                 case 1:op.compute<1>(g,pos%H,out);break;
                 case 2:op.compute<2>(g,pos%H,out);break;
@@ -117,6 +160,9 @@ struct Down {
                 weight->ne[0]==K && weight->ne[1]==H && weight->ne[2]==128 &&
                 ggml_is_contiguous(weight) && (!sc || (sc->type==GGML_TYPE_F32 &&
                 ggml_is_contiguous(sc) && ggml_nelements(sc)==128)),"down layout");
+#ifdef INKLING_TOKEN
+        if(n==1 && fast)++singles;
+#endif
         ++visits;
         w=weight;scale=sc;
         auto ready=ggml_map_custom2(c,ggml_cont(c,ids),x,prepare,GGML_N_TASKS_MAX,this);

@@ -458,6 +458,10 @@ struct Step {
         auto expert = [&](const std::string &key, T data) {
             auto scale = ggml_get_tensor(s.w.tensors.get(), (prefix + key + ".scale").c_str());
 #ifdef INKLING_ADAPTIVE
+#ifdef INKLING_TOKEN
+            if (s.adaptive && n==1 && s.threads==4 && key=="ffn_gate_up_exps")
+                if (auto t=s.adaptive->one.apply(c,weight(key),data,ids,scale)) return t;
+#endif
             if (s.adaptive && s.adaptive->use_down && (n >= 127 || (s.single_down && n==1)) && key == "ffn_down_exps" &&
                 weight(key)->type == GGML_TYPE_NVFP4)
                 return s.adaptive->down.apply(c,weight(key),data,ids,scale);
@@ -626,6 +630,15 @@ extern "C" void ink_counts(Session *s,uint64_t *v){
     if(!s->adaptive || !s->adaptive->placement)return;
     const auto &p=*s->adaptive->placement;
     v[0]=p.visits;v[1]=p.loads;v[2]=p.dispatches;v[3]=p.routed;v[4]=p.blocked;
+}
+#endif
+#ifdef INKLING_TOKEN
+extern "C" int ink_token(Session *s,int mode){
+    if(mode<0 || mode>3 || s->threads!=4 || !s->adaptive || s->position || s->poisoned)
+        return -1;
+    s->adaptive->one.enabled=(mode&1)!=0;
+    s->adaptive->down.fast=(mode&2)!=0;
+    return 0;
 }
 #endif
 extern "C" int ink_cache(Session *s,size_t mib) {

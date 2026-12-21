@@ -1,0 +1,155 @@
+--- a/down.inc
++++ b/down.inc
+@@ -17,0 +18,36 @@
++#ifdef INKLING_TOKEN
++    bool fast=false;
++    unsigned singles=0;
++    // Each worker owns two complete expert outputs. Issue two independent
++    // columns together, preserving block order within each dot.
++    void pair(int i,float *out)const{
++        auto &g=groups[i];
++        auto base=static_cast<const char*>(w->data)+g.expert*w->nb[2];
++        float factor=scale?static_cast<const float*>(scale->data)[g.expert]:1.f;
++        auto grid=vld1q_s8(kvalues_mxfp4);
++        const Packed *x=a[g.row[0]];
++        out+=g.row[0]*H;
++        for(int j=0;j<H;j+=2){
++            auto blocks=reinterpret_cast<const block_nvfp4*>(base+j*w->nb[1]);
++            float32x4_t sums[2]{};
++            for(int b=0;b<B;++b){
++                const auto &p=x[b];
++                for(int l=0;l<2;l++){
++                    auto &z=blocks[b+l*B];
++                    float32x4_t f{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
++                    int32x4_t part[2];
++                    for(int k=0;k<2;k++){
++                        auto v=vld1q_u8(z.qs+16*k);
++                        auto lo=vqtbl1q_s8(grid,vandq_u8(v,vdupq_n_u8(15)));
++                        auto hi=vqtbl1q_s8(grid,vshrq_n_u8(v,4));
++                        auto d=vdotq_s32(vdupq_n_s32(0),lo,p.lo[k]);
++                        part[k]=vdotq_s32(d,hi,p.hi[k]);
++                    }
++                    auto dot=vcvtq_f32_s32(vpaddq_s32(part[0],part[1]));
++                    sums[l]=vfmaq_f32(sums[l],dot,vmulq_f32(f,p.d));
++                }
++            }
++            for(int l=0;l<2;l++)out[j+l]=vaddvq_f32(sums[l])*factor;
++        }
++    }
++#endif
+@@ -60,36 +95,0 @@
+-#ifdef INKLING_TOKEN
+-    bool fast=false;
+-    unsigned singles=0;
+-    void single(const Group &g,int col,float *out)const{
+-        auto base=static_cast<const char*>(w->data)+g.expert*w->nb[2];
+-        float factor=scale?static_cast<const float*>(scale->data)[g.expert]:1.f;
+-        auto grid=vld1q_s8(kvalues_mxfp4);
+-        const Packed *input=a[g.row[0]];
+-        for(int j=col;j<col+tile;++j){
+-            auto blocks=reinterpret_cast<const block_nvfp4*>(base+j*w->nb[1]);
+-            float32x4_t sum{};
+-            #pragma GCC unroll 3
+-            for(int b=0;b<B;++b){
+-                auto &z=blocks[b];
+-                float32x4_t f{factors[z.d[0]],factors[z.d[1]],factors[z.d[2]],factors[z.d[3]]};
+-                int8x16_t lo[2],hi[2];
+-                for(int k=0;k<2;k++){
+-                    auto v=vld1q_u8(z.qs+16*k);
+-                    lo[k]=vqtbl1q_s8(grid,vandq_u8(v,vdupq_n_u8(15)));
+-                    hi[k]=vqtbl1q_s8(grid,vshrq_n_u8(v,4));
+-                }
+-                {
+-                    auto &p=input[b];
+-                    int32x4_t part[2];
+-                    for(int k=0;k<2;k++){
+-                        auto d=vdotq_s32(vdupq_n_s32(0),lo[k],p.lo[k]);
+-                        part[k]=vdotq_s32(d,hi[k],p.hi[k]);
+-                    }
+-                    auto dot=vcvtq_f32_s32(vpaddq_s32(part[0],part[1]));
+-                    sum=vfmaq_f32(sum,dot,vmulq_f32(f,p.d));
+-                }
+-            }
+-            out[g.row[0]*H+j]=vaddvq_f32(sum)*factor;
+-        }
+-    }
+-#endif
+@@ -128 +128 @@
+-    static void run(T dst,const ggml_tensor *,const ggml_tensor *,int,int,void *ctx){
++    static void run(T dst,const ggml_tensor *,const ggml_tensor *,int ith,int nth,void *ctx){
+@@ -130,0 +131,8 @@
++#ifdef INKLING_TOKEN
++        if(op.fast && op.count==8 && ggml_nelements(dst)==8*H){
++            for(int i=ith;i<8;i+=nth)op.pair(i,out);
++            return;
++        }
++#else
++        (void)ith;(void)nth;
++#endif
+@@ -135,6 +142,0 @@
+-#ifdef INKLING_TOKEN
+-            if(op.fast && op.count==8 && g.n==1){
+-                op.single(g,pos%H,out);
+-                continue;
+-            }
+-#endif
+--- a/token.inc
++++ b/token.inc
+@@ -9,41 +8,0 @@
+-    alignas(64) int8_t sign[128][8];
+-    TokenGate(){
+-        for(int i=0;i<128;i++)for(int j=0;j<8;j++)
+-            sign[i][j]=(ksigns_iq2xs[i]&(1<<j))?-1:1;
+-    }
+-    float three(const block_iq3_xxs *w,const block_q8_K *a)const{
+-        float sum=0;
+-        for(int b=0;b<H/256;b++){
+-            const auto &q=w[b];
+-            float32x2_t totals=vdup_n_f32(0);
+-            for(int i=0;i<8;i+=4){
+-                uint32x4_t md;
+-                memcpy(&md,q.qs+64+i*4,16);
+-                int32x4_t dots[4];
+-                for(int u=0;u<4;u++){
+-                    const auto *idx=q.qs+8*(i+u);
+-                    const auto *act=a[b].qs+32*(i+u);
+-                    uint32_t m=md[u];
+-                    auto v=vdupq_n_s32(0);
+-                    for(int k=0;k<2;k++){
+-                        auto p=idx+4*k;
+-                        uint32x4_t codes={iq3xxs_grid[p[0]],iq3xxs_grid[p[1]],
+-                                          iq3xxs_grid[p[2]],iq3xxs_grid[p[3]]};
+-                        auto lo=vld1_s8(sign[(m>>(14*k))&127]);
+-                        auto hi=vld1_s8(sign[(m>>(14*k+7))&127]);
+-                        auto x=vmulq_s8(vreinterpretq_s8_u32(codes),vcombine_s8(lo,hi));
+-                        v=vdotq_s32(v,x,vld1q_s8(act+16*k));
+-                    }
+-                    dots[u]=v;
+-                }
+-                auto lanes=vpaddq_s32(vpaddq_s32(dots[0],dots[1]),vpaddq_s32(dots[2],dots[3]));
+-                auto scales=vaddq_f32(vdupq_n_f32(.5f),vcvtq_f32_u32(vshrq_n_u32(md,28)));
+-                auto scaled=vmulq_f32(scales,vcvtq_f32_s32(lanes));
+-                totals=vadd_f32(totals,vget_low_f32(scaled));
+-                totals=vadd_f32(totals,vget_high_f32(scaled));
+-            }
+-            float d=ggml_fp16_to_fp32(q.d)*a[b].d;
+-            sum=std::fma(d,vaddv_f32(totals),sum);
+-        }
+-        return sum*.5f;
+-    }
+@@ -100,7 +58,0 @@
+-            if(g.w->type==GGML_TYPE_IQ3_XXS){
+-                for(int j=H*ith/nth;j<H*(ith+1)/nth;j++){
+-                    auto w=reinterpret_cast<const block_iq3_xxs*>(base+j*g.w->nb[1]);
+-                    out[i*H+j]=g.three(w,g.input)*factor;
+-                }
+-                continue;
+-            }
+@@ -114 +66 @@
+-        if(!enabled || (weight->type!=GGML_TYPE_IQ2_S && weight->type!=GGML_TYPE_IQ3_XXS) || weight->ne[0]!=H ||
++        if(!enabled || weight->type!=GGML_TYPE_IQ2_S || weight->ne[0]!=H ||
+--- a/token.cpp
++++ b/token.cpp
+@@ -87 +87 @@
+-            require(a.one.visits==unsigned((mode&1)?46*n:0) &&
++            require(a.one.visits==unsigned((mode&1)?17*n:0) &&

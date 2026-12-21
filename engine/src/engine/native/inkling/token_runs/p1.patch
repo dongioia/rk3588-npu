@@ -1,0 +1,62 @@
+--- a/down.inc
++++ b/down.inc
+@@ -27 +27 @@
+-            return vmulq_n_f32(float32x4_t{factors[d[0]],factors[d[1]],factors[d[2]],factors[d[3]]},1.f/128);
++            return float32x4_t{factors[d[0]],factors[d[1]],factors[d[2]],factors[d[3]]};
+@@ -31 +31 @@
+-        return vcvt_f32_f16(half);
++        return vmulq_n_f32(vcvt_f32_f16(half),128.f);
+@@ -72,3 +71,0 @@
+-#ifdef INKLING_TOKEN
+-                    if(n==8 && op.fast)p.d[2*i]=p.d[2*i+1]=p.d[2*i]*128.f;
+-#endif
+@@ -87,3 +83,0 @@
+-            if constexpr(Fast){
+-                if(j+2<H)__builtin_prefetch(base+(j+2)*w->nb[1],0,0);
+-            }
+--- a/token.inc
++++ b/token.inc
+@@ -14,3 +13,0 @@
+-            auto sc=vld1_u8(q.scales);
+-            auto bytes=vzip1q_u8(vcombine_u8(sc,sc),vcombine_u8(vshr_n_u8(sc,4),sc));
+-            auto factors=vaddq_u8(vdupq_n_u8(1),vshlq_n_u8(vandq_u8(bytes,vdupq_n_u8(15)),1));
+@@ -18 +14,0 @@
+-                auto signs=vcombine_u8(vld1_u8(q.qs+32+8*i),vdup_n_u8(0));
+@@ -27,2 +23,3 @@
+-                    auto bits=vqtbl1q_u8(signs,vreinterpretq_u8_u64(
+-                        uint64x2_t{2*j*0x0101010101010101ULL,(2*j+1)*0x0101010101010101ULL}));
++                    uint64x2_t signs={q.qs[32+2*k],q.qs[33+2*k]};
++                    auto bits=vqtbl1q_u8(vreinterpretq_u8_u64(signs),
++                                        vreinterpretq_u8_u64(uint64x2_t{0,0x0808080808080808ULL}));
+@@ -35,4 +32,3 @@
+-                auto half=vmovl_u8(vget_low_u8(factors));
+-                auto mult=vreinterpretq_s32_u32(vmovl_u16(vget_low_u16(half)));
+-                acc=vmlaq_s32(acc,lanes,mult);
+-                factors=vextq_u8(factors,factors,4);
++                int l=q.scales[2*i],r=q.scales[2*i+1];
++                int32x4_t scales={l&15,l>>4,r&15,r>>4};
++                acc=vmlaq_s32(acc,lanes,vaddq_s32(vdupq_n_s32(1),vshlq_n_s32(scales,1)));
+--- a/token.cpp
++++ b/token.cpp
+@@ -9,11 +8,0 @@
+-namespace {
+-float states[4*48][H];
+-int saved;
+-bool record;
+-void check_state(int slot,const float *src,int n){
+-    require(slot>=0 && slot<48 && saved<4*48 && n==H,"state");
+-    if(record)memcpy(states[saved],src,H*4);
+-    else require(!memcmp(states[saved],src,H*4),"state mismatch");
+-    ++saved;
+-}
+-}
+@@ -32 +21 @@
+-        auto v=vmulq_n_f32(a.down.unpack(u),128.f);
++        auto v=a.down.unpack(u);
+@@ -78 +66,0 @@
+-            saved=0;record=r==0;
+@@ -84 +72 @@
+-                forward(s,&next,1,plan,z.data(),verify?check_state:nullptr);
++                forward(s,&next,1,plan,z.data(),nullptr);
+@@ -91 +78,0 @@
+-            require(!verify || saved==48*n,"visits");

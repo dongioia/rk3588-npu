@@ -37,6 +37,10 @@ fn main() {
         assert_eq!(env::var("CARGO_CFG_TARGET_ARCH").unwrap(), "aarch64");
         println!("cargo:rerun-if-changed=adaptive.inc");
         println!("cargo:rerun-if-changed=down.inc");
+        if env::var_os("CARGO_FEATURE_TOKEN").is_some() {
+            println!("cargo:rerun-if-changed=token.inc");
+            compiler.arg("-DINKLING_TOKEN");
+        }
         let private = root.join("ggml/src");
         println!(
             "cargo:rerun-if-changed={}",

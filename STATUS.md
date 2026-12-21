@@ -1,6 +1,6 @@
 # Status
 
-I prioritize [generation speed](docs/decisions/generation.md) on one active stream. I keep the current defaults while I check single-token expert work.
+I prioritize [generation speed](docs/decisions/generation.md) on one active stream. I keep [both single-token expert kernels](engine/src/engine/native/inkling/TOKEN.md) opt-in on Inkling.
 
 ## Current scope
 
