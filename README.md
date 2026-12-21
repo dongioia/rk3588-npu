@@ -306,6 +306,42 @@ I used four A76s throughout the graph except during selected Mali pairs. **Mali 
 | Qwen2.5 0.5B | 256 rows | 0.376 | 138.17 | 0.447 | 35.79 | 0.831 | 1.722 | 3.254 |
 | Qwen2.5 0.5B | 16 rows + Q8 tile | 0.377 | 138.01 | 0.493 | 32.46 | 0.878 | 1.899 | 3.428 |
 
+#### Small dense Q8_0
+
+I ran [these kernels](engine/src/engine/native/placement/graph/SMALL.md) on four A76s at 2.4 GHz and Mali at 1 GHz. Each row covers three rounds on each of two prompts, 16 decode steps per request, resident weights and fresh contexts. I checked every logit, token ID and text byte plus forced CPU recovery. CPU % counts 100 per core during decode. The Mali fraction covers gate/up columns only. I keep ARM as the default. Sharing one input won all six comparisons on 360M. [Paired results and ranges](engine/src/engine/native/placement/graph/small.csv).
+
+| Model | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | CPU ms/token | CPU % | Request CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 135M | ARM | 0.129 | 422.97 | 0.139 | 115.29 | 0.272 | 33.85 | 390.3 | 1.055 |
+| SmolLM2 135M | Shared input | 0.129 | 423.73 | 0.139 | 114.90 | 0.272 | 33.81 | 388.5 | 1.055 |
+| SmolLM2 135M | ARM tile | 0.129 | 422.38 | 0.150 | 106.93 | 0.283 | 36.40 | 389.2 | 1.099 |
+| SmolLM2 135M | ARM panels | 0.129 | 423.46 | 0.141 | 113.81 | 0.274 | 34.20 | 389.2 | 1.062 |
+| SmolLM2 135M | Mali 50% + 4 | 0.129 | 424.26 | 0.203 | 78.74 | 0.336 | 45.29 | 356.6 | 1.242 |
+| SmolLM2 135M | Mali 50% + 3 | 0.129 | 423.10 | 0.346 | 46.20 | 0.480 | 57.69 | 266.5 | 1.439 |
+| SmolLM2 135M | Mali 25% + 3 | 0.129 | 422.80 | 0.351 | 45.59 | 0.484 | 61.92 | 282.3 | 1.505 |
+| SmolLM2 360M | ARM | 0.355 | 153.65 | 0.343 | 46.69 | 0.703 | 83.50 | 389.9 | 2.748 |
+| SmolLM2 360M | Shared input | 0.355 | 153.49 | 0.335 | 47.79 | 0.696 | 81.87 | 391.3 | 2.723 |
+| SmolLM2 360M | ARM tile | 0.354 | 153.76 | 0.368 | 43.50 | 0.728 | 89.80 | 390.7 | 2.850 |
+| SmolLM2 360M | ARM panels | 0.354 | 153.83 | 0.346 | 46.25 | 0.706 | 84.60 | 391.2 | 2.764 |
+| SmolLM2 360M | Mali 50% + 4 | 0.355 | 153.39 | 0.376 | 42.53 | 0.737 | 89.21 | 379.4 | 2.839 |
+| SmolLM2 360M | Mali 50% + 3 | 0.358 | 152.37 | 0.453 | 35.31 | 0.817 | 89.64 | 316.5 | 2.849 |
+| SmolLM2 360M | Mali 25% + 3 | 0.355 | 153.66 | 0.364 | 43.94 | 0.725 | 80.40 | 353.3 | 2.699 |
+| Qwen2.5 0.5B | ARM | 0.376 | 138.19 | 0.446 | 35.92 | 0.830 | 107.22 | 385.1 | 3.244 |
+| Qwen2.5 0.5B | Shared input | 0.377 | 138.10 | 0.444 | 36.06 | 0.828 | 107.03 | 386.0 | 3.241 |
+| Qwen2.5 0.5B | ARM tile | 0.377 | 138.11 | 0.492 | 32.55 | 0.876 | 118.52 | 385.7 | 3.421 |
+| Qwen2.5 0.5B | ARM panels | 0.377 | 137.94 | 0.454 | 35.22 | 0.839 | 109.54 | 385.8 | 3.281 |
+| Qwen2.5 0.5B | Mali 50% + 4 | 0.378 | 137.75 | 0.469 | 34.13 | 0.854 | 112.24 | 383.0 | 3.323 |
+| Qwen2.5 0.5B | Mali 50% + 3 | 0.377 | 137.88 | 0.520 | 30.78 | 0.905 | 106.96 | 329.2 | 3.242 |
+| Qwen2.5 0.5B | Mali 25% + 3 | 0.377 | 137.98 | 0.474 | 33.76 | 0.859 | 103.63 | 349.8 | 3.186 |
+
+I screened [Rocket at 1 GHz](engine/src/engine/native/placement/graph/rocket_small.csv) separately on 1,152 gate columns with exact INT32 and FP32 checks. The slice exceeded the average whole ARM gate/up pair on all three files. I excluded it from full requests.
+
+| File | ARM pair µs | Rocket slice µs | Slice CPU µs |
+| --- | ---: | ---: | ---: |
+| 135M | 94.67 | 891.43 | 501.96 |
+| 360M | 257.16 | 1637.25 | 750.28 |
+| Qwen 0.5B | 452.36 | 1524.21 | 704.56 |
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.

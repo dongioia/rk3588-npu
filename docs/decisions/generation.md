@@ -5,6 +5,10 @@ for one active request. I track CPU ms/token and memory alongside
 latency. I keep first-token time and full request time as regression
 checks. This order supersedes the [earlier plan](performance.md).
 
+## Small dense Q8_0
+
+I tested [three smaller files](../../engine/src/engine/native/placement/graph/SMALL.md). I keep shared gate/up quantization as a candidate on SmolLM2 360M. Partial GPU splits lost speed. The Rocket slice alone cost more than an ARM pair. I would test moving the whole pair to Mali and isolate the effect of static scheduling on ARM.
+
 ## First single-token result
 
 I [tested IQ2_S and IQ3_XXS gate/up and NVFP4 down](../../engine/src/engine/native/inkling/TOKEN.md).

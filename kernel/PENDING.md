@@ -6,6 +6,18 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Small dense models
+
+I compared [Linux f045703](https://github.com/torvalds/linux/commit/f0457033b41dc8e59db6532666f1f9024c1b4418)
+with af48817 and [Mesa e6c6daa](https://gitlab.freedesktop.org/mesa/mesa/-/tree/e6c6daaa32a3eeb90d2c17e0bf74ec19e53844ad/src/gallium/drivers/rocket)
+with 838f399. The seven Linux and four Mesa files matched. The other
+five tips held. [Conor Dooley acknowledged v11 04/05](https://github.com/lore-kernel-org-archives/linux-rockchip.0/commit/6cc38b4f10b282e6795a4e70abd6b394aa908a9f)
+for the RK3568 NPU IOMMU bindings. I found no evidence in that reply
+of a merge. I found no change to local overlap in the accessible
+mirrors, forks or requests. MR 47275 remained open. Direct list
+queries returned 403 and Collabora challenged source requests.
+I kept all 18 local patches.
+
 ## 21 December 2026 · Inference review
 
 I checked [Linux af48817](https://github.com/torvalds/linux/commit/af48817af8c20ab2cf3ab5f93a104ed77efbff23)
