@@ -1,0 +1,63 @@
+--- a/small.inc
++++ b/small.inc
+@@ -42 +42 @@
+-    int cut=mode_id==1||mode_id==7?0:mode_id==8?n/2:n;
++    int cut=mode_id==1||mode_id==7?0:mode_id==8?n/2:mode_id==9?2*n:n;
+@@ -80,0 +81 @@
++                auto other=static_cast<const block_q8_0*>(b->data);
+@@ -82 +83 @@
+-                    auto &q=w[j*blocks+g];
++                    auto &q=j<n?w[j*blocks+g]:other[(j-n)*blocks+g];
+@@ -123 +124,5 @@
+-            if(ok)memcpy(left,active->ptr[2],cut*4);
++            if(ok){
++                auto y=static_cast<const float*>(active->ptr[2]);
++                memcpy(left,y,std::min(cut,n)*sizeof(float));
++                if(cut>n)memcpy(right,y+n,(cut-n)*sizeof(float));
++            }
+--- a/small.py
++++ b/small.py
+@@ -31,2 +31,3 @@
+-change('two_workers=mode==6 || (extended && mode>=4);','mode_id=mode;two_workers=mode==6 || mode==8;')
+-change('bool hybrid=mode>=3;','bool hybrid=mode>=3 || mode==1;')
++change('two_workers=mode==6 || (extended && mode>=4);','mode_id=mode==4||mode==5?9:mode;two_workers=mode_id==9;')
++change('bool hybrid=mode>=3;','bool hybrid=(mode>=3 && mode<=9) || mode==1;')
++change('select(mode==2?3:0);','select(mode==10?4:mode==2?3:0);')
+@@ -36,3 +37,3 @@
+-change('mode==3 && !r && !i?pairs:0','!r && !i ? (mode==7?2*pairs:(mode==3 || mode==8)?pairs:0) : 0')
+-change('(mode==2 && gpu)?count>=steps:mode==2 || !count','mode==2?count>=steps:!count')
+-s=s[:s.index('    std::vector<int> modes=')]+'''    std::vector<int> modes={0,1,2,7,3,6,8};
++change('mode==3 && !r && !i?pairs:0','!r && !i ? (mode==7?2*pairs:(mode==3 || mode==8 || mode==9)?pairs:0) : 0')
++change('(mode==2 && gpu)?count>=steps:mode==2 || !count','(mode==2 || mode==10)?count>=steps:!count')
++s=s[:s.index('    std::vector<int> modes=')]+'''    std::vector<int> modes={0,1,3,9,10};
+@@ -50,0 +52,12 @@
++
++p=src/'stream_build.py'
++s=p.read_text()
++change('mode!=3','mode!=3 && mode!=4')
++change('        for(int i=begin;i<stop;i++)','''        if(mode==4){
++            auto trait=ggml_get_type_traits_cpu(GGML_TYPE_Q8_0);
++            for(int i=begin*4;i<stop*4;++i)
++                trait->vec_dot(nb*32,static_cast<float*>(op->data)+i,0,weights+i*nb,0,a,0,1);
++            return true;
++        }
++        for(int i=begin;i<stop;i++)''')
++p.write_text(s)
+--- a/small_report.py
++++ b/small_report.py
+@@ -7 +7 @@
+-modes=[0,1,2,7,3,6,8]
++modes=[0,1,3,9,10]
+@@ -18,2 +18,2 @@
+-    seq+=[(t,modes[(r-1+(6-j if t else j))%7],r)
+-          for r in range(1,4) for t in (0,1) for j in range(7)]
++    seq+=[(t,modes[(r-1+(4-j if t else j))%5],r)
++          for r in range(1,4) for t in (0,1) for j in range(5)]
+@@ -25 +25 @@
+-        check(tile[:4]==['tiles',str(t),str(m),str(r)] and (int(tile[4])>0)==(m==2))
++        check(tile[:4]==['tiles',str(t),str(m),str(r)] and (int(tile[4])>0)==(m==10))
+@@ -30,2 +30,2 @@
+-        check(j==(s*pairs if m in (1,7,3,6,8) else int(m==4)))
+-        check(u==(pairs*(2 if m==7 else int(m in (3,8))) if not t and not r else 0))
++        check(j==(s*pairs if m in (1,3,9) else int(m==4)))
++        check(u==(pairs*(2 if m==7 else int(m in (3,9))) if not t and not r else 0))

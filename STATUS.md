@@ -2,7 +2,7 @@
 
 I prioritize [generation speed](docs/decisions/generation.md) on one active stream. I keep [both single-token expert kernels](engine/src/engine/native/inkling/TOKEN.md) opt-in on Inkling.
 
-I kept [small Q8_0 decode](engine/src/engine/native/placement/graph/SMALL.md) on ARM by default. Sharing one gate/up input helped SmolLM2 360M in six paired runs.
+I kept [small Q8_0 decode](engine/src/engine/native/placement/graph/SMALL.md) on ARM by default. Sharing one gate/up input helped SmolLM2 360M in 11 of 12 pairs. Moving both projections to Mali saves CPU time on Qwen2.5 0.5B at lower speed.
 
 ## Current scope
 

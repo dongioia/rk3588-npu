@@ -7,7 +7,7 @@ checks. This order supersedes the [earlier plan](performance.md).
 
 ## Small dense Q8_0
 
-I tested [three smaller files](../../engine/src/engine/native/placement/graph/SMALL.md). I keep shared gate/up quantization as a candidate on SmolLM2 360M. Partial GPU splits lost speed. The Rocket slice alone cost more than an ARM pair. I would test moving the whole pair to Mali and isolate the effect of static scheduling on ARM.
+I tested [three smaller files](../../engine/src/engine/native/placement/graph/SMALL.md). I keep shared gate/up quantization as a candidate on SmolLM2 360M. Partial GPU splits lost speed. The Rocket slice alone cost more than an ARM pair. I tested [whole pairs and static scheduling](../../engine/src/engine/native/placement/graph/SMALL.md#whole-pairs-and-static-scheduling). Shared input won 11 of 12 paired runs on 360M across two builds. Static scheduling gave no consistent gain across files. The full GPU pair reduced CPU ms/token on Qwen and 360M and lost speed on all three. I keep ARM for latency and the GPU option for experiments with a CPU budget. I would target the bytes read per token in gate/up and down together before tuning another column split.
 
 ## First single-token result
 

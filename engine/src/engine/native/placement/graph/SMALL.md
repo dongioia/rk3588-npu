@@ -30,6 +30,12 @@ I rejected the first cycle because I budgeted three tasks per group. I repeated 
 
 I counted 90 batches and 4,560 tasks over 30 calls. Each NPU core delivered 1,520 interrupts. I checked another 151 interrupts during qualification. The guard sampled the A76 clock once during this short probe. I cannot resolve changes within a call. Even the shortest slice took longer than the corresponding mean ARM pair. I kept Rocket out of these single-token graphs. I repeated the stock boot check after the guard flagged suppressed audit messages before auditd started.
 
+## Whole pairs and static scheduling
+
+I repeated modes 0, 1 and 3 in a new build alongside two changes. Mode 9 sends both projections in one dispatch per layer. One A76 waits for completion and the other three meet it at a pthread barrier. Mode 10 keeps GGML's original dot and gives each thread a fixed contiguous range of rows on eligible single-token Q8_0 products. I forced recovery on the whole pair this time. I used the same two prompts, three paired rounds, clock targets and identity checks. I kept the reference from each build separate.
+
+I used [this patch](whole.patch) in a fresh scratch copy before running the build below. Apply it from the scratch root with `patch -d placement/graph -p1 < placement/graph/whole.patch`. I checked the patched files against the measured sources. For the [second table](whole/small.csv) run the patched small_report.py beside the second [135M](whole/smol135.txt), [360M](whole/smol360.txt) and [Qwen](whole/qwen05.txt) logs. I measured CPU ms/token as well as utilization. A slower stream can show lower utilization and still consume more CPU time per token.
+
 ## Reproduction
 
 I started from GGML 7b923e60af99239b876f33c192b736623ab573cf. I used these GGUF SHA-256 values in table order.

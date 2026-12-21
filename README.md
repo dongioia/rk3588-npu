@@ -342,6 +342,30 @@ I screened [Rocket at 1 GHz](engine/src/engine/native/placement/graph/rocket_sma
 | 360M | 257.16 | 1637.25 | 750.28 |
 | Qwen 0.5B | 452.36 | 1524.21 | 704.56 |
 
+#### Small Q8_0 with the whole gate/up pair on Mali
+
+I repeated the same two prompts and three rounds with a fresh ARM control. I checked the full logits, IDs, text and forced fallback again. **Mali pair** sends both projections in one dispatch per layer. **ARM static** uses GGML dots with fixed output ranges. I kept the same clocks, 16 steps and CPU accounting. [Code and method](engine/src/engine/native/placement/graph/SMALL.md#whole-pairs-and-static-scheduling) · [Paired ranges](engine/src/engine/native/placement/graph/whole/small.csv).
+
+| Model | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | CPU ms/token | CPU % | Request CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 135M | ARM | 0.130 | 420.98 | 0.140 | 114.51 | 0.274 | 33.80 | 387.0 | 1.058 |
+| SmolLM2 135M | Shared input | 0.128 | 424.51 | 0.141 | 113.57 | 0.274 | 34.04 | 386.6 | 1.060 |
+| SmolLM2 135M | Mali 50% + 4 | 0.129 | 422.81 | 0.204 | 78.41 | 0.337 | 45.71 | 358.4 | 1.247 |
+| SmolLM2 135M | Mali pair | 0.129 | 422.83 | 0.405 | 39.54 | 0.538 | 59.73 | 236.2 | 1.473 |
+| SmolLM2 135M | ARM static | 0.129 | 424.22 | 0.141 | 113.38 | 0.274 | 34.20 | 387.8 | 1.060 |
+| SmolLM2 360M | ARM | 0.353 | 154.25 | 0.335 | 47.78 | 0.694 | 81.81 | 390.9 | 2.716 |
+| SmolLM2 360M | Shared input | 0.354 | 153.75 | 0.331 | 48.33 | 0.691 | 80.98 | 391.3 | 2.704 |
+| SmolLM2 360M | Mali 50% + 4 | 0.354 | 153.91 | 0.374 | 42.79 | 0.734 | 88.92 | 380.5 | 2.828 |
+| SmolLM2 360M | Mali pair | 0.354 | 153.88 | 0.543 | 29.47 | 0.903 | 75.01 | 221.1 | 2.611 |
+| SmolLM2 360M | ARM static | 0.354 | 153.81 | 0.333 | 48.05 | 0.693 | 81.67 | 392.4 | 2.712 |
+| Qwen2.5 0.5B | ARM | 0.376 | 138.32 | 0.445 | 35.93 | 0.829 | 107.21 | 385.2 | 3.243 |
+| Qwen2.5 0.5B | Shared input | 0.376 | 138.22 | 0.448 | 35.74 | 0.832 | 107.68 | 384.9 | 3.252 |
+| Qwen2.5 0.5B | Mali 50% + 4 | 0.377 | 137.86 | 0.473 | 33.80 | 0.859 | 112.88 | 381.5 | 3.335 |
+| Qwen2.5 0.5B | Mali pair | 0.376 | 138.15 | 0.578 | 27.67 | 0.963 | 77.54 | 214.5 | 2.766 |
+| Qwen2.5 0.5B | ARM static | 0.376 | 138.23 | 0.445 | 35.94 | 0.829 | 107.39 | 385.9 | 3.244 |
+
+I favor ARM for speed. Sharing the input won 11 of 12 comparisons on 360M across the two builds. Moving the whole pair to Mali cut Qwen CPU time per token by 27.7% and reduced output speed by 23.0%. On 135M the same change increased CPU time per token despite lower utilization. I kept both options experimental.
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.
