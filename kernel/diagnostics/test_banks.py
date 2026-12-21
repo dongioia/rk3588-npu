@@ -22,6 +22,22 @@ class BankTests(unittest.TestCase):
         for _, _, _, old, new in pairs:
             self.assertEqual((old[5], new[5]), (0x1000e, 14))
 
+    def test_parity(self):
+        rows = fixture()
+        with self.assertRaises(ValueError):
+            decode(rows, parity=True)
+        counters = [1, 2, 4, 7, 9, 10]
+        for j, k in reversed(list(enumerate(counters))):
+            for i in range(6*j, 6*j+6):
+                rows[i] = rows[i].replace(f'kick={j+1} ', f'kick={k} ')
+        with self.assertRaises(ValueError):
+            decode(rows)
+        pairs = decode(rows, parity=True)
+        self.assertEqual([b-a for _, a, b, _, _ in pairs], [1, 2, 3, 2, 1]*3)
+        rows[18] = rows[18].replace('gen=1', 'gen=2')
+        with self.assertRaises(ValueError):
+            decode(rows, parity=True)
+
     def test_reject(self):
         rows = fixture()
         for bad in (rows[:-1], rows + rows[:1], rows[::-1]):

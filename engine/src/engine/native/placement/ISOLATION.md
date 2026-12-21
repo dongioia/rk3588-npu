@@ -73,7 +73,7 @@ samples CNA and CORE at timeout. It omits DPU and RDMA. The two
 runs also differ in destination reuse.
 
 In the later product test all 15 consecutive same-core pairs
-agreed. This covers even-length chains only. The timeout samples
+agreed. I also observed [successful transitions after odd product counts](../../../../../kernel/diagnostics/PARITY.md). The timeout samples
 above still lack DPU and RDMA readings.
 
 ## Reproduction

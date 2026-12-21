@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Read only the kernel log delta from one guarded six-chain run."""
 import re
-import sys
+import argparse
 from pathlib import Path
 
 FIELDS = ('cna', 'coreop', 'dpu', 'rdma')
@@ -12,7 +12,8 @@ ROW = re.compile(
 )
 
 
-def decode(lines):
+def decode(lines, *, parity=False):
+    steps = (1, 2, 3, 2, 1) if parity else (1,) * 5
     streams = [[], [], []]
     for line in lines:
         if 'banks core=' not in line:
@@ -33,15 +34,16 @@ def decode(lines):
             if i == 0:
                 continue
             prev, epoch, _, when, duration, old = rows[i-1]
-            if ns < when + duration or epoch != gen or kick != prev + (i % 2 == 0):
+            step = 0 if i % 2 else steps[i // 2 - 1]
+            if ns < when + duration or epoch != gen or kick != prev + step:
                 raise ValueError('overlap, reset, resume or intervening kick')
             if edge == 'start':
                 pairs.append((core, prev, kick, old, values))
     return pairs
 
 
-def main(path):
-    for core, prev, kick, old, new in decode(Path(path).read_text().splitlines()):
+def main(path, parity):
+    for core, prev, kick, old, new in decode(Path(path).read_text().splitlines(), parity=parity):
         for i, unit in enumerate(FIELDS):
             s, p = old[2*i:2*i+2]
             t, q = new[2*i:2*i+2]
@@ -50,4 +52,9 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument('path')
+    parser.add_argument('--parity', action='store_true',
+                        help='require exactly 0,1,2,1,0 intervening kicks per core')
+    args = parser.parse_args()
+    main(args.path, args.parity)

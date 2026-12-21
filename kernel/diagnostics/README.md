@@ -133,6 +133,4 @@ cases and print the 60 per-unit comparisons from the board.
     python3 -B banks.py products.txt
 
 The [decoder](banks.py) rejects missing edges, extra starts,
-overlapping samples and generation changes. The next control I
-would use is an odd product count at the same shape before any
-mixed operation.
+overlapping samples and generation changes. See the [odd-chain test](PARITY.md) for the separate run with known intervening kicks.
