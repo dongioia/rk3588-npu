@@ -216,6 +216,13 @@ I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exc
 
 [Model](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/blob/82265ccc78ddaac4700286a35e9badcc32376dd9/Ternary-Bonsai-2-9B-Q2_0.gguf) · [A76 + Mali measurements](engine/src/engine/native/bonsai/runtime/RECURRENT.md) · Eight warm pairs on four texts. I prefer joint when I select Mali decode.
 
+I tested [resident weight order](engine/src/engine/native/bonsai/runtime/LAYOUT.md) on 4 warm pairs in fixed order. I keep interleaving opt-in.
+
+| Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Forward s | Decode CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Joint, original | 6.424 | 9.96 | 3.881 | 4.12 | 10.305 | 10.866 |
+| Joint, interleaved | 6.418 | 9.97 | 3.158 | 5.07 | 9.577 | 11.150 |
+
 #### Bonsai 2.5 27B
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Forward s |
@@ -226,6 +233,13 @@ I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exc
 | Mali joint, 240 submits | 22.181 | 2.89 | 10.715 | 1.49 | 32.896 |
 
 [Model](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/blob/28a7093cc25bc151cc2b284c5570f12ce343fdcf/Ternary-Bonsai-2.5-27B-Q2_0.gguf) · [A76 + Mali measurements](engine/src/engine/native/bonsai/runtime/WIDE.md) · Two warm pairs on two texts. I keep joint optional.
+
+I tested [resident weight order](engine/src/engine/native/bonsai/runtime/LAYOUT.md) on 2 warm pairs in fixed order. I keep interleaving opt-in.
+
+| Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Forward s | Decode CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Joint, original | 22.179 | 2.89 | 10.831 | 1.48 | 33.010 | 39.109 |
+| Joint, interleaved | 22.163 | 2.89 | 10.649 | 1.50 | 32.812 | 39.324 |
 
 ## Build and run
 

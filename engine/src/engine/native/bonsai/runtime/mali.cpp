@@ -35,6 +35,19 @@ struct W { __fp16 scale; unsigned char codes[16]; };
 struct X { __fp16 scale; signed char codes[32]; };
 static_assert(sizeof(W)==18 && sizeof(X)==34);
 
+static void store_word(void *dst,const unsigned char *src){
+    uint32_t v;
+    memcpy(&v,src,4);
+#ifdef TB_INTERLEAVE
+    // Transpose the 4 x 4 matrix of two-bit codes without changing its size.
+    uint32_t r=(v^(v>>6))&0x00cc00ccu;
+    v^=r^(r<<6);
+    r=(v^(v>>12))&0x0000f0f0u;
+    v^=r^(r<<12);
+#endif
+    memcpy(dst,&v,4);
+}
+
 // The graph serializes projections. Different groups never alias weight slots.
 template<class Queue,int N,int Blocks,int Group>
 static void project(int rows,const void *weights,const void *input,float *out) {
@@ -63,7 +76,7 @@ static void project(int rows,const void *weights,const void *input,float *out) {
             auto w=static_cast<const W*>(weights);
             for (int j=0;j<N;j++) for (int b=0;b<Blocks;b++) {
                 const auto &v=w[j*Blocks+b];
-                for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*N+j,v.codes+4*t,4);
+                for (int t=0;t<4;t++) store_word(dst+(5*b+t)*N+j,v.codes+4*t);
                 float scale=v.scale;
                 memcpy(dst+(5*b+4)*N+j,&scale,4);
             }
@@ -81,7 +94,7 @@ static void project(int rows,const void *weights,const void *input,float *out) {
                 auto w=static_cast<const W*>(pair->weight[1]);
                 for (int j=0;j<2048;j++) for (int b=0;b<Blocks;b++) {
                     auto &v=w[j*Blocks+b];
-                    for (int t=0;t<4;t++) memcpy(dst+(5*b+t)*2048+j,v.codes+4*t,4);
+                    for (int t=0;t<4;t++) store_word(dst+(5*b+t)*2048+j,v.codes+4*t);
                     float scale=v.scale;
                     memcpy(dst+(5*b+4)*2048+j,&scale,4);
                 }

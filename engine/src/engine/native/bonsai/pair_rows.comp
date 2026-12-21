@@ -22,7 +22,11 @@ void main(){
                     int p=u+t*4+l;
                     ivec2 a=ivec2(x[p],x[p+stride]);
                     for(int z=0;z<4;z++)
+#ifdef TB_INTERLEAVE
+                        dots[l]+=bitfieldExtract(a,8*z,8)*(int(bitfieldExtract(word,8*z+2*l,2))-1);
+#else
                         dots[l]+=bitfieldExtract(a,8*z,8)*(int(bitfieldExtract(word,8*l+2*z,2))-1);
+#endif
                 }
             }
             for(int l=0;l<4;l++)acc[l]=acc[l]+vec2(dots[l])*d;

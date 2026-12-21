@@ -6,6 +6,19 @@ layout(binding=0,std430) readonly buffer X { int x[]; };
 layout(binding=1,std430) readonly buffer W { uint w[]; };
 layout(binding=2,std430) writeonly buffer Y { float y[]; };
 
+#ifdef TB_INTERLEAVE
+// Each byte holds the same position in four successive dot products.
+int lane(uint word,int shift){
+    uint v=(word>>shift)&0x03030303u;
+    return int((v+0x7f7f7f7fu)^0x80808080u);
+}
+ivec4 products(uint word,int u){
+    return ivec4(dotPacked4x8EXT(x[u],lane(word,0)),
+                 dotPacked4x8EXT(x[u+1],lane(word,2)),
+                 dotPacked4x8EXT(x[u+2],lane(word,4)),
+                 dotPacked4x8EXT(x[u+3],lane(word,6)));
+}
+#else
 // Spread four 2-bit codes into signed bytes without borrowing between bytes.
 int expand4(uint b) {
     b=(b|(b<<12))&0x000f000fu;
@@ -18,6 +31,7 @@ ivec4 products(uint word,int u) {
                  dotPacked4x8EXT(x[u+2], expand4((word>>16)&255u)),
                  dotPacked4x8EXT(x[u+3], expand4(word>>24)));
 }
+#endif
 void main() {
     int N=int(gl_NumWorkGroups.x)*64;
     int index=int(gl_GlobalInvocationID.x);

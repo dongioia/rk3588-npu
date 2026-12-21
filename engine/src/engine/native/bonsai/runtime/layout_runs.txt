@@ -1,0 +1,42 @@
+aaab9fd4b585ac00e1931b1e1e47ebc81321431c8dd6099f19a266aa139c62fc  orig/bonsai-runtime/mali.so
+e6ee499cfed1f98e6f0d1142f9636e6fff48cbb17d6e82be4d956f625edb327b  build/target/release/bonsai-runtime/libggml-base.so.1
+a9ebc87798895c859980e7ef907f9e09a0ca088398195e242a9d3f74e9e2f29b  build/target/release/bonsai-runtime/libggml-cpu.so.1
+77f981ea3aaf1f33c089f84061ec65e9dd5a9ca05a857a3f8e7926326575bf6a  build/target/release/bonsai-runtime/libggml.so.1
+e29a2ac1a5779e1298fc35d0e3fb23b7f70724ce54b74c17dc8297146bf57f88  build/target/release/bonsai-runtime/libllama.so.1
+76f7a2cd438b3bf1f41a07d47a132780bc2cd4e6978fbced5d7ba846cb9871c1  build/target/release/bonsai-runtime/mali.so
+ffe5c151bb0bfdc5d21a8a86ccfe46e87b34a6957e18d2e80f28257bc31d27c1  build/target/release/bonsai-runtime/worker
+525e6f9205777dda59531555d47405008f5da155c17ea6fc8e9b627392352677  build/target/release/bonsai
+layout 9 base 0 16
+layout 9 base 0 16 6426330387 3805414289 21115487902 10854313876
+layout 9 base 1 16 6426546232 3911422292 21129727120 10884534027
+layout 9 base 2 16 6422418165 3806312655 21118444619 10799228804
+layout 9 base 3 16 6420292152 4001203556 21109622943 10926351394
+identity
+layout 9 layout 0 16
+layout 9 layout 0 16 6415529996 3175104143 21113316972 11167617846
+layout 9 layout 1 16 6418349327 3138320176 21106701798 11095774177
+layout 9 layout 2 16 6420285468 3163276737 21100924501 11176434926
+layout 9 layout 3 16 6419101856 3156420633 21098518712 11158955928
+identity
+layout 9 recover 0 1
+layout 9 recover 1 1
+identity
+cb577c75dad8e2281f715482492afcc8261f6f932d0f1eb34de3234eb7422c44  orig/bonsai-runtime/mali.so
+e6ee499cfed1f98e6f0d1142f9636e6fff48cbb17d6e82be4d956f625edb327b  build/target/release/bonsai-runtime/libggml-base.so.1
+229bfa9a603acb5a1771caf01b47410c32a292d78e9d609f541b973d01bc98df  build/target/release/bonsai-runtime/libggml-cpu.so.1
+77f981ea3aaf1f33c089f84061ec65e9dd5a9ca05a857a3f8e7926326575bf6a  build/target/release/bonsai-runtime/libggml.so.1
+e29a2ac1a5779e1298fc35d0e3fb23b7f70724ce54b74c17dc8297146bf57f88  build/target/release/bonsai-runtime/libllama.so.1
+05126969b0480b7db6bfc535c29a0476b55aa467282cd0804395443630976b3f  build/target/release/bonsai-runtime/mali.so
+fbb54004e47ea581552e1b5cd835755bafc0043dd2f12b440eb32f3064527434  build/target/release/bonsai-runtime/worker
+525e6f9205777dda59531555d47405008f5da155c17ea6fc8e9b627392352677  build/target/release/bonsai
+layout 27 base 0 16
+layout 27 base 0 16 22185909048 10812416821 78780097103 39118326701
+layout 27 base 1 16 22172488184 10849718992 78747953592 39099629630
+identity
+layout 27 layout 0 16
+layout 27 layout 0 16 22176793561 10674152544 78690024912 39319374330
+layout 27 layout 1 16 22148832662 10624423538 78640099523 39329322259
+identity
+layout 27 recover 0 1
+layout 27 recover 1 1
+identity
