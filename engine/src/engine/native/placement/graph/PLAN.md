@@ -1,6 +1,6 @@
 # Small-model inference plan
 
-I will next separate single-stream latency from multi-request throughput on Gemma. I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
+I measured [single-stream decode and worker placement](STREAM.md). I want lower response time at identical precision. I also track CPU seconds separately. Saving CPU time can make sense for another workload even when the caller waits longer.
 
 ## How much work has to disappear?
 
@@ -45,25 +45,30 @@ columns took the four A76s 2.42 ms while Mali ran, compared with
 2.66 ms for all columns on ARM alone. This is consistent with shared
 memory contention. It does not isolate a hardware bandwidth limit.
 
-### Next test
+### Single-stream results and next tests
 
-I will keep four-row ARM prefill and start with Gemma. I will
-compare two and four active A76 workers on the CPU half, keeping
-the other workers asleep during the GPU job where possible.
-I will time the entire pair including the next consumer. I will
-keep a second control with the original GGML worker pool.
-The isolated two-worker result saves CPU time but misses the
-four-worker latency. I will score low CPU use separately from speed.
+I compared [two and four CPU workers](STREAM.md) on the half left by
+Mali. On Gemma, two workers cut decode CPU time by 19.75% against
+ARM alone and added 1.93% to elapsed decode. On Qwen3.5 the figures
+were 21.86% and 2.67%. I keep four for latency and two as an option
+when another process needs CPU time. These samples do not qualify
+a default change.
 
-For faster generation I will first try to reduce repeated weight
-reads. I will compare one traversal for two independent one-token
-requests with two serial traversals. I will keep the original
-single-row dot order for each sequence and check its logits against
-serial decode. This targets aggregate throughput. It cannot predict
-how fast a single stream will run. For one stream I will first
-measure the cost of the remaining projections and final vocabulary
-head against the time saved by the split. I will test a larger
-device assignment only if it can save 5% of the whole decode step.
+The ARM profile puts Gemma gate/up and down at about 141 ms
+per step together, with another 35 ms for the vocabulary head.
+On Qwen3.5 the corresponding totals are about 119 and 33 ms.
+A 5% cut in the whole step would take about 10.5 and 11.9 ms.
+I will next check whether I can share one weight traversal across
+two independent requests without changing either sequence's
+single-row accumulation order. I will report per-stream latency
+and aggregate throughput separately.
+
+On lxask and both Inkling files I measured a small gain from a
+256-row chunk. I would test that with the packed lxask path and
+the Inkling expert cache before adopting it. The routed products
+alone took about 170 ms per step on both Inkling files. I will
+keep the current CPU path on SmolLM2 and Qwen2.5. I saw no
+repeatable benefit across these smaller models.
 
 For lxask the current shader writes 12 integers per output and one worker revisits the original Q4_K blocks for scales. Across 28 pairs of 17,920 outputs, that is 22.97 MiB of logical partials and 3,010,560 block visits per step. A contiguous FP16 scale and minimum array would cost 11.48 MiB. These counts exclude cache effects. I will defer this layout until an isolated projection can justify the large decode gap. For Inkling I will test the same dot primitive before adding new expert copies. I will leave Bonsai's qualified shapes alone.
 

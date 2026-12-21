@@ -162,6 +162,45 @@ The first request still needs full prefill. With a hit I measured 0.611 s for th
 
 [Model](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/blob/f0da1097633dd7c2f5733e4077cff861be122245/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_ista-mixed.txt) · 46/50 input tokens, 16 decode steps. 48 Q/gate pairs per step using Q4_K, Q5_K, Q6_K and IQ4_XS.
 
+### Single-stream generation
+
+I ran [these decode comparisons](engine/src/engine/native/placement/graph/STREAM.md) on the same board with empty contexts and loaded GGUF files. I used two texts and three rounds per path (four in the first Gemma run). The second Gemma run tests blocking waits. Inkling uses seven input IDs and eight decode steps. The other files use the complete prompts and 16 steps, except lxask with six or eight. I compared FP32 logits, token IDs and text byte for byte. [Individual runs](engine/src/engine/native/placement/graph/stream_runs.txt) include the slower paths and recovery checks.
+
+I used four A76s throughout the graph except during selected Mali pairs. **Mali + 2** keeps two A76s on the CPU half of those pairs and blocks the idle workers. That saved about 20–22% of decode CPU time versus ARM on Gemma and Qwen3.5. **Mali + 4** gave the highest speed on these files. I kept the defaults. The 256 and 16 row choices change work scheduling during decode. The latter also uses a four-output kernel on eligible Q8_0 matrices.
+
+| File | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | Decode CPU s | Total CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemma 3 | ARM | 2.499 | 18.61 | 3.352 | 4.77 | 5.873 | 13.167 | 22.956 |
+| Gemma 3 | 256 rows | 2.458 | 18.92 | 3.338 | 4.79 | 5.819 | 13.112 | 22.887 |
+| Gemma 3 | 16 rows + Q8 tile | 2.458 | 18.92 | 3.660 | 4.37 | 6.140 | 14.315 | 24.076 |
+| Gemma 3 | Mali + 4 | 2.456 | 18.93 | 3.294 | 4.86 | 5.773 | 12.869 | 22.641 |
+| Gemma 3 (park) | ARM | 2.456 | 18.93 | 3.338 | 4.79 | 5.817 | 13.128 | 22.907 |
+| Gemma 3 (park) | Mali + 4 | 2.457 | 18.93 | 3.274 | 4.89 | 5.754 | 12.830 | 22.608 |
+| Gemma 3 (park) | Mali + 2 | 2.458 | 18.92 | 3.402 | 4.70 | 5.883 | 10.534 | 20.307 |
+| Qwen3.5 | ARM | 2.664 | 16.33 | 3.801 | 4.21 | 6.480 | 14.934 | 25.518 |
+| Qwen3.5 | 256 rows | 2.663 | 16.33 | 3.796 | 4.22 | 6.475 | 14.910 | 25.495 |
+| Qwen3.5 | 16 rows + Q8 tile | 2.663 | 16.33 | 4.175 | 3.83 | 6.854 | 16.332 | 26.907 |
+| Qwen3.5 | Mali + 4 | 2.662 | 16.34 | 3.741 | 4.28 | 6.419 | 14.611 | 25.187 |
+| Qwen3.5 | Mali + 2 | 2.662 | 16.34 | 3.902 | 4.10 | 6.580 | 11.669 | 22.255 |
+| lxask | ARM | 3.200 | 31.41 | 0.389 | 18.00 | 3.600 | 1.513 | 14.262 |
+| lxask | 256 rows | 3.199 | 31.41 | 0.379 | 18.46 | 3.590 | 1.477 | 14.225 |
+| lxask | 16 rows + Q8 tile | 3.200 | 31.41 | 0.412 | 17.01 | 3.622 | 1.598 | 14.345 |
+| Inkling Unsloth | ARM | 1.610 | 4.35 | 2.481 | 3.22 | 4.111 | 9.698 | 16.068 |
+| Inkling Unsloth | 256 rows | 1.611 | 4.34 | 2.443 | 3.27 | 4.074 | 9.531 | 15.903 |
+| Inkling Unsloth | 16 rows + Q8 tile | 1.611 | 4.34 | 2.613 | 3.06 | 4.245 | 10.200 | 16.573 |
+| Inkling ISTA | ARM | 1.813 | 3.86 | 2.520 | 3.17 | 4.353 | 9.861 | 17.038 |
+| Inkling ISTA | 256 rows | 1.810 | 3.87 | 2.479 | 3.23 | 4.309 | 9.680 | 16.851 |
+| Inkling ISTA | 16 rows + Q8 tile | 1.811 | 3.87 | 2.642 | 3.03 | 4.474 | 10.322 | 17.496 |
+| SmolLM2 135M | ARM | 0.129 | 422.09 | 0.142 | 112.60 | 0.276 | 0.553 | 1.069 |
+| SmolLM2 135M | 256 rows | 0.129 | 422.58 | 0.141 | 113.51 | 0.274 | 0.551 | 1.066 |
+| SmolLM2 135M | 16 rows + Q8 tile | 0.130 | 420.76 | 0.154 | 103.62 | 0.288 | 0.601 | 1.118 |
+| SmolLM2 360M | ARM | 0.356 | 153.21 | 0.339 | 47.16 | 0.701 | 1.334 | 2.746 |
+| SmolLM2 360M | 256 rows | 0.355 | 153.49 | 0.341 | 46.92 | 0.702 | 1.329 | 2.749 |
+| SmolLM2 360M | 16 rows + Q8 tile | 0.356 | 153.15 | 0.371 | 43.15 | 0.732 | 1.450 | 2.869 |
+| Qwen2.5 0.5B | ARM | 0.376 | 138.21 | 0.446 | 35.88 | 0.830 | 1.716 | 3.248 |
+| Qwen2.5 0.5B | 256 rows | 0.376 | 138.17 | 0.447 | 35.79 | 0.831 | 1.722 | 3.254 |
+| Qwen2.5 0.5B | 16 rows + Q8 tile | 0.377 | 138.01 | 0.493 | 32.46 | 0.878 | 1.899 | 3.428 |
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.

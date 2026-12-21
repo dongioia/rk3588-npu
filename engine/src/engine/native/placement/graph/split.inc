@@ -41,6 +41,20 @@ static int split(int phase,Tensor a,Tensor b,const void *x,float *left,float *ri
         }catch(const std::exception &){disabled=true;return 0;}
     }
     int begin=cut+phase*cut/4,end=cut+(phase+1)*cut/4;
+#ifdef STREAM_WORKERS
+    // The submitting thread can sleep on the fence. Workers 1 and 2
+    // take the suffix. All four join before GGML consumes either output.
+    if(two_workers){
+        begin=end=cut;
+        if(phase==1 || phase==2){
+            begin=cut+(phase-1)*cut/2;
+            end=cut+phase*cut/2;
+        }
+    }
+    struct Join {
+        ~Join(){if(two_workers)pthread_barrier_wait(&park);}
+    } join;
+#endif
     for(int j=begin;j<end;j++){
         int r=j<n?j:j-n;
         auto w=static_cast<const block_q8_0*>((j<n?a:b)->data);
