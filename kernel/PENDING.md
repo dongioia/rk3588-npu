@@ -6,6 +6,17 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Inference review
+
+I checked [Linux af48817](https://github.com/torvalds/linux/commit/af48817af8c20ab2cf3ab5f93a104ed77efbff23)
+against a3e4404 and [Mesa 838f399](https://gitlab.freedesktop.org/mesa/mesa/-/tree/838f399569e74ddb9dd29f93cec5409273fd9c21/src/gallium/drivers/rocket)
+against 103bc13. The other five branch tips held. The seven files on
+each readable Linux tree and four Mesa Rocket files matched. I found
+no change to the v11 decisions or local overlap in the accessible
+mirrors, forks or requests. Mesa MR 47275 remained open. I used the
+GitHub contents API after raw file limits. Direct list queries returned
+403 and Collabora challenged source requests. I kept all 18 local patches.
+
 ## 21 December 2026 · Inkling full graph
 
 I repeated the upstream checks before running the native graph.

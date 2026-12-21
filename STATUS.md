@@ -1,5 +1,7 @@
 # Status
 
+I use the [request budgets](docs/decisions/performance.md) to choose which operators to optimize. The review leaves the engine defaults unchanged.
+
 ## Current scope
 
 | Path | What I verified | Open question |
