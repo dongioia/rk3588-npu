@@ -6,6 +6,46 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## What I would port after the product test
+
+I ran `git apply --check` against the [18-patch tree](../results/kernel-series.txt)
+without the optional diagnostic. Neither patch file from Armbian
+12004 applied cleanly. Of the nine v11 driver and IOMMU messages,
+only 01 and 09 applied individually. I also checked the combined
+diff in order. It hit conflicts starting in 02, including
+rocket_device.h and rocket_drv.c. This checks patch context only.
+
+| Change | Decision for this RK3588 build |
+| --- | --- |
+| [Armbian DVFS bundle](https://github.com/KingFalse/build/blob/449a36eeb4954144511d4e2f7630a43ca3ecded4/patch/kernel/archive/rockchip64-7.4/rocket-rk3588-dvfs-01-v2.patch) | Keep local 01–03 and 05–08. The bundle covers the same core slots, OPP table, frequency scaling and cooling. Keep local clock verification and pre-park in 15–16. |
+| [Jiaxing Hu's idle check](https://github.com/KingFalse/build/blob/449a36eeb4954144511d4e2f7630a43ca3ecded4/patch/kernel/archive/rockchip64-7.4/rocket-rk3588-dvfs-02-switch-between-jobs.patch) | First candidate for a separate reliability patch if rates can change under load. Preserve the local recovery path. |
+| v11 01–03, 06, 09 and [Armbian 11995](https://github.com/armbian/build/pull/11995) | Leave out the RK356x enablement. Keep RK3588 command pairs and its existing DMA addressing. |
+| v11 04–05 | Review together when rebasing 09 and 14. The new reset lock also serializes buffer mapping and unmapping. Check the VM lock, runtime power references and shutdown order as a unit. |
+| v11 07 | Review partial allocation cleanup separately. The local error path calls the shmem free helper directly. Changing only that call to a GEM put would invoke a destructor that assumes a valid VM and mapping. |
+| v11 08 | Keep local 10. The loop already stops at the first rejection and returns its error. Earlier accepted jobs still need their own completion checks. |
+
+Hu's patch acquires the job locks in core order. It releases the
+busy core's lock while waiting and returns EBUSY on timeout. In this
+tree I would cover both the OPP transaction in rocket_devfreq_set_rate
+and the direct clock recovery in rocket_devfreq_park_locked. I would
+keep rate verification inside the OPP callback, check reset.pending
+as well as in_flight_job and let the IRQ thread finish while waiting.
+The local suspend path already propagates a parking error.
+
+Before enabling it I would check lock ordering, a busy transition
+with no clock change, idle recovery, suspend and the 200 MHz park.
+The [product test](diagnostics/PARITY.md) held the NPU at 1 GHz.
+It gives no estimate of the benefit of dynamic scaling and no
+evidence that a rate change caused the mixed timeout.
+
+I also checked the [Mesa 47275 diff](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275/diffs)
+at 5d8ccde629ea. I would reuse its idea of preparing jobs once and
+ending a group at an externally visible output. The proposed grouping
+thresholds of 256 tasks and four billion MACs belong to that scheduler.
+The diff does not request my private hardware chain flag. I would
+keep the current chain lengths and verify dependencies and output
+lifetimes before trying a different userspace grouping.
+
 ## 21 December 2026 · Driver snapshot
 
 I checked the following revisions before comparing command layouts.
@@ -58,7 +98,7 @@ target lacks the second change's all-core job lock check. I kept
 the clock fixed during the bank test. The PR reports Orange Pi 5
 Ultra results. I did not apply those patches.
 
-At [Mesa 1ccdd55](https://gitlab.freedesktop.org/mesa/mesa/-/tree/1ccdd55a157e1918ab48b601d0fa71809592a478/src/gallium/drivers/rocket),
+At [Mesa cc8898b](https://gitlab.freedesktop.org/mesa/mesa/-/tree/cc8898bac5ce2b0b91cb58635e05c43dcb57d155/src/gallium/drivers/rocket),
 I found the same register map, command builder, ML and task sources
 as at dbcd637462b1.
 
