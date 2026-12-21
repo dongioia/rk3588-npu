@@ -1,8 +1,8 @@
 # Inkling command layout and register banks
 
 I kept mixed DPU submission disabled. I can reproduce the layout
-differences independently. I still lack a DPU register sample at
-the start of the second submission.
+differences independently. I have since [measured the register banks](../../../../../kernel/diagnostics/README.md)
+between product chains. I have no such capture for mixed chains.
 
 ## One change at a time
 
@@ -72,11 +72,9 @@ fields read zero throughout. All six TASK_STATUS samples read
 samples CNA and CORE at timeout. It omits DPU and RDMA. The two
 runs also differ in destination reuse.
 
-Before trying mixed work again, I need paired S_STATUS and S_POINTER
-samples for all four units on the same core at completion and before
-the next start. I would first use consecutive product-only chains,
-record the job and IRQ sequence and discard pairs spanning a reset
-or power transition. A fence alone cannot establish completion.
+In the later product test all 15 consecutive same-core pairs
+agreed. This covers even-length chains only. The timeout samples
+above still lack DPU and RDMA readings.
 
 ## Reproduction
 

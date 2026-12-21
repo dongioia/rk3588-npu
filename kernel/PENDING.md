@@ -49,6 +49,19 @@ The cover letter reports v11 tests on ROCK 3B. The RK3588 results
 in that letter refer to an earlier revision. I have no v11 timings
 on the ROCK 5B+.
 
+I also checked KingFalse's open [Armbian PR 12004](https://github.com/armbian/build/pull/12004)
+at [449a36e](https://github.com/armbian/build/commit/449a36eeb4954144511d4e2f7630a43ca3ecded4).
+It restores Igor Paunovic's DVFS work for Armbian 7.4 and includes
+Jiaxing Hu's change to wait for idle cores before switching rates.
+The first overlaps my frequency and cooling patches. My devfreq
+target lacks the second change's all-core job lock check. I kept
+the clock fixed during the bank test. The PR reports Orange Pi 5
+Ultra results. I did not apply those patches.
+
+At [Mesa 1ccdd55](https://gitlab.freedesktop.org/mesa/mesa/-/tree/1ccdd55a157e1918ab48b601d0fa71809592a478/src/gallium/drivers/rocket),
+I found the same register map, command builder, ML and task sources
+as at dbcd637462b1.
+
 I checked the dri-devel and linux-rockchip mirrors, GitHub forks,
 PRs including [Armbian 11995](https://github.com/armbian/build/pull/11995),
 SCMI and Mesa. [Mesa 47275](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47275)

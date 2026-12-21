@@ -1,10 +1,15 @@
 # RK3588 register bank diagnostic
 
-I built [this optional patch](banks.patch) to investigate the
-[second mixed submission](../../engine/src/engine/native/placement/ISOLATION.md).
-I have only checked the build, CPU references and log processing.
-I have no DPU or RDMA samples from this module yet. I keep it
-outside the [18 patches](../README.md) I normally apply.
+I found the same DPU and RDMA register values at the completion
+of one product chain and the start of the next in all 15 same-core
+pairs. I used [this optional patch](banks.patch) on one ROCK 5B+.
+It stays outside my [18 regular patches](../README.md).
+
+This narrows the [second submission investigation](../../engine/src/engine/native/placement/ISOLATION.md).
+The product test uses 18 tasks. The failing mixed chain used 63
+and changed operation type. These readings cannot rule out a phase
+change after an odd count or a missed completion in the mixed path.
+I keep that path disabled.
 
 ## Where I sample
 
@@ -58,22 +63,76 @@ and ran the following command from the placement directory.
 
 I checked two CPU passes against GGML and exercised CPU recovery.
 The device ledger stayed at zero. The [specialization](../../engine/src/engine/native/placement/products.py)
-selects five product rounds and one recovery round for a future
-guarded run. Each round uses three chains of 18 products with
-M=112, K=256 and N=768. Mixed work remains disabled.
+selects five product rounds and one recovery round. Each round uses
+three chains of 18 products with M=112, K=256 and N=768.
 
-## Acceptance on the board
+## Board qualification
 
-I require independent module review and a guarded qualification
-before collecting product samples. The qualification checks 148 IRQs
-across the twelve integer cases and three more on layer 0, with
-exact partials, sums and scaled outputs. I require 18 further IRQs,
-324 tasks and exact output on the product test, including fallback.
+After independent review I loaded the temporary module on the
+7.4.0-rc4-npu-repo test kernel. I checked the loaded build ID against
+the candidate and held all three cores at 1 GHz with IRQs on CPU 7.
+The CPU workers ran on cores 4–7.
 
-From this directory I run the decoder tests with
-`python3 -B test_banks.py`. For one complete kernel log delta I use
-`python3 -B banks.py LOG`. The [decoder](banks.py) requires 36 samples
-and reports 15 same-core boundaries. It rejects missing edges, extra
-starts, overlapping samples and generation changes. Its fixtures
-are synthetic. I still need physical evidence before drawing any
-conclusion about register reuse.
+| Check | Result | IRQs |
+| --- | --- | ---: |
+| INT8, six cases | 186 task records, zero wrong or unwritten | 74 |
+| INT4, six cases | 186 task records, zero wrong or unwritten | 74 |
+| Layer 0 | Partials, sums and scaled output matched CPU digests | 3 |
+| Inkling products | 18 submissions, 324 tasks, six IRQs per core | 18 |
+
+The integer probes used 1, 1, 4, 8, 21 and 27 tasks per case.
+I checked the separate and both chained layouts for each length.
+[Case results](qualification.csv) give dimensions and IRQ counts.
+Five Inkling rounds matched GGML byte for byte. I deliberately
+discarded the next result, verified CPU recovery and checked that a
+further call stayed on the CPU. I checked the 200 MHz park and the
+return to S104-P with Rocket unloaded.
+
+## What persisted between jobs
+
+I captured six starts and six threaded IRQs per core. All four units
+reported S_STATUS zero at every sample. These are the raw S_POINTER
+values at both ends of each IRQ-to-next-start pair.
+
+| Core | Paired boundaries | CNA and CORE | DPU | DPU RDMA |
+| --- | ---: | --- | --- | --- |
+| 0 | 5 | 0x0000000e | 0x0e | 0x0e |
+| 1 | 5 | 0x1000000e | 0x0e | 0x0e |
+| 2 | 5 | 0x2000000e | 0x0e | 0x0e |
+
+The first start on core 2 was kick 1. DPU and RDMA both read zero
+then and 0x0e at the first IRQ. Cores 0 and 1 already had previous
+work and started the test at kicks 140 and 13. I excluded all three
+initial starts from the boundary comparison. Reading 0x0e leaves
+POINTER and EXECUTER at zero with both ping-pong enables set.
+It does not reveal the intermediate states within a chain.
+
+I kept the [36 records](products.txt) in log order, subtracting
+the first sample time from each timestamp. The eight reads took
+1,750–8,459 ns per snapshot, excluding logging. I collected no
+inference performance estimate from this diagnostic.
+
+For completeness, these are the raw times for one gate/up projection
+with 109 valid prefill rows. I included the first pass. The CPU column
+uses the process clock. These figures include instrumentation and
+exclude the recovery check. This test did not run decode or a full
+request.
+
+| Pass | Wall ms | CPU ms |
+| ---: | ---: | ---: |
+| 0 | 8.94062 | 17.0523 |
+| 1 | 7.60593 | 13.5695 |
+| 2 | 7.82176 | 14.4258 |
+| 3 | 7.89818 | 14.4124 |
+| 4 | 7.94631 | 14.0528 |
+
+Run these commands in this directory to check the synthetic negative
+cases and print the 60 per-unit comparisons from the board.
+
+    python3 -B test_banks.py
+    python3 -B banks.py products.txt
+
+The [decoder](banks.py) rejects missing edges, extra starts,
+overlapping samples and generation changes. The next control I
+would use is an odd product count at the same shape before any
+mixed operation.
