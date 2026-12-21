@@ -26,6 +26,21 @@ printf '%s  %s\n' 53e0496bc5b7aadb9446dd9f28bb087a195b9bf1fd8ed9e59844d654fcbb3a
 glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB bundle.py "$r/src/rocket_prepacked_int8.c"
 ledger="$d/w8-ledger.o"
+main=bundled.cpp
+if [[ ${INK_PARALLEL8:-0} == 1 ]]; then
+    INK_TIME8=1
+    main=parallel8.cpp
+    cp "$src/$main" .
+    # The persistent team owns the column ranges. Avoid nested OpenMP teams.
+    python3 -IB - <<'END'
+from pathlib import Path
+p=Path('fused.inc')
+s=p.read_text()
+line='#pragma omp parallel for num_threads(4) schedule(static)'
+if s.count(line)!=1: raise ValueError('column loop')
+p.write_text(s.replace(line, ''))
+END
+fi
 if [[ ${INK_TIME8:-0} == 1 ]]; then
     [[ ${INK_BASE8:-0}${INK_MIX_DIAG:-0}${INK_PARITY:-0}${INK_PRODUCT_DIAG:-0} == 0000 ]] || exit 2
     INK_DIGIT_CHAIN=1
@@ -61,6 +76,6 @@ cc -I"$r/include" -I"$r/src" -I/usr/include/libdrm -I"$engine/extra/uapi" \
 objcopy --redefine-syms="$d/w8-syms" planes.o p.o
 g++ -DINK_ACCUMULATE -std=c++17 -O3 -mcpu=cortex-a76 -fopenmp -Wall -Wextra -DINKLING_ROCKET -I. \
  -I"$k/src/ggml/include" -I"$k/src/ggml/src" -Wno-missing-field-initializers -D_GLIBCXX_ASSERTIONS \
- bundled.cpp p.o "$ledger" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
+ "$main" p.o "$ledger" "$d/libw8-provider.a" -Wl,--wrap=g1w8_rocket_submit_tasks_pre \
  -L"$k/build/bin" -Wl,-rpath,"$k/build/bin" -lggml -lggml-cpu -lggml-base -lvulkan -pthread -o bundled
 python3 -IBu a76.py host.freq ./bundled host "$inputs"

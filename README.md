@@ -171,6 +171,17 @@ In a separate [base-8 run](engine/src/engine/native/placement/TIME8.md) on the s
 | C3 products | 3 | 54 | 3 | 7.404 | 7.121–8.228 | 8.053 | 14.277 | 13.677–16.849 | 194.5 |
 | D9 products + DPU | 9 | 162 | 9 | 9.808 | 9.249–11.718 | 11.706 | 8.289 | 7.712–10.469 | 83.9 |
 
+I also ran [three resident experts](engine/src/engine/native/placement/PARALLEL8.md) on the same board and clocks. S9 handles 109 rows in nine submissions while the A76 team handles 50 and 48 rows in T and F. S runs them in sequence. I checked every FP32 value against GGML and tested CPU fallback. These are isolated prefill groups, 32 balanced rounds per path. CPU time and load are medians, with 100% per core.
+
+| Expert group | Median ms | Range ms | p95 ms | CPU ms | CPU range ms | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · four A76 | 10.243 | 9.986–11.397 | 11.253 | 39.609 | 39.551–39.706 | 387.1 |
+| S · S9 then four A76 | 11.423 | 10.657–14.227 | 12.843 | 27.377 | 27.002–27.981 | 239.3 |
+| T · S9 and three A76 | 10.941 | 10.260–11.843 | 11.653 | 27.810 | 27.146–28.409 | 253.1 |
+| F · S9 and four A76 | 10.099 | 9.193–11.487 | 11.178 | 27.833 | 27.153–28.484 | 274.3 |
+
+F saved 29.74% process CPU time across paired rounds. Its median latency gain was 1.62% with 21 wins in 32 rounds. I keep four A76 cores as the default. Generation and complete requests remain unmeasured for this split.
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |

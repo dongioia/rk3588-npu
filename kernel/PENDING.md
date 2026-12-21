@@ -6,6 +6,16 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Parallel experts
+
+I repeated the branch, mail and patch checks before the parallel run.
+The six kernel tips stayed put. At [Mesa 05a72d9](https://gitlab.freedesktop.org/mesa/mesa/-/tree/05a72d92000b03034952e0216239ebdf4abb4503/src/gallium/drivers/rocket)
+the four Rocket files matched 2f47739. MR 47275 remained open.
+I found no change to the decisions below in the accessible sources.
+I used the GitHub contents API after raw file rate limits. Direct
+list queries returned 403 and Collabora raw files remained behind
+challenge pages.
+
 ## 21 December 2026 · Inkling timing run
 
 I checked [drm-misc-next 1223ebe](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/1223ebe9604b2eca5d8f56c15a239b03ae332a83)

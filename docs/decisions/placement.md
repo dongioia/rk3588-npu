@@ -10,8 +10,9 @@ and model defaults unchanged.
 I completed the [two-projection check](../../kernel/diagnostics/BASE8.md)
 after this review. I kept the original rationale below. I then [compared all four paths](../../engine/src/engine/native/placement/TIME8.md).
 I keep A76 for latency. At nine submissions, combining the digits
-on A76 beat the DPU in 32 of 32 rounds. I would try that product
-path alongside independent expert work before considering DPU reuse.
+on A76 beat the DPU in 32 of 32 rounds. I then [ran S9 alongside two other experts](../../engine/src/engine/native/placement/PARALLEL8.md).
+With four workers I saved 29.74% CPU time and 1.62% elapsed time
+in paired rounds. I keep this split experimental.
 
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split
 CNA and CORE from DPU and RDMA on all three cores after 13 products
