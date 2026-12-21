@@ -1,0 +1,178 @@
+From f744a06576c2e04f50da6cde17fbf34645279e96 Mon Sep 17 00:00:00 2001
+From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
+Date: Mon, 21 Dec 2026 14:05:43 +0000
+Subject: [PATCH] accel/rocket: sample register banks around RK3588 product
+ chains
+
+I need to compare each completion with the next start on the same
+core. I count intervening kicks and mark resets and runtime resumes.
+The diagnostic is off by default. When enabled it reserves the DPU
+and RDMA pages and samples the first six 18-task chains per core.
+
+I used Codex to prepare the instrumentation and the test harness.
+---
+ drivers/accel/rocket/rocket_core.c | 31 ++++++++++++++++++++++
+ drivers/accel/rocket/rocket_core.h |  6 +++++
+ drivers/accel/rocket/rocket_drv.c  |  1 +
+ drivers/accel/rocket/rocket_job.c  | 42 ++++++++++++++++++++++++++++++
+ 4 files changed, 80 insertions(+)
+
+diff --git a/drivers/accel/rocket/rocket_core.c b/drivers/accel/rocket/rocket_core.c
+index 77b628ffcfcc..07cf237ad575 100644
+--- a/drivers/accel/rocket/rocket_core.c
++++ b/drivers/accel/rocket/rocket_core.c
+@@ -7,6 +7,8 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/err.h>
+ #include <linux/iommu.h>
++#include <linux/moduleparam.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/reset.h>
+@@ -16,6 +18,28 @@
+ #include "rocket_drv.h"
+ #include "rocket_job.h"
+ 
++static bool bank_diag;
++module_param(bank_diag, bool, 0400);
++MODULE_PARM_DESC(bank_diag, "Sample up to six 18-task chains per RK3588 core");
++
++/* The RK3588 DT has no resources for these two 4 KiB register pages.
++ * Reserve them separately and fail closed on any resource conflict.
++ */
++static int rocket_map_banks(struct platform_device *pdev, struct rocket_core *core)
++{
++	struct resource *pc = platform_get_resource_byname(pdev, IORESOURCE_MEM, "pc");
++	struct resource banks;
++
++	if (!pc || !of_device_is_compatible(pdev->dev.of_node, "rockchip,rk3588-rknn-core") ||
++	    (pc->start != 0xfdab0000 && pc->start != 0xfdac0000 && pc->start != 0xfdad0000) ||
++	    resource_size(pc) != SZ_4K || PAGE_SIZE != SZ_4K)
++		return -ENODEV;
++
++	banks = (struct resource)DEFINE_RES_MEM(pc->start + REG_DPU_S_STATUS, SZ_8K);
++	core->banks = devm_ioremap_resource(&pdev->dev, &banks);
++	return PTR_ERR_OR_ZERO(core->banks);
++}
++
+ int rocket_core_init(struct rocket_core *core)
+ {
+ 	struct device *dev = core->dev;
+@@ -67,6 +91,12 @@ int rocket_core_init(struct rocket_core *core)
+ 		return PTR_ERR(core->core_iomem);
+ 	}
+ 
++	if (bank_diag) {
++		err = rocket_map_banks(pdev, core);
++		if (err)
++			return err;
++	}
++
+ 	dma_set_max_seg_size(dev, UINT_MAX);
+ 
+ 	err = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(40));
+@@ -136,6 +166,7 @@ void rocket_core_fini(struct rocket_core *core)
+ 
+ void rocket_core_reset(struct rocket_core *core)
+ {
++	atomic_inc(&core->bank_generation);
+ 	reset_control_bulk_assert(ARRAY_SIZE(core->resets), core->resets);
+ 
+ 	udelay(10);
+diff --git a/drivers/accel/rocket/rocket_core.h b/drivers/accel/rocket/rocket_core.h
+index de9a586f475b..4147d5251cd8 100644
+--- a/drivers/accel/rocket/rocket_core.h
++++ b/drivers/accel/rocket/rocket_core.h
+@@ -51,6 +51,12 @@ struct rocket_core {
+ 	void __iomem *pc_iomem;
+ 	void __iomem *cna_iomem;
+ 	void __iomem *core_iomem;
++	/* Optional, per-core RK3588 bank diagnostics. */
++	void __iomem *banks;
++	atomic_t bank_generation;
++	u64 bank_kick;
++	unsigned int bank_samples;
++	bool bank_active;
+ 	struct clk_bulk_data clks[ROCKET_CLK_MAX];
+ 	struct reset_control_bulk_data resets[2];
+ 
+diff --git a/drivers/accel/rocket/rocket_drv.c b/drivers/accel/rocket/rocket_drv.c
+index 12b709dc65a3..a0287a2deabd 100644
+--- a/drivers/accel/rocket/rocket_drv.c
++++ b/drivers/accel/rocket/rocket_drv.c
+@@ -336,6 +336,7 @@ static int rocket_device_runtime_resume(struct device *dev)
+ 		return err;
+ 	}
+ 
++	atomic_inc(&rdev->cores[core].bank_generation);
+ 	return 0;
+ }
+ 
+diff --git a/drivers/accel/rocket/rocket_job.c b/drivers/accel/rocket/rocket_job.c
+index 48b87ff09f95..2326400e14f8 100644
+--- a/drivers/accel/rocket/rocket_job.c
++++ b/drivers/accel/rocket/rocket_job.c
+@@ -147,6 +147,32 @@ rocket_copy_tasks(struct drm_device *dev,
+ 	return ret;
+ }
+ 
++/* Caller holds job_lock and the job's runtime PM reference. Read in
++ * order before programming the PC or stopping it in the IRQ thread.
++ * Include all kicks in the serial so a gap invalidates a pair.
++ */
++static void rocket_bank_sample(struct rocket_core *core, bool done)
++{
++	void __iomem *base = core->banks;
++	u32 cs, cp, ks, kp, ds, dp, rs, rp;
++	u64 start = ktime_get_ns();
++	int generation = atomic_read(&core->bank_generation);
++
++	cs = rocket_cna_readl(core, S_STATUS);
++	cp = rocket_cna_readl(core, S_POINTER);
++	ks = rocket_core_readl(core, S_STATUS);
++	kp = rocket_core_readl(core, S_POINTER);
++	ds = readl(base);
++	dp = readl(base + (REG_DPU_S_POINTER - REG_DPU_S_STATUS));
++	rs = readl(base + (REG_DPU_RDMA_RDMA_S_STATUS - REG_DPU_S_STATUS));
++	rp = readl(base + (REG_DPU_RDMA_RDMA_S_POINTER - REG_DPU_S_STATUS));
++
++	dev_info(core->dev,
++		 "banks core=%u kick=%llu gen=%d edge=%s ns=%llu span=%llu cna=%x/%x coreop=%x/%x dpu=%x/%x rdma=%x/%x\n",
++		 core->index, core->bank_kick, generation, done ? "irq" : "start",
++		 start, ktime_get_ns() - start, cs, cp, ks, kp, ds, dp, rs, rp);
++}
++
+ static void rocket_job_hw_submit(struct rocket_core *core, struct rocket_job *job)
+ {
+ 	struct rocket_task *task;
+@@ -156,6 +182,16 @@ static void rocket_job_hw_submit(struct rocket_core *core, struct rocket_job *jo
+ 	if (atomic_read(&core->reset.pending))
+ 		return;
+ 
++	if (core->banks) {
++		core->bank_kick++;
++		core->bank_active = job->batched && job->task_count == 18 &&
++				    core->bank_samples < 6;
++		if (core->bank_active) {
++			core->bank_samples++;
++			rocket_bank_sample(core, false);
++		}
++	}
++
+ 	/* GO ! */
+ 
+ 	task = &job->tasks[job->next_task_idx];
+@@ -420,6 +456,12 @@ static void rocket_job_handle_irq(struct rocket_core *core)
+ 	pm_runtime_mark_last_busy(core->dev);
+ 
+ 	scoped_guard(mutex, &core->job_lock) {
++		if (core->bank_active && core->in_flight_job &&
++		    !atomic_read(&core->reset.pending)) {
++			rocket_bank_sample(core, true);
++			core->bank_active = false;
++		}
++
+ 		/*
+ 		 * Stopping the block belongs under the lock. hw_submit() writes
+ 		 * OPERATION_ENABLE too, and outside the lock this zero can land

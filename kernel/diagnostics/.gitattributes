@@ -1,0 +1,3 @@
+# A unified diff prefixes unchanged tabbed lines and empty lines with a space.
+# Check the payload separately with git apply --check --whitespace=error-all.
+banks.patch whitespace=-space-before-tab,-blank-at-eol
