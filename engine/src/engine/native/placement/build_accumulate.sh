@@ -26,12 +26,20 @@ printf '%s  %s\n' 53e0496bc5b7aadb9446dd9f28bb087a195b9bf1fd8ed9e59844d654fcbb3a
 glslangValidator -V gate.comp --vn triad_spv -o triad_spv.h
 python3 -IB bundle.py "$r/src/rocket_prepacked_int8.c"
 ledger="$d/w8-ledger.o"
+if [[ ${INK_MIX_DIAG:-0} == 1 ]]; then
+    [[ ${INK_PARITY:-0} == 0 ]] || exit 2
+    INK_PRODUCT_DIAG=1
+fi
 if [[ ${INK_PARITY:-0} == 1 ]]; then INK_PRODUCT_DIAG=1; fi
 if [[ ${INK_DIGIT_CHAIN:-0} == 1 || ${INK_PRODUCT_DIAG:-0} == 1 ]]; then
     cp "$src"/{digit_chain.h,digit_check.inc,digit_chain.py} "$engine/extra/w8-ledger.c" .
     python3 -IB digit_chain.py
     if [[ ${INK_PRODUCT_DIAG:-0} == 1 ]]; then
         python3 -IB "$src/products.py"
+        if [[ ${INK_MIX_DIAG:-0} == 1 ]]; then
+            cp "$src"/{mixed.inc,mixed.h} .
+            python3 -IB "$src/mixed.py"
+        fi
         if [[ ${INK_PARITY:-0} == 1 ]]; then python3 -IB "$src/parity.py"; fi
     fi
     cc -O2 -std=c11 -c w8-ledger.c -o ledger.o

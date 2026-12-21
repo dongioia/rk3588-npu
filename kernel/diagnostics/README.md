@@ -6,10 +6,9 @@ pairs. I used [this optional patch](banks.patch) on one ROCK 5B+.
 It stays outside my [18 regular patches](../README.md).
 
 This narrows the [second submission investigation](../../engine/src/engine/native/placement/ISOLATION.md).
-The product test uses 18 tasks. The failing mixed chain used 63
-and changed operation type. These readings cannot rule out a phase
-change after an odd count or a missed completion in the mixed path.
-I keep that path disabled.
+In a separate [mixed test](MIXED.md), I observed a bank split on
+all three cores after 13 products and five adds. I still keep
+the 63-command path disabled.
 
 ## Where I sample
 
