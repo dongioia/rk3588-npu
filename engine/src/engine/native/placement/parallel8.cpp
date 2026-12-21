@@ -7,6 +7,18 @@
 #include <iomanip>
 #include <sched.h>
 
+#ifdef INK_TAIL8
+namespace {
+constexpr int EXTRA=47;
+struct alignas(64) Marks { Clock::time_point t[6]; };
+Marks timeline[3][4];
+}
+extern "C" void tail_mark(int worker,int event){
+    if(unsigned(worker)>3 || unsigned(event)>=6 || start_group%24 || unsigned(start_group)>=72)
+        std::abort();
+    timeline[start_group/24][worker].t[event]=Clock::now();
+}
+#endif
 namespace {
 // The caller owns Rocket. The same four workers prepare every group.
 struct Team {
@@ -21,6 +33,11 @@ struct Team {
     Clock::time_point first[4],last[4];
     std::thread workers[4];
 
+#ifdef INK_TAIL8
+    Batch<EXTRA> *extra=nullptr;
+    bool advance=false, fourth=false;
+    Clock::time_point opened[4],closed[4];
+#endif
     Team(Projection &x,Batch<50> &y,Batch<48> &z):a(x),b(y),c(z){
         for(int i=0;i<4;i++)workers[i]=std::thread([this,i]{loop(i);});
     }
@@ -43,6 +60,16 @@ struct Team {
             if(id>=count)continue;
             int lo=id*H/count,hi=(id+1)*H/count;
             g.unlock();
+#ifdef INK_TAIL8
+            if(fourth){
+                opened[id]=Clock::now();
+                extra->fused<false>(lo,hi);
+                closed[id]=Clock::now();
+                g.lock();
+                if(!--left)done.notify_one();
+                continue;
+            }
+#endif
             first[id]=Clock::now();
             if(prepare){
                 for(int i=id*207/4;i<(id+1)*207/4;i++){
@@ -50,6 +77,10 @@ struct Team {
                     else if(i<159)b.t.activation((float*)b.ref.x->data+(i-109)*H,i-109);
                     else c.t.activation((float*)c.ref.x->data+(i-159)*H,i-159);
                 }
+#ifdef INK_TAIL8
+                if(extra)for(int i=id*EXTRA/4;i<(id+1)*EXTRA/4;i++)
+                    extra->t.activation((float*)extra->ref.x->data+i*H,i);
+#endif
             }else{
                 if(full)a.fused<false>(lo,hi);
                 b.fused<false>(lo,hi);
@@ -57,7 +88,19 @@ struct Team {
             }
             last[id]=Clock::now();
             g.lock();
-            if(!--left)done.notify_one();
+            if(!--left){
+#ifdef INK_TAIL8
+                // The last worker releases the team without waking the S9 caller.
+                if(advance && !prepare){
+                    fourth=true;
+                    left=count;
+                    ++epoch;
+                    wake.notify_all();
+                    continue;
+                }
+#endif
+                done.notify_one();
+            }
         }
     }
     void start(int n,bool quant,bool all){
@@ -97,6 +140,9 @@ int main(int argc,char **argv)try{
     std::cout<<"setup "<<ms(setup)<<std::endl;
     std::vector<int32_t> part(8*plane);
     Team team(a,b,d);
+#ifdef INK_TAIL8
+#include "tail8.inc"
+#else
     auto check=[&]{
         verify(n,a.result.data());verify(g,b.result.data());verify(c,d.result.data());
     };
@@ -127,6 +173,7 @@ int main(int argc,char **argv)try{
         std::cout<<"match "<<round<<" "<<mode<<" "<<wall<<" "<<cpu<<" "<<prep
                  <<" "<<first<<" "<<last<<" "<<begin<<" "<<end<<std::endl;
     };
+#endif
     for(char m:std::string("ASTF"))run(0,m,three);
     {
         Fold rejected(3,a,live);

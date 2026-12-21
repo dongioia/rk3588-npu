@@ -14,6 +14,12 @@ on A76 beat the DPU in 32 of 32 rounds. I then [ran S9 alongside two other exper
 With four workers I saved 29.74% CPU time and 1.62% elapsed time
 in paired rounds. I keep this split experimental.
 
+I [started a fourth expert early](../../engine/src/engine/native/placement/TAIL8.md).
+It finished within S9 every time, but S9 itself took 1.80 ms longer
+by paired median. I would test short CPU column ranges after all
+three wave submissions and check the delay before the next wave.
+Four A76 cores remain the default.
+
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split
 CNA and CORE from DPU and RDMA on all three cores after 13 products
 and five adds. It returned the right values. I stopped before the

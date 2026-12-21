@@ -6,6 +6,17 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · S9 worker timings
+
+I compared [Linux a3e4404](https://github.com/torvalds/linux/commit/a3e4404bbb721136a8b0ba045562e1288db9ecf3)
+with 64d0b2e and [Mesa 103bc13](https://gitlab.freedesktop.org/mesa/mesa/-/tree/103bc1356299e752dadf467029ee105ec2b62ab7/src/gallium/drivers/rocket)
+with 05a72d9. The seven Linux files and four Mesa Rocket files
+matched. The other five branch tips held. I found no change to the
+v11 decisions below in the accessible mirrors, branches or requests.
+Mesa MR 47275 was still open. I used the GitHub contents API after
+raw file rate limits. Direct list queries returned 403. Collabora
+served challenges for the source files. I kept the driver unchanged.
+
 ## 21 December 2026 · Parallel experts
 
 I repeated the branch, mail and patch checks before the parallel run.

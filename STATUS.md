@@ -10,7 +10,7 @@
 | [Gemma 3](engine/GEMMA3.md) | Dense loader and weight checks. I also ran a separate [Q8_0 GGUF graph](engine/src/engine/native/placement/graph/STREAM.md) | Full dense engine qualification |
 | [lxask](engine/src/engine/native/placement/graph/PREFIX.md) | Exact prompt reuse on A76 | Combine with packed weights |
 | [Inkling mixed chains](kernel/diagnostics/MIXED.md) | I saw different register banks after 13 products and five adds. All nine blocks matched. | [Two balanced projections matched](kernel/diagnostics/BASE8.md). [A76 led on latency. DPU used the least CPU time](engine/src/engine/native/placement/TIME8.md) |
-| [Concurrent Inkling experts](engine/src/engine/native/placement/PARALLEL8.md) | S9 with four workers took 10.10 ms versus 10.24 ms on four A76 cores and saved 29.74% CPU time in paired rounds | I keep A76 by default. S9 won on latency in 21/32 groups |
+| [Concurrent Inkling experts](engine/src/engine/native/placement/TAIL8.md) | Four experts took 12.16 ms with early dispatch versus 12.12 ms on A76. Paired CPU time fell 21.12% | I keep A76. Early dispatch won on latency in 18/32 groups and raised p95 |
 | [Inkling K256 accumulation](engine/src/engine/native/placement/ACCUMULATE.md) | 7.66 ms on Rocket versus 26.18 ms for K32 in the same session | A76 led at 5.07 ms. Full-model benefit untested |
 | [Inkling grouped submissions](engine/src/engine/native/placement/BUNDLED.md) | 26.80 ms versus 54.06 ms on Rocket for 109 rows | Packed A76 still leads at 5.51 ms |
 | [Inkling graph placement](engine/src/engine/native/inkling/PLACEMENT.md) | Four texts with bitwise CPU reference checks. Opt-in Vulkan split | No deployment gain established. Replication on another RK3588 pending |

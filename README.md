@@ -182,6 +182,19 @@ I also ran [three resident experts](engine/src/engine/native/placement/PARALLEL8
 
 F saved 29.74% process CPU time across paired rounds. Its median latency gain was 1.62% with 21 wins in 32 rounds. I keep four A76 cores as the default. Generation and complete requests remain unmeasured for this split.
 
+I timed [the end of S9 and a fourth expert](engine/src/engine/native/placement/TAIL8.md) on the same board and clocks. F repeats the three-expert prefill group above with timestamps. The exposed interval had a 4.183 ms median. Of its 4.404 ms mean, 2.151 ms went to the output buffer wait, 1.430 ms to reduction and 0.032 ms to submission on the last stripe to finish each wave.
+
+Only A, S and T below cover all four experts (109, 50, 48 and 47 rows). In S and T, S9 handles 109 rows and the four A76 workers handle the rest. I checked every FP32 output against GGML and tested CPU fallback. Each path has 32 balanced rounds. CPU time and load are medians, with 100% per core.
+
+| Expert group | Median ms | Range ms | p95 ms | CPU ms | CPU range ms | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F · three experts, S9 | 10.143 | 9.545–13.538 | 12.244 | 27.608 | 26.939–28.108 | 270.6 |
+| A · four experts, A76 | 12.120 | 11.806–13.489 | 13.105 | 46.450 | 46.399–46.620 | 383.3 |
+| S · fourth after S9 | 12.516 | 11.586–13.596 | 13.516 | 36.389 | 35.981–37.351 | 289.8 |
+| T · fourth as soon as ready | 12.159 | 11.037–14.900 | 13.861 | 36.678 | 35.632–37.743 | 303.0 |
+
+Starting the fourth expert early saved 4.49% elapsed time against S. Against A it saved 21.12% CPU time and 0.32% elapsed time by median paired ratios, with a higher p95. I keep A76 as the default. These isolated projections give no generation or full-request rate.
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
