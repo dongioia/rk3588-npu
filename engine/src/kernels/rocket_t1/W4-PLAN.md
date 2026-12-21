@@ -87,8 +87,8 @@ In this comparison **off** still runs S02. It builds commands at
 first binding and reuses them. Direct and shared prepare templates
 when the workspace is created. All three reuse the bound program.
 Only shared packs each activation once and copies it to each slot.
-I tested serial T1 on three slots. These data say nothing about T3
-worker scaling or a GGUF model.
+I tested serial T1 on three slots. I compare T3 separately below.
+These measurements cover W4A8 only.
 
 Shared cut median HTTP time by 194 ms (0.75%) and CPU time by
 70 ms (0.31%) relative to off. CPU utilization rose by 0.37 percentage
@@ -172,3 +172,31 @@ N4O_FP16_FRAME=0 N4N_PROFILE=0 N4Q_DIRECT_WAIT=1 N4P_W4_PIN=0 RUST_LOG=info
 I used RK_G1_TRACE for the first request only. I kept model data,
 traces and token arrays private. I checked the launcher fallback
 with its tests. I did not inject a device failure during inference.
+
+## Shared packing with three submission workers
+
+I kept T1 for this workload. With three persistent [workers](transport.cpp)
+I spent 13.0% longer in decode and 8.7% more CPU time per HTTP
+request. The 43 ms prefill saving did little to offset the extra
+2.63 s in decode. I did not isolate the cost of waking workers
+from driver or memory contention.
+
+I repeated the shared run above with RK_NPU_ROCKET_MODE=T3.
+Both modes used all three Rocket cores. I reused the same binary,
+input and reference across separate boots. I checked the logits
+and hidden states during qualification and all 129 IDs and the
+text on each request. I counted 58,254 planned calls and 282,108
+jobs with matching IRQs including qualification. I verified the
+return to S104-P. I left the adapter and CPU fallback unchanged.
+
+I compare three warm requests per boot on one board. Times are
+seconds. CPU covers the server over the HTTP request.
+
+| Mode | Run | Prefill | First token | Decode | Steps/s | HTTP | CPU | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| T1 | 1 | 5.58336 | 5.59367 | 20.16922 | 6.34631 | 25.76461 | 22.36000 | 86.78572 |
+| T1 | 2 | 5.58833 | 5.59815 | 20.25950 | 6.31802 | 25.85923 | 22.45000 | 86.81618 |
+| T1 | 3 | 5.61073 | 5.62018 | 20.27984 | 6.31169 | 25.90185 | 22.45000 | 86.67336 |
+| T3 | 1 | 5.54487 | 5.55516 | 22.70244 | 5.63816 | 28.25958 | 24.36000 | 86.20086 |
+| T3 | 2 | 5.56266 | 5.57231 | 22.91137 | 5.58675 | 28.48552 | 24.43000 | 85.76288 |
+| T3 | 3 | 5.53744 | 5.54699 | 22.89205 | 5.59146 | 28.44091 | 24.40000 | 85.79190 |

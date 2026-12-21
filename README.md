@@ -40,13 +40,14 @@ I report medians of three warm 512-input, 129-output requests. Throughput estima
 
 I also tested [native W4 decode chains](engine/src/kernels/rocket_t1/W4-PLAN.md#qwen35-4b-on-rocket) on three Rocket cores at 1 GHz and A76 cores 4–7 at 2.4 GHz. I used one boot per mode and three warm 512+129 requests per boot. These are medians. Off uses native chains without templates. I kept the standard adapter above as a separate historical result.
 
-| Native T1 | Prefill s | Input tok/s | Decode s | Decode tok/s | HTTP s | CPU s | CPU % |
+| Native chains | Prefill s | Input tok/s | Decode s | Decode tok/s | HTTP s | CPU s | CPU % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| off | 5.593 | 91.54 | 20.458 | 6.257 | 26.054 | 22.52 | 86.42 |
-| direct | 5.566 | 91.99 | 20.452 | 6.259 | 26.029 | 22.44 | 86.60 |
-| shared | 5.588 | 91.62 | 20.259 | 6.318 | 25.859 | 22.45 | 86.79 |
+| T1 off | 5.593 | 91.54 | 20.458 | 6.257 | 26.054 | 22.52 | 86.42 |
+| T1 direct | 5.566 | 91.99 | 20.452 | 6.259 | 26.029 | 22.44 | 86.60 |
+| T1 shared | 5.588 | 91.62 | 20.259 | 6.318 | 25.859 | 22.45 | 86.79 |
+| T3 shared | 5.545 | 92.34 | 22.892 | 5.591 | 28.441 | 24.40 | 85.79 |
 
-I measured 128 model decode calls. CPU usage counts 100% per core. All three modes matched the archived W4A8 logits and sampled states during qualification. Every request matched all 129 IDs. Shared saved 0.75% in HTTP time versus off. I saw no meaningful reduction in CPU load.
+I measured 128 model decode calls. CPU usage counts 100% per core. All four modes matched the archived W4A8 logits and sampled states during qualification. Every request matched all 129 IDs. T1 shared saved 0.75% in HTTP time versus T1 off. I prefer serial submission here. [Three submission workers](engine/src/kernels/rocket_t1/W4-PLAN.md#shared-packing-with-three-submission-workers) increased HTTP time by 9.98% and CPU seconds by 8.69% over T1 shared.
 
 ### GGUF requests
 
