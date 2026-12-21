@@ -217,6 +217,15 @@ I tested [288 + 288 in the complete Inkling graph](engine/src/engine/native/plac
 
 Three hybrid groups per prompt took 33.72 ms on Chart and 35.83 ms on Garden. Initial bank setup added 396.69 and 385.03 ms respectively, outside the table. Rocket processed about 0.9% of the adaptive gate rows. Decode ran on A76. I saw no repeatable gain in request time or CPU use across four pairs. I keep the CPU default.
 
+My [per-layer profile](engine/src/engine/native/inkling/PROFILE8.md) puts IQ2_S gate/up first at 5.83–5.84 s across 17 visits. I would reuse decoded weights across rows of each expert on A76. These are prefill-only means on the same board, CPU clocks and cache, two warm calls per text and mode, 128 tokens. I kept all 48 state copies in both modes. All states matched stock GGML and final logits matched llama.cpp bit for bit. Rocket and Mali were idle. [Verification calls and individual times](engine/src/engine/native/inkling/runs8.csv) are separate from the means. I did not repeat generation or complete requests.
+
+| Text | A76 profiler | Prefill s | tok/s | CPU s | CPU % |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Chart | off | 18.001 | 7.111 | 71.072 | 394.8 |
+| Chart | on | 17.992 | 7.114 | 71.033 | 394.8 |
+| Garden | off | 17.944 | 7.133 | 70.858 | 394.9 |
+| Garden | on | 17.957 | 7.128 | 70.882 | 394.7 |
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
