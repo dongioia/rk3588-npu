@@ -8,20 +8,21 @@ Check the actual source before applying a backport.
 
 ## 21 December 2026 · Driver snapshot
 
-I checked these tips before testing three submission workers on Qwen W4A8.
+I refreshed the Qwen W4A8 review before testing DPU chains on Inkling.
+Only drm-misc-next advanced. Its tip concerns display plane formats.
 
 | Source | Revision |
 | --- | --- |
 | [Torvalds](https://github.com/torvalds/linux/tree/64d0b2eb8742862beb59c400a33fafcf924f1165) | 64d0b2eb8742 |
 | [linux-next](https://kernel.googlesource.com/pub/scm/linux/kernel/git/next/linux/+/1c7085b7b1c1af7a491a7c8275f02acb853e4045) | 1c7085b7b1c1 |
 | [drm-next](https://gitlab.freedesktop.org/drm/kernel/-/tree/d38fec6627e2e412506457d1c17f38a68e9bce38) | d38fec6627e2 |
-| [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/078561e859fc2ad49dd792a5e8a96606664dd236) | 078561e859fc |
+| [drm-misc-next](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/c4b75eeff93cf05527ce68286612324f7ba2e084) | c4b75eeff93c |
 | [drm-misc-fixes](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/5fe591913550e288e3f19ef56d22f50481b397e8) | 5fe591913550 |
 | [Collabora rockchip-devel](https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux/-/tree/35a86880f1cc1503a297c0b950d258cb069e9fa4) | 35a86880f1cc |
 
 For the first five trees I compared the Rocket driver, job, GEM and UAPI
 files, Rockchip IOMMU, RK3588 base DTS and Panthor device code with the
-previous 20 December snapshot. All seven matched their previous versions in each tree.
+earlier 21 December snapshot. All seven matched their previous versions in each tree.
 
 Midgy Balon posted [RK3568 v9](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/d9109ac3c7c9c9f6fd5ad271bee6d7c670baa01c/m). I have two local
 backports from earlier work. I would compare [v9 reset ordering](https://github.com/lore-kernel-org-archives/linux-rockchip.0/blob/a6ccfe117647f58ea8fe94e0fbcffe2d0004b51b/m)

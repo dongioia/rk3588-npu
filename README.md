@@ -153,6 +153,15 @@ The first request still needs full prefill. With a hit I measured 0.611 s for th
 
 [Model](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-IQ3_XXS.gguf) · [Measurements](engine/src/engine/native/placement/graph/requests_unsloth.txt) · 46/50 input tokens, 16 decode steps. 30 Mali and six CPU pairs per step.
 
+For [one resident gate/up projection](engine/src/engine/native/placement/DIGITS.md) I keep the packed A76 path. I measured 109 valid prefill rows on one ROCK 5B+ with four A76s at 2.4 GHz and three Rocket cores at 1 GHz. These are medians over 12 warm rounds with identical FP32 outputs. I verified CPU recovery. I excluded two mixed DPU runs after timeouts and disabled that submission path. I have no decode or full-request timings for this change.
+
+| Mode | Work | Submits | Tasks | IRQs | Median ms | Range ms | CPU ms | CPU range ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | Packed A76 | 0 | 0 | 0 | 5.059 | 5.040–5.983 | 19.898 | 17.363–23.455 |
+| S | Three blocks per call | 9 | 54 | 54 | 7.556 | 6.738–7.984 | 10.589 | 10.033–12.311 |
+| L | Nine blocks per call | 3 | 54 | 54 | 8.219 | 7.154–8.693 | 13.994 | 13.683–15.002 |
+| C | Nine blocks, PC chain | 3 | 54 | 3 | 7.161 | 7.064–7.803 | 14.086 | 13.877–15.521 |
+
 #### Inkling 2 Mini · ISTA IQ3_S
 
 | Configuration | Prefill s | Input tok/s | Decode s | Output tok/s | Request s | CPU s |
