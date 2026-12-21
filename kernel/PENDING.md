@@ -6,6 +6,18 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 21 December 2026 · Inkling timing run
+
+I checked [drm-misc-next 1223ebe](https://gitlab.freedesktop.org/drm/misc/kernel/-/tree/1223ebe9604b2eca5d8f56c15a239b03ae332a83)
+against 69c77d0. The seven files in the driver snapshot matched.
+The other five branch tips stayed put. At
+[Mesa 2f47739](https://gitlab.freedesktop.org/mesa/mesa/-/tree/2f477392bc2fdba5f045c50b538129bd379ac03e/src/gallium/drivers/rocket)
+the four Rocket files matched 47d05f5. MR 47275 remained open.
+I found no change to the decisions below in the accessible mirrors,
+forks or pull requests. I used the GitHub contents API after raw
+file rate limits. Direct list queries returned 403 and Collabora
+raw links still returned challenge pages.
+
 ## 21 December 2026 · Placement review
 
 I rechecked the six branch tips in the [driver snapshot](#21-december-2026--driver-snapshot).

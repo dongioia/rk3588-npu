@@ -8,8 +8,10 @@ and model defaults unchanged.
 ## 1. Inkling correctness
 
 I completed the [two-projection check](../../kernel/diagnostics/BASE8.md)
-after this review. I kept the original rationale below. The next
-decision is the equal-submission comparison.
+after this review. I kept the original rationale below. I then [compared all four paths](../../engine/src/engine/native/placement/TIME8.md).
+I keep A76 for latency. At nine submissions, combining the digits
+on A76 beat the DPU in 32 of 32 rounds. I would try that product
+path alongside independent expert work before considering DPU reuse.
 
 The [last mixed probe](../../kernel/diagnostics/MIXED.md) split
 CNA and CORE from DPU and RDMA on all three cores after 13 products

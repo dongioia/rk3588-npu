@@ -23,7 +23,7 @@ I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experim
 - **CPU.** I use packed ARM kernels for Bonsai and [expert selection and reuse](engine/src/engine/native/inkling/README.md) for Inkling. The [Bonsai worker](engine/src/engine/native/bonsai/runtime/README.md) keeps weights resident, selects prefill by shape and defaults to CPU decode.
 - **Mali.** My [experimental GGUF backend](engine/src/engine/native/placement/graph/REQUESTS.md) shares activations across projections and reuses packed weights and recorded Vulkan commands in shared memory. I keep a CPU fallback. Only selected projections move to Mali. I also tested [packed signed dots](engine/src/engine/native/placement/graph/DOT.md) with half the output columns on Mali and half on A76. The rest of the graph runs on CPU.
 
-I keep CPU as the low-latency GGUF default. My [hardware plan](docs/decisions/placement.md) prioritizes prefix reuse on lxask and a repeat of the Bonsai 9B weight layout test. For Inkling I verified [two consecutive base-8 DPU projections](kernel/diagnostics/BASE8.md) on Rocket. I keep packed A76 for inference until I have comparable timings.
+I keep CPU as the low-latency GGUF default. My [hardware plan](docs/decisions/placement.md) prioritizes prefix reuse on lxask and a repeat of the Bonsai 9B weight layout test. For Inkling I verified [two consecutive base-8 DPU projections](kernel/diagnostics/BASE8.md) on Rocket. I keep packed A76 for latency. Nine product submissions gave the lowest Rocket latency in the [base-8 comparison](engine/src/engine/native/placement/TIME8.md).
 
 ## Models and performance
 
@@ -161,6 +161,15 @@ For [one resident gate/up projection](engine/src/engine/native/placement/DIGITS.
 | S | Three blocks per call | 9 | 54 | 54 | 7.556 | 6.738–7.984 | 10.589 | 10.033–12.311 |
 | L | Nine blocks per call | 3 | 54 | 54 | 8.219 | 7.154–8.693 | 13.994 | 13.683–15.002 |
 | C | Nine blocks, PC chain | 3 | 54 | 3 | 7.161 | 7.064–7.803 | 14.086 | 13.877–15.521 |
+
+In a separate [base-8 run](engine/src/engine/native/placement/TIME8.md) on the same board and projection, I measured 32 balanced rounds per path at 2.4 GHz A76 and 1 GHz Rocket. I verified every FP32 output and CPU recovery. The table shows medians and ranges. CPU usage counts 100% per core. These are isolated prefill calls. I collected no decode or complete request times in this test.
+
+| Path | Submits | Tasks | IRQs | Median ms | Range ms | p95 ms | CPU ms | CPU range ms | CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A76 | 0 | 0 | 0 | 5.450 | 5.405–9.753 | 9.395 | 20.589 | 18.878–24.772 | 363.1 |
+| S9 products | 9 | 54 | 9 | 6.303 | 5.704–7.765 | 7.541 | 9.546 | 9.098–12.623 | 153.7 |
+| C3 products | 3 | 54 | 3 | 7.404 | 7.121–8.228 | 8.053 | 14.277 | 13.677–16.849 | 194.5 |
+| D9 products + DPU | 9 | 162 | 9 | 9.808 | 9.249–11.718 | 11.706 | 8.289 | 7.712–10.469 | 83.9 |
 
 #### Inkling 2 Mini · ISTA IQ3_S
 
