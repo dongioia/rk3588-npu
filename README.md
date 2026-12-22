@@ -406,6 +406,25 @@ I repeated the same four paths, two texts, three rounds and 16 steps at 2.4 GHz.
 | Qwen2.5 0.5B | Aligned | 0.377 | 137.97 | 0.455 | 35.19 | 0.840 | 109.51 | 385.3 | 3.281 |
 | Qwen2.5 0.5B | Delta | 0.376 | 138.14 | 0.449 | 35.64 | 0.833 | 108.33 | 386.1 | 3.260 |
 
+#### Q8_0 with contiguous records
+
+I repeated the A76 counter run at 2.4 GHz with each scale record next to its 256 codes. I checked the same two prompts, three rounds, 16 steps, logits, IDs, text and CPU recovery. Inline delta improved generation speed in 6/6 pairs on 360M, 5/6 on Qwen and 2/6 on 135M. It still raised median L2 refills by 7.1–9.5% against GGML. I kept the original default. [Method](engine/src/engine/native/placement/graph/TRAFFIC.md#contiguous-records) · [Paired results](engine/src/engine/native/placement/graph/inline.csv).
+
+| Model | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | CPU ms/token | CPU % | Request CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 135M | ARM | 0.130 | 418.92 | 0.142 | 112.95 | 0.276 | 34.46 | 389.2 | 1.069 |
+| SmolLM2 135M | Shared input | 0.129 | 422.19 | 0.147 | 108.50 | 0.281 | 35.56 | 385.9 | 1.085 |
+| SmolLM2 135M | Inline FP16 | 0.131 | 417.73 | 0.140 | 114.20 | 0.275 | 34.20 | 390.5 | 1.066 |
+| SmolLM2 135M | Inline delta | 0.129 | 422.17 | 0.142 | 112.57 | 0.276 | 34.39 | 387.1 | 1.066 |
+| SmolLM2 360M | ARM | 0.355 | 153.40 | 0.342 | 46.83 | 0.703 | 83.29 | 390.1 | 2.750 |
+| SmolLM2 360M | Shared input | 0.356 | 153.06 | 0.338 | 47.38 | 0.700 | 82.58 | 391.2 | 2.737 |
+| SmolLM2 360M | Inline FP16 | 0.356 | 152.88 | 0.338 | 47.35 | 0.700 | 82.53 | 390.8 | 2.738 |
+| SmolLM2 360M | Inline delta | 0.355 | 153.39 | 0.338 | 47.31 | 0.699 | 82.39 | 389.8 | 2.735 |
+| Qwen2.5 0.5B | ARM | 0.378 | 137.75 | 0.448 | 35.74 | 0.833 | 107.46 | 384.1 | 3.253 |
+| Qwen2.5 0.5B | Shared input | 0.377 | 137.81 | 0.445 | 35.97 | 0.830 | 107.35 | 386.1 | 3.248 |
+| Qwen2.5 0.5B | Inline FP16 | 0.379 | 137.38 | 0.440 | 36.41 | 0.826 | 105.91 | 385.6 | 3.227 |
+| Qwen2.5 0.5B | Inline delta | 0.377 | 137.77 | 0.442 | 36.23 | 0.827 | 106.21 | 384.7 | 3.232 |
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.

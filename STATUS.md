@@ -8,6 +8,8 @@ I kept [lossless Q8_0 scale packing](engine/src/engine/native/placement/graph/TR
 
 I measured [A76 cache refills](engine/src/engine/native/placement/graph/TRAFFIC.md#a76-cache-refills). Separate scale and code arrays increased L2 refills on all three small Q8_0 files.
 
+I kept [contiguous Q8_0 records](engine/src/engine/native/placement/graph/TRAFFIC.md#contiguous-records) experimental. Compact records reduced the encoded bytes but still increased A76 cache refills against GGML.
+
 ## Current scope
 
 | Path | What I verified | Open question |

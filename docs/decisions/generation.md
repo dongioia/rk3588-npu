@@ -11,7 +11,7 @@ I tested [three smaller files](../../engine/src/engine/native/placement/graph/SM
 
 I tested [gate, up and down weights](../../engine/src/engine/native/placement/graph/TRAFFIC.md) together. The compact layout lost 18 of 18 paired comparisons with GGML. I would check cache refills before attributing the slowdown to memory bandwidth.
 
-The [A76 counters](../../engine/src/engine/native/placement/graph/refills.csv) showed more L2 refills in all 18 pairs for the compact layout. I will check contiguous records before choosing a storage format.
+The [A76 counters](../../engine/src/engine/native/placement/graph/refills.csv) showed more L2 refills in all 18 pairs for the compact layout. I checked [contiguous records](../../engine/src/engine/native/placement/graph/inline.csv). The compact format saved 0.73–0.74% of these weight bytes. Median L2 refills remained above GGML on every file. I keep the native format. I would next target repeated weight reads across successive steps instead of shaving more bits from scales.
 
 ## First single-token result
 

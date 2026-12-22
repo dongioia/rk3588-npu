@@ -29,3 +29,11 @@ I repeated the four paths on the same board and checked numerical identity and f
 I sampled L1D_CACHE_REFILL (0x03) and L2D_CACHE_REFILL (0x17) around the generation loop, including sampling, copying logits and rendering text. The decode timers still cover only llama_decode. These counters span all graph operators. They cannot isolate the three matrices or measure DRAM bytes. Prefetch and cache policy can change the counts independently of the encoded size.
 
 I kept the [135M](smol135.pmu.txt), [360M](smol360.pmu.txt) and [Qwen](qwen05.pmu.txt) logs separate from the uninstrumented run. Run python3 refill_report.py to regenerate [the table](refills.csv). Each refill record gives text, mode, round and both counts. I report mean refills per step and the median, range and number of decreases in six paired changes against GGML.
+
+## Contiguous records
+
+I repeated the A76 counter experiment with inline_layout.py in place of observe.py in a fresh scratch copy. It runs observe.py after changing the storage of a group. Mode 2 now stores 16 scale bytes followed by 256 codes. Mode 3 stores the 14-byte record followed by 256 codes with no padding. Its exception table remains separate. These formats keep the same encoded sizes as above. The 270-byte stride changes the alignment of successive code loads. I retained both layouts and the mapped weights to compare them in one process. This costs a second copy of the codes.
+
+I compared each path with its own GGML control. Cache counters cover all operators in the generation loop. The counters cannot establish the cause of any timing difference. I used the same placement, clock and verification checks. Run python3 inline_report.py to regenerate [these results](inline.csv) from [135M](smol135.inline.txt), [360M](smol360.inline.txt) and [Qwen](qwen05.inline.txt).
+
+Inline delta increased median paired L2 refills by 9.48%, 7.11% and 7.58% on 135M, 360M and Qwen. The corresponding gaps with separate streams were 15.70%, 15.78% and 16.42%. I saw small speed gains on 360M and Qwen in this build. I have no evidence of reduced DRAM traffic. I kept the native default.
