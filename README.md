@@ -17,6 +17,8 @@ I run text inference on a ROCK 5B+ (RK3588). **Qwen3.5 4B W4A8** is the model I 
 
 I adapted 05–07, 09–11 and 14 for this kernel. The [separate Panthor experiment](kernel/GPU-SCMI.md) uses four changes by Jonas Karlman (Kwiboo). I distinguish those builds from the S104-P board runs below. I kept the 18 patches after [checking Armbian 12004 and Midgy Balon’s v11 series](kernel/PENDING.md). Jiaxing Hu’s idle check is a candidate for dynamic clock changes. The product tests use a fixed NPU clock.
 
+Linux now includes [Lucas Tanure’s Rockchip IOMMU fix](https://github.com/torvalds/linux/commit/b62f4603b0d5415d92fec14200e46fdc8ad0c65c). I will [review the overlap with 12](kernel/PENDING.md) before rebasing.
+
 ## Engine and Vulkan
 
 - **NPU.** I use a Rust engine derived from [happyme531's work](https://github.com/happyme531/open_rknpu2_lm_infer) and [gregordinary's Rocket userspace library](https://github.com/gregordinary/rocket-userspace/tree/12254e48d965abe50b643109f14f9e0f318eeac6). Its RK3588 encoder uses the [register map from Tomeu Vizoso’s Mesa Rocket driver](https://github.com/gregordinary/rocket-userspace/blob/12254e48d965abe50b643109f14f9e0f318eeac6/README.md#L620-L623). I use direct submissions for block scales and INT32 partial sums. [Mesa Rocket](https://gitlab.freedesktop.org/mesa/mesa/-/blob/39fcb2d6b779a7e61067a9809f45dcbf1c9b5996/src/gallium/drivers/rocket/rkt_ml.c#L234-312) exposes convolution, addition and average pooling through Gallium. The [Qwen service](service/README.md) keeps the model loaded, submits work to three NPU cores and [selects a prompt kernel](results/auto-tail.md) after prefix reuse. I also have an optional [per-core W4 program cache](engine/src/kernels/rocket_t1/W4-PLAN.md). I keep the standard adapter enabled. The experimental W4 plans saved less than 1% on full requests against the native control.
@@ -365,6 +367,25 @@ I repeated the same two prompts and three rounds with a fresh ARM control. I che
 | Qwen2.5 0.5B | ARM static | 0.376 | 138.23 | 0.445 | 35.94 | 0.829 | 107.39 | 385.9 | 3.244 |
 
 I favor ARM for speed. Sharing the input won 11 of 12 comparisons on 360M across the two builds. Moving the whole pair to Mali cut Qwen CPU time per token by 27.7% and reduced output speed by 23.0%. On 135M the same change increased CPU time per token despite lower utilization. I kept both options experimental.
+
+#### Q8_0 gate, up and down weights
+
+I ran [these A76 layouts](engine/src/engine/native/placement/graph/TRAFFIC.md) on S104-P at 2.4 GHz with the same two prompts, three rounds and 16 steps. I checked all FP32 logits, IDs, text and CPU fallback. Delta stores eight scales in 14 bytes with an exception table. It saved 0.73–0.74% of the encoded weight bytes in those projections and lost speed against GGML on every pair. I kept ARM as the default. CPU % counts 100 per core. [Results and ranges](engine/src/engine/native/placement/graph/traffic.csv).
+
+| Model | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | CPU ms/token | CPU % | Request CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 135M | ARM | 0.129 | 423.21 | 0.137 | 116.66 | 0.270 | 33.33 | 388.9 | 1.049 |
+| SmolLM2 135M | Shared input | 0.129 | 422.32 | 0.138 | 115.59 | 0.272 | 33.65 | 388.9 | 1.053 |
+| SmolLM2 135M | Aligned | 0.128 | 424.73 | 0.144 | 111.08 | 0.277 | 34.82 | 386.8 | 1.071 |
+| SmolLM2 135M | Delta | 0.128 | 424.74 | 0.142 | 112.37 | 0.275 | 34.57 | 388.5 | 1.066 |
+| SmolLM2 360M | ARM | 0.354 | 153.79 | 0.336 | 47.65 | 0.696 | 82.27 | 392.0 | 2.724 |
+| SmolLM2 360M | Shared input | 0.354 | 153.74 | 0.333 | 48.08 | 0.693 | 81.67 | 392.6 | 2.714 |
+| SmolLM2 360M | Aligned | 0.355 | 153.64 | 0.348 | 46.02 | 0.708 | 84.84 | 390.5 | 2.766 |
+| SmolLM2 360M | Delta | 0.354 | 153.79 | 0.345 | 46.32 | 0.706 | 84.54 | 391.6 | 2.759 |
+| Qwen2.5 0.5B | ARM | 0.375 | 138.55 | 0.441 | 36.33 | 0.824 | 106.18 | 385.7 | 3.225 |
+| Qwen2.5 0.5B | Shared input | 0.376 | 138.36 | 0.440 | 36.40 | 0.823 | 106.05 | 386.0 | 3.223 |
+| Qwen2.5 0.5B | Aligned | 0.376 | 138.36 | 0.455 | 35.16 | 0.839 | 109.46 | 384.8 | 3.277 |
+| Qwen2.5 0.5B | Delta | 0.375 | 138.52 | 0.449 | 35.67 | 0.832 | 108.12 | 385.6 | 3.255 |
 
 ### Ternary Bonsai · Q2_0
 

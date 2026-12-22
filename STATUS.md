@@ -4,6 +4,8 @@ I prioritize [generation speed](docs/decisions/generation.md) on one active stre
 
 I kept [small Q8_0 decode](engine/src/engine/native/placement/graph/SMALL.md) on ARM by default. Sharing one gate/up input helped SmolLM2 360M in 11 of 12 pairs. Moving both projections to Mali saves CPU time on Qwen2.5 0.5B at lower speed.
 
+I kept [lossless Q8_0 scale packing](engine/src/engine/native/placement/graph/TRAFFIC.md) experimental. I flagged the [IOMMU overlap](kernel/PENDING.md) for the next rebase.
+
 ## Current scope
 
 | Path | What I verified | Open question |

@@ -6,6 +6,24 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 22 December 2026 · Rockchip IOMMU overlap
+
+I compared [Linux c912c0c](https://github.com/torvalds/linux/commit/c912c0c963de8cfd561de2f7711a06eb3a623f6c)
+with f045703. Of the seven files, rockchip-iommu.c changed. Linux now
+includes [Lucas Tanure's fix](https://github.com/torvalds/linux/commit/b62f4603b0d5415d92fec14200e46fdc8ad0c65c)
+for walking a disabled MMU during fault reporting. It serializes
+the handler against domain changes and checks the directory against
+the attached domain. [Local patch 12](patches/0012-iommu-rockchip-do-not-walk-a-page-table-that-is-not.patch)
+checks the identity domain, zero directory and page validity. I will
+review the remaining checks before rebasing and avoid stacking both
+fixes unchanged. I kept the v7.4-rc4 test tree as built.
+
+The five other tips held. The four Rocket files in
+[Mesa 6be795d](https://gitlab.freedesktop.org/mesa/mesa/-/tree/6be795dce2b70b8ddaf82e656932b622b81d9ca7/src/gallium/drivers/rocket)
+matched e6c6daa. MR 47275 remained open. I found no further change to
+the v11 decisions in the accessible list mirrors, forks or requests.
+Direct list queries returned 403 and Collabora blocked file reads.
+
 ## 21 December 2026 · Small dense models
 
 I compared [Linux f045703](https://github.com/torvalds/linux/commit/f0457033b41dc8e59db6532666f1f9024c1b4418)

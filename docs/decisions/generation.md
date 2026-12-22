@@ -9,6 +9,8 @@ checks. This order supersedes the [earlier plan](performance.md).
 
 I tested [three smaller files](../../engine/src/engine/native/placement/graph/SMALL.md). I keep shared gate/up quantization as a candidate on SmolLM2 360M. Partial GPU splits lost speed. The Rocket slice alone cost more than an ARM pair. I tested [whole pairs and static scheduling](../../engine/src/engine/native/placement/graph/SMALL.md#whole-pairs-and-static-scheduling). Shared input won 11 of 12 paired runs on 360M across two builds. Static scheduling gave no consistent gain across files. The full GPU pair reduced CPU ms/token on Qwen and 360M and lost speed on all three. I keep ARM for latency and the GPU option for experiments with a CPU budget. I would target the bytes read per token in gate/up and down together before tuning another column split.
 
+I tested [gate, up and down weights](../../engine/src/engine/native/placement/graph/TRAFFIC.md) together. The compact layout lost 18 of 18 paired comparisons with GGML. I would check cache refills before attributing the slowdown to memory bandwidth.
+
 ## First single-token result
 
 I [tested IQ2_S and IQ3_XXS gate/up and NVFP4 down](../../engine/src/engine/native/inkling/TOKEN.md).
