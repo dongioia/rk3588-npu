@@ -21,3 +21,11 @@ I used one immutable model and a single graph at a time. I qualified each path o
 I measured [135M](smol135.traffic.txt), [360M](smol360.traffic.txt) and [Qwen](qwen05.traffic.txt). The compact path beat the aligned layout on average on each file and lost all 18 pairs against GGML. Saving under 0.74% of these bytes gave little room to pay for unpacking. I kept the original CPU default.
 
 I used the [small model build](SMALL.md#reproduction) in a fresh scratch tree with traffic.py in place of small.py. The generator calls small.py itself. I used the same labels, pinned GGML, request and CPU timers. Run python3 traffic_report.py beside these logs to regenerate the CSV. The payload fields are worker banks, groups, exceptions and rejected worker calls. Time changes in the CSV compare paired decode calls with mode 0. I used Codex for the implementation and checks.
+
+## A76 cache refills
+
+I repeated the four paths on the same board and checked numerical identity and fallback again. I used observe.py instead of traffic.py in a fresh build. It reads the A76 PMU type and verifies the event IDs from sysfs. I opened the counters before model initialization, with inheritance for worker threads, excluding kernel and hypervisor time. I required the running and enabled time deltas to match. I left the system perf settings unchanged.
+
+I sampled L1D_CACHE_REFILL (0x03) and L2D_CACHE_REFILL (0x17) around the generation loop, including sampling, copying logits and rendering text. The decode timers still cover only llama_decode. These counters span all graph operators. They cannot isolate the three matrices or measure DRAM bytes. Prefetch and cache policy can change the counts independently of the encoded size.
+
+I kept the [135M](smol135.pmu.txt), [360M](smol360.pmu.txt) and [Qwen](qwen05.pmu.txt) logs separate from the uninstrumented run. Run python3 refill_report.py to regenerate [the table](refills.csv). Each refill record gives text, mode, round and both counts. I report mean refills per step and the median, range and number of decreases in six paired changes against GGML.

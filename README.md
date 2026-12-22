@@ -387,6 +387,25 @@ I ran [these A76 layouts](engine/src/engine/native/placement/graph/TRAFFIC.md) o
 | Qwen2.5 0.5B | Aligned | 0.376 | 138.36 | 0.455 | 35.16 | 0.839 | 109.46 | 384.8 | 3.277 |
 | Qwen2.5 0.5B | Delta | 0.375 | 138.52 | 0.449 | 35.67 | 0.832 | 108.12 | 385.6 | 3.255 |
 
+#### Q8_0 with A76 counters enabled
+
+I repeated the same four paths, two texts, three rounds and 16 steps at 2.4 GHz. I rechecked logits, IDs, text and CPU recovery. With separate code and scale arrays, Delta increased median paired L2 refills by 15.7–16.4% over GGML across the three files. I measured [whole generation loops](engine/src/engine/native/placement/graph/TRAFFIC.md#a76-cache-refills) including sampling. [Counts and ranges](engine/src/engine/native/placement/graph/refills.csv).
+
+| Model | Path | Prefill s | In tok/s | Decode s | Out tok/s | Request s | CPU ms/token | CPU % | Request CPU s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 135M | ARM | 0.129 | 421.57 | 0.142 | 112.81 | 0.276 | 34.47 | 388.9 | 1.067 |
+| SmolLM2 135M | Shared input | 0.129 | 422.57 | 0.142 | 112.70 | 0.275 | 34.45 | 388.3 | 1.067 |
+| SmolLM2 135M | Aligned | 0.129 | 423.88 | 0.149 | 107.67 | 0.282 | 35.78 | 385.2 | 1.089 |
+| SmolLM2 135M | Delta | 0.129 | 422.84 | 0.145 | 110.09 | 0.279 | 34.60 | 380.9 | 1.078 |
+| SmolLM2 360M | ARM | 0.355 | 153.56 | 0.338 | 47.33 | 0.699 | 82.81 | 391.9 | 2.734 |
+| SmolLM2 360M | Shared input | 0.355 | 153.49 | 0.336 | 47.56 | 0.697 | 82.34 | 391.6 | 2.727 |
+| SmolLM2 360M | Aligned | 0.356 | 153.11 | 0.346 | 46.21 | 0.708 | 84.83 | 392.0 | 2.770 |
+| SmolLM2 360M | Delta | 0.355 | 153.64 | 0.345 | 46.32 | 0.706 | 84.38 | 390.8 | 2.761 |
+| Qwen2.5 0.5B | ARM | 0.376 | 138.32 | 0.441 | 36.30 | 0.825 | 106.25 | 385.7 | 3.227 |
+| Qwen2.5 0.5B | Shared input | 0.377 | 138.08 | 0.444 | 36.05 | 0.828 | 107.27 | 386.7 | 3.242 |
+| Qwen2.5 0.5B | Aligned | 0.377 | 137.97 | 0.455 | 35.19 | 0.840 | 109.51 | 385.3 | 3.281 |
+| Qwen2.5 0.5B | Delta | 0.376 | 138.14 | 0.449 | 35.64 | 0.833 | 108.33 | 386.1 | 3.260 |
+
 ### Ternary Bonsai · Q2_0
 
 I measured **forward time only** for 64 prompt tokens and 16 decode steps. I exclude sampling, setup and output checks. The [CPU references](engine/src/engine/native/bonsai/PANELS.md) and the Mali comparisons come from separate runs. I checked logits and choices against stock GGML. Paired combines feed-forward gate and up. Joint also combines QKV and attention gate. I use CPU recovery if Mali fails.

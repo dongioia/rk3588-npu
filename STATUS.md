@@ -6,6 +6,8 @@ I kept [small Q8_0 decode](engine/src/engine/native/placement/graph/SMALL.md) on
 
 I kept [lossless Q8_0 scale packing](engine/src/engine/native/placement/graph/TRAFFIC.md) experimental. I flagged the [IOMMU overlap](kernel/PENDING.md) for the next rebase.
 
+I measured [A76 cache refills](engine/src/engine/native/placement/graph/TRAFFIC.md#a76-cache-refills). Separate scale and code arrays increased L2 refills on all three small Q8_0 files.
+
 ## Current scope
 
 | Path | What I verified | Open question |
