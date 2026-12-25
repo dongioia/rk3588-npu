@@ -4,6 +4,9 @@ These scripts build my recalibrated 4-bit weights for Qwen3.5 4B from the publis
 happyme531 and the original model. The results are in
 [w4a8-recalibration.md](../../results/w4a8-recalibration.md).
 
+You do not need them to use the weights: those are
+[on Hugging Face](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN).
+
 ## What the method does
 
 The checkpoint stores 197 matrices at 4 bits and 52 at 8 bits, one scale per output row. I replace only
@@ -35,6 +38,9 @@ filled up to the limit. Stage 2 only changes scales, which do not enter the sums
 A GPU with 32 GB and CUDA. I used a Tesla V100 32GB. Versions are in [requirements.txt](requirements.txt):
 Python 3.12.3, PyTorch 2.14.0 with CUDA 12.6, Transformers 5.24.1, safetensors 0.8.0, NumPy 2.5.4, and
 gguf 0.19.0 for the first step. `plans.py` also needs a C compiler. The scripts need no network.
+
+Host memory matters too. The peak resident memory I measured was 33.5 GiB for `rotate.py` and 32.1 GiB for
+`calibrate.py` and for `tune.py`. My host has 58 GiB of usable RAM. I did not test a smaller one.
 
 ## Inputs
 
@@ -72,7 +78,9 @@ python3 plans.py       --base "$BASE" --model "$OUT" \
     --base-cache ../../service/plans/published --new-cache "$WORK/plans"
 ```
 
-`export.py` rewrites four shards and hard links every other file of the base checkpoint into `OUT`.
+`export.py` rewrites four shards and hard links every other file of the base checkpoint into `OUT`, which
+must be new or empty. The linked files are shared with `BASE`, so replace them instead of editing them in
+place.
 
 ## What to expect
 
@@ -81,7 +89,7 @@ Times are for the V100 32GB.
 | Step | Time | Lines to check |
 | --- | --- | --- |
 | `rotate.py` | under 1 minute | `distance from +-1/sqrt(n) 3.63e-02, orthogonality 2.34e-14`, 249 tensors |
-| `generate.py` | about 20 minutes | 1053 calibration answers, about 219,000 tokens |
+| `generate.py` | about 17 minutes | 1053 calibration answers, 218,799 tokens |
 | `calibrate.py` | about 14 minutes | see below |
 | `tune.py` | about 35 minutes, 25.8 GB of GPU memory | see below |
 | `export.py`, `geometry.py`, `plans.py` | about 1 minute, no GPU | see below |
@@ -117,6 +125,37 @@ K tiles 373 groups with a plan 38 4-bit plan files 190
 The stage 1 and 2 lines come from the run that produced the published weights. That run used my working
 scripts, of which these are a cleaned copy.
 
+## What a second run reproduces
+
+I ran the cleaned scripts again from the start on the same V100. The published `v4t` is the stage 2 output
+of the first run. The file itself is not online; its codes and scales are in the published shards.
+
+| Output | Against the published run |
+| --- | --- |
+| `orig-rot.safetensors` | identical, byte for byte |
+| `generate.py`, 1053 calibration and 72 held-out answers | identical tokens |
+| Stage 1 | the log lines above; all codes of the 197 matrices equal those of the published `v4t` |
+| Stage 2 codes and K tiles | identical |
+| Stage 2 scales | not identical: 0.34% apart on average, 2.9% at most |
+| `export.py`, `geometry.py`, `plans.py` on the published `v4t` | identical shards and plans |
+
+The stage 2 lines of the second run:
+
+```text
+KL base held 0.0964 dev 0.0902
+KL v4 held 0.0518 dev 0.0430
+epoch 1 train 0.0390 held 0.0515 dev 0.0414
+epoch 2 train 0.0336 held 0.0506 dev 0.0396
+epoch 3 train 0.0267 held 0.0483 dev 0.0387 multipliers 0.959..1.039
+```
+
+Stage 2 trains on the GPU and does not give the same bits twice. I checked that my working script has the same
+behaviour: on a small subset, two runs of it differ from each other as much as from the cleaned script.
+
+The second set is about as close to the original as the published one by KL. It is not the same model to
+the last token. In the emulator, its greedy answer to the fixed request leaves the board's tokens at token
+80 of 129, while the published set keeps all 129. I did not run the second set on the board.
+
 ## How to check the result
 
 SHA-256 of the weight set and of the four new shards:
@@ -129,27 +168,31 @@ b18de118f446a53b55635e8790463a005355480e60ad39a965df65c6f49dcd01  model-00003.sa
 f921ac509afa985522adfeb75745001e34ec1485ab498d83dfb439f1d399a3e4  model-00004.safetensors
 ```
 
-The new plans must equal [service/plans/recalibrated](../../service/plans/recalibrated):
+For the published set, the plans equal [service/plans/recalibrated](../../service/plans/recalibrated):
 
 ```sh
 diff -r "$WORK/plans" ../../service/plans/recalibrated
 ```
 
-GPU training is not guaranteed to give the same bits on other hardware or versions. If `v4t.safetensors`
-differs, the geometry check and the stage 2 numbers are what tell you whether the set is good. Other
-weights give other plan file names, and `plans.py` handles that.
+These sums identify the published set. A set you train yourself will have another checksum. Check its
+geometry and its stage 2 numbers, and test it on the board before you use it. The plan file names
+depend on the codes and on the scales, so its plans have other names. `plans.py` handles that.
 
 `check_request.py` runs one request in the emulator and compares the greedy tokens with those of the board.
-You record the prompt and reference token ids there. On my fixed request of 512 prompt tokens, the
-emulator gave the same 129 tokens as the NPU, with the base weights and with the new ones.
+My fixed request has 512 prompt tokens, and the 129 ids the board gave for it are in
+[rocket-tail.json](../../results/rocket-tail.json). The emulator gave the same 129 tokens as the NPU, with
+the base weights and with the published new ones.
 
 ```sh
-python3 check_request.py --base "$BASE" --prompt-ids prompt.json --reference-ids ids.json "$WORK/v4t.safetensors"
+python3 -c 'import json; print(json.dumps(json.load(open("../../results/rocket-tail.json"))["requests"][0]["ids"]))' > "$WORK/ids.json"
+python3 check_request.py --base "$BASE" --prompt-ids ../../evaluation/prompt512.json \
+    --reference-ids "$WORK/ids.json" "$WORK/v4t.safetensors"
 ```
 
 ## Tests
 
-No GPU and no download. They need PyTorch and safetensors, and take a few seconds.
+No GPU and no download. They need PyTorch, safetensors and NumPy, and take a few seconds. The plan tests
+are skipped without a C compiler.
 
 ```sh
 python3 -m unittest discover -s .

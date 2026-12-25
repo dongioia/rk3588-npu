@@ -2,7 +2,8 @@
 """Step 5: write a new 4-bit set in the engine's checkpoint format.
 
 Only the shards that hold 4-bit matrices are rewritten; every other file of the base checkpoint is hard
-linked into the output directory. The result is read back and compared with the input tensors.
+linked into the output directory, which must be new or empty and must not be the base. The result is read
+back and compared with the input tensors.
 
 usage: export.py --base BASE_CHECKPOINT --weights WORK/v4t.safetensors --out MODEL
 """
@@ -20,6 +21,10 @@ from checkpoint import npu_tensors, pack4, w4_targets
 
 def export(base, weights, out):
     """Returns the names of the rewritten shards."""
+    if out.exists() and out.samefile(base):
+        raise ValueError(f"the output directory is the base checkpoint: {out}")
+    if out.exists() and any(out.iterdir()):
+        raise ValueError(f"the output directory is not empty: {out}")
     new = load_file(weights)
     w4 = w4_targets(base)
     assert {key[:-2] for key in new} == set(w4)
@@ -29,7 +34,6 @@ def export(base, weights, out):
         if source.is_dir():
             continue
         target = out / source.name
-        target.unlink(missing_ok=True)
         if source.suffix == ".safetensors":
             with safe_open(source, "pt") as shard:
                 metadata = shard.metadata()
@@ -50,7 +54,7 @@ def export(base, weights, out):
                 assert sizes[0] == sizes[1], sizes
                 continue
         try:
-            os.link(source, target)
+            os.link(source.resolve(), target)  # a Hugging Face cache snapshot holds symlinks
         except OSError:  # another file system
             shutil.copy2(source, target)
     return changed
