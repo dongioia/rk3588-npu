@@ -1,0 +1,1148 @@
+{
+ "date": "2026-12-24/25",
+ "board": "ROCK 5B+ 24 GB",
+ "kernel": "7.4.0-rc4 + 18 patches",
+ "npu_hz": 1000000000,
+ "a76_hz": 2400000000,
+ "runs": [
+  {
+   "boot": 1,
+   "configuration": "before",
+   "ready_s": 119.3,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.609,
+     "total_s": 24.276,
+     "ms_per_token": 145.83,
+     "output_tokens": 129,
+     "cpu_s": 22.69999999999999,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.635,
+     "total_s": 24.478,
+     "ms_per_token": 147.21,
+     "output_tokens": 129,
+     "cpu_s": 22.789999999999992,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.628,
+     "total_s": 24.508,
+     "ms_per_token": 147.49,
+     "output_tokens": 129,
+     "cpu_s": 22.79000000000002,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 1.059,
+     "total_s": 19.255,
+     "ms_per_token": 144.44,
+     "output_tokens": 126,
+     "cpu_s": 9.25
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 5.12,
+     "total_s": 23.699,
+     "ms_per_token": 146.28,
+     "output_tokens": 128,
+     "cpu_s": 20.25
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 4.122,
+     "total_s": 22.744,
+     "ms_per_token": 146.63,
+     "output_tokens": 128,
+     "cpu_s": 18.5
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 1.063,
+     "total_s": 6.086,
+     "ms_per_token": 143.34,
+     "output_tokens": 35,
+     "cpu_s": 3.8600000000000136
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.252,
+     "total_s": 8.461,
+     "ms_per_token": 144.18,
+     "output_tokens": 50,
+     "cpu_s": 5.349999999999966
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 1.054,
+     "total_s": 19.297,
+     "ms_per_token": 143.64,
+     "output_tokens": 128,
+     "cpu_s": 9.29000000000002
+    }
+   ]
+  },
+  {
+   "boot": 2,
+   "configuration": "before",
+   "ready_s": 118.0,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.574,
+     "total_s": 28.793,
+     "ms_per_token": 181.39,
+     "output_tokens": 129,
+     "cpu_s": 22.599999999999994,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.557,
+     "total_s": 24.302,
+     "ms_per_token": 146.44,
+     "output_tokens": 129,
+     "cpu_s": 22.589999999999975,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 1.068,
+     "total_s": 19.068,
+     "ms_per_token": 142.79,
+     "output_tokens": 126,
+     "cpu_s": 9.29000000000002
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 5.089,
+     "total_s": 23.721,
+     "ms_per_token": 146.71,
+     "output_tokens": 128,
+     "cpu_s": 20.25999999999999
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 4.094,
+     "total_s": 22.663,
+     "ms_per_token": 146.2,
+     "output_tokens": 128,
+     "cpu_s": 18.340000000000032
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 1.095,
+     "total_s": 6.089,
+     "ms_per_token": 142.66,
+     "output_tokens": 35,
+     "cpu_s": 3.9799999999999613
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.275,
+     "total_s": 8.437,
+     "ms_per_token": 143.26,
+     "output_tokens": 50,
+     "cpu_s": 5.3700000000000045
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 1.064,
+     "total_s": 19.28,
+     "ms_per_token": 143.43,
+     "output_tokens": 128,
+     "cpu_s": 9.350000000000023
+    }
+   ]
+  },
+  {
+   "boot": 3,
+   "configuration": "latency",
+   "ready_s": 117.8,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.018,
+     "total_s": 20.93,
+     "ms_per_token": 124.31,
+     "output_tokens": 129,
+     "cpu_s": 22.23999999999998,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.021,
+     "total_s": 20.985,
+     "ms_per_token": 124.72,
+     "output_tokens": 129,
+     "cpu_s": 22.27000000000001,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.028,
+     "total_s": 21.002,
+     "ms_per_token": 124.79,
+     "output_tokens": 129,
+     "cpu_s": 22.269999999999982,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.938,
+     "total_s": 16.204,
+     "ms_per_token": 121.16,
+     "output_tokens": 126,
+     "cpu_s": 8.740000000000009
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 4.552,
+     "total_s": 20.293,
+     "ms_per_token": 123.94,
+     "output_tokens": 128,
+     "cpu_s": 19.870000000000005
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.672,
+     "total_s": 19.399,
+     "ms_per_token": 123.83,
+     "output_tokens": 128,
+     "cpu_s": 17.939999999999998
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.955,
+     "total_s": 5.191,
+     "ms_per_token": 120.77,
+     "output_tokens": 35,
+     "cpu_s": 3.840000000000032
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.121,
+     "total_s": 7.184,
+     "ms_per_token": 121.17,
+     "output_tokens": 50,
+     "cpu_s": 5.169999999999959
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.924,
+     "total_s": 17.712,
+     "ms_per_token": 132.18,
+     "output_tokens": 128,
+     "cpu_s": 8.810000000000002
+    }
+   ]
+  },
+  {
+   "boot": 4,
+   "configuration": "latency",
+   "ready_s": 118.3,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.077,
+     "total_s": 21.006,
+     "ms_per_token": 124.44,
+     "output_tokens": 129,
+     "cpu_s": 22.480000000000018,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.085,
+     "total_s": 21.041,
+     "ms_per_token": 124.66,
+     "output_tokens": 129,
+     "cpu_s": 22.519999999999982,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.082,
+     "total_s": 21.043,
+     "ms_per_token": 124.69,
+     "output_tokens": 129,
+     "cpu_s": 22.53000000000003,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.909,
+     "total_s": 16.147,
+     "ms_per_token": 120.91,
+     "output_tokens": 126,
+     "cpu_s": 8.639999999999986
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 4.583,
+     "total_s": 20.324,
+     "ms_per_token": 123.94,
+     "output_tokens": 128,
+     "cpu_s": 19.899999999999977
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.723,
+     "total_s": 19.426,
+     "ms_per_token": 123.64,
+     "output_tokens": 128,
+     "cpu_s": 18.090000000000032
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.929,
+     "total_s": 5.166,
+     "ms_per_token": 120.98,
+     "output_tokens": 35,
+     "cpu_s": 3.759999999999991
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.121,
+     "total_s": 7.164,
+     "ms_per_token": 120.89,
+     "output_tokens": 50,
+     "cpu_s": 5.159999999999968
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.931,
+     "total_s": 16.286,
+     "ms_per_token": 120.9,
+     "output_tokens": 128,
+     "cpu_s": 8.760000000000048
+    }
+   ]
+  },
+  {
+   "boot": 5,
+   "configuration": "latency",
+   "ready_s": 118.0,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.057,
+     "total_s": 20.986,
+     "ms_per_token": 124.44,
+     "output_tokens": 129,
+     "cpu_s": 22.370000000000005,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.064,
+     "total_s": 21.006,
+     "ms_per_token": 124.54,
+     "output_tokens": 129,
+     "cpu_s": 22.389999999999986,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.072,
+     "total_s": 21.008,
+     "ms_per_token": 124.49,
+     "output_tokens": 129,
+     "cpu_s": 22.420000000000016,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.93,
+     "total_s": 16.153,
+     "ms_per_token": 120.78,
+     "output_tokens": 126,
+     "cpu_s": 8.629999999999995
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 4.576,
+     "total_s": 20.302,
+     "ms_per_token": 123.82,
+     "output_tokens": 128,
+     "cpu_s": 19.930000000000007
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.711,
+     "total_s": 19.398,
+     "ms_per_token": 123.51,
+     "output_tokens": 128,
+     "cpu_s": 18.00999999999999
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.967,
+     "total_s": 5.182,
+     "ms_per_token": 120.34,
+     "output_tokens": 35,
+     "cpu_s": 3.819999999999993
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.098,
+     "total_s": 7.134,
+     "ms_per_token": 120.65,
+     "output_tokens": 50,
+     "cpu_s": 5.0400000000000205
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.888,
+     "total_s": 16.257,
+     "ms_per_token": 121.01,
+     "output_tokens": 128,
+     "cpu_s": 8.550000000000011
+    }
+   ]
+  },
+  {
+   "boot": 6,
+   "configuration": "latency+prefill",
+   "ready_s": 118.0,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.958,
+     "total_s": 19.827,
+     "ms_per_token": 123.97,
+     "output_tokens": 129,
+     "cpu_s": 18.78,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.965,
+     "total_s": 19.882,
+     "ms_per_token": 124.34,
+     "output_tokens": 129,
+     "cpu_s": 18.789999999999992,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.982,
+     "total_s": 19.926,
+     "ms_per_token": 124.56,
+     "output_tokens": 129,
+     "cpu_s": 18.78,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.806,
+     "total_s": 16.064,
+     "ms_per_token": 121.07,
+     "output_tokens": 126,
+     "cpu_s": 8.420000000000016
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.618,
+     "total_s": 19.367,
+     "ms_per_token": 124.0,
+     "output_tokens": 128,
+     "cpu_s": 17.04000000000002
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 2.883,
+     "total_s": 18.593,
+     "ms_per_token": 123.7,
+     "output_tokens": 128,
+     "cpu_s": 15.349999999999966
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.789,
+     "total_s": 5.028,
+     "ms_per_token": 121.13,
+     "output_tokens": 35,
+     "cpu_s": 3.4399999999999977
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 0.977,
+     "total_s": 7.051,
+     "ms_per_token": 121.48,
+     "output_tokens": 50,
+     "cpu_s": 4.840000000000032
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.79,
+     "total_s": 16.19,
+     "ms_per_token": 121.25,
+     "output_tokens": 128,
+     "cpu_s": 8.519999999999982
+    }
+   ]
+  },
+  {
+   "boot": 7,
+   "configuration": "latency+prefill",
+   "ready_s": 118.5,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.981,
+     "total_s": 19.884,
+     "ms_per_token": 124.24,
+     "output_tokens": 129,
+     "cpu_s": 18.80000000000001,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.981,
+     "total_s": 19.909,
+     "ms_per_token": 124.44,
+     "output_tokens": 129,
+     "cpu_s": 18.829999999999984,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.971,
+     "total_s": 19.94,
+     "ms_per_token": 124.75,
+     "output_tokens": 129,
+     "cpu_s": 18.829999999999984,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.799,
+     "total_s": 16.05,
+     "ms_per_token": 121.03,
+     "output_tokens": 126,
+     "cpu_s": 8.410000000000025
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.639,
+     "total_s": 19.353,
+     "ms_per_token": 123.73,
+     "output_tokens": 128,
+     "cpu_s": 16.939999999999998
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 2.888,
+     "total_s": 18.579,
+     "ms_per_token": 123.55,
+     "output_tokens": 128,
+     "cpu_s": 15.379999999999995
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.797,
+     "total_s": 5.028,
+     "ms_per_token": 120.86,
+     "output_tokens": 35,
+     "cpu_s": 3.420000000000016
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 0.985,
+     "total_s": 7.041,
+     "ms_per_token": 121.02,
+     "output_tokens": 50,
+     "cpu_s": 4.819999999999993
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.781,
+     "total_s": 16.165,
+     "ms_per_token": 121.13,
+     "output_tokens": 128,
+     "cpu_s": 8.490000000000009
+    }
+   ]
+  },
+  {
+   "boot": 8,
+   "configuration": "latency+prefill",
+   "ready_s": 118.0,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.966,
+     "total_s": 19.879,
+     "ms_per_token": 124.32,
+     "output_tokens": 129,
+     "cpu_s": 18.74000000000001,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.973,
+     "total_s": 19.909,
+     "ms_per_token": 124.5,
+     "output_tokens": 129,
+     "cpu_s": 18.76000000000002,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.977,
+     "total_s": 20.015,
+     "ms_per_token": 125.29,
+     "output_tokens": 129,
+     "cpu_s": 18.779999999999973,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.782,
+     "total_s": 16.01,
+     "ms_per_token": 120.86,
+     "output_tokens": 126,
+     "cpu_s": 8.25
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.606,
+     "total_s": 19.309,
+     "ms_per_token": 123.64,
+     "output_tokens": 128,
+     "cpu_s": 16.840000000000032
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 2.888,
+     "total_s": 18.577,
+     "ms_per_token": 123.54,
+     "output_tokens": 128,
+     "cpu_s": 15.279999999999973
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.81,
+     "total_s": 5.02,
+     "ms_per_token": 120.3,
+     "output_tokens": 35,
+     "cpu_s": 3.430000000000007
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 0.961,
+     "total_s": 6.995,
+     "ms_per_token": 120.71,
+     "output_tokens": 50,
+     "cpu_s": 4.720000000000027
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.763,
+     "total_s": 16.17,
+     "ms_per_token": 121.31,
+     "output_tokens": 128,
+     "cpu_s": 8.289999999999964
+    }
+   ]
+  },
+  {
+   "boot": 9,
+   "configuration": "latency+prefill",
+   "ready_s": 118.5,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.969,
+     "total_s": 19.838,
+     "ms_per_token": 123.97,
+     "output_tokens": 129,
+     "cpu_s": 18.79000000000002,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.972,
+     "total_s": 19.839,
+     "ms_per_token": 123.96,
+     "output_tokens": 129,
+     "cpu_s": 18.75999999999999,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.978,
+     "total_s": 19.882,
+     "ms_per_token": 124.25,
+     "output_tokens": 129,
+     "cpu_s": 18.77000000000001,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.796,
+     "total_s": 16.016,
+     "ms_per_token": 120.8,
+     "output_tokens": 126,
+     "cpu_s": 8.360000000000014
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.635,
+     "total_s": 23.375,
+     "ms_per_token": 155.43,
+     "output_tokens": 128,
+     "cpu_s": 16.91999999999996
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 2.905,
+     "total_s": 18.582,
+     "ms_per_token": 123.43,
+     "output_tokens": 128,
+     "cpu_s": 15.28000000000003
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.796,
+     "total_s": 5.016,
+     "ms_per_token": 120.59,
+     "output_tokens": 35,
+     "cpu_s": 3.4499999999999886
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 0.993,
+     "total_s": 7.044,
+     "ms_per_token": 121.02,
+     "output_tokens": 50,
+     "cpu_s": 4.839999999999975
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.794,
+     "total_s": 16.142,
+     "ms_per_token": 120.85,
+     "output_tokens": 128,
+     "cpu_s": 8.460000000000036
+    }
+   ]
+  },
+  {
+   "boot": 10,
+   "configuration": "latency+draft",
+   "ready_s": 125.0,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.438,
+     "total_s": 17.984,
+     "ms_per_token": 98.0,
+     "output_tokens": 129,
+     "cpu_s": 21.20999999999998,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.348,
+     "total_s": 17.904,
+     "ms_per_token": 98.09,
+     "output_tokens": 129,
+     "cpu_s": 21.25999999999999,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.335,
+     "total_s": 17.889,
+     "ms_per_token": 98.07,
+     "output_tokens": 129,
+     "cpu_s": 21.27000000000004,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.987,
+     "total_s": 15.375,
+     "ms_per_token": 115.1,
+     "output_tokens": 126,
+     "cpu_s": 9.259999999999991
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 4.841,
+     "total_s": 19.773,
+     "ms_per_token": 117.57,
+     "output_tokens": 128,
+     "cpu_s": 20.71999999999997
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.902,
+     "total_s": 18.437,
+     "ms_per_token": 114.45,
+     "output_tokens": 128,
+     "cpu_s": 18.5
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.995,
+     "total_s": 4.824,
+     "ms_per_token": 112.6,
+     "output_tokens": 35,
+     "cpu_s": 3.82000000000005
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.167,
+     "total_s": 5.925,
+     "ms_per_token": 97.07,
+     "output_tokens": 50,
+     "cpu_s": 4.67999999999995
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.972,
+     "total_s": 14.152,
+     "ms_per_token": 103.78,
+     "output_tokens": 128,
+     "cpu_s": 8.400000000000034
+    }
+   ]
+  },
+  {
+   "boot": 11,
+   "configuration": "latency+draft",
+   "ready_s": 124.8,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.421,
+     "total_s": 17.919,
+     "ms_per_token": 97.64,
+     "output_tokens": 129,
+     "cpu_s": 21.129999999999995,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.311,
+     "total_s": 17.834,
+     "ms_per_token": 97.83,
+     "output_tokens": 129,
+     "cpu_s": 21.150000000000006,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 5.316,
+     "total_s": 17.844,
+     "ms_per_token": 97.86,
+     "output_tokens": 129,
+     "cpu_s": 21.180000000000007,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.98,
+     "total_s": 15.34,
+     "ms_per_token": 114.87,
+     "output_tokens": 126,
+     "cpu_s": 9.20999999999998
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 4.833,
+     "total_s": 19.711,
+     "ms_per_token": 117.15,
+     "output_tokens": 128,
+     "cpu_s": 20.620000000000005
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.9,
+     "total_s": 18.386,
+     "ms_per_token": 114.06,
+     "output_tokens": 128,
+     "cpu_s": 18.389999999999986
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.994,
+     "total_s": 4.813,
+     "ms_per_token": 112.29,
+     "output_tokens": 35,
+     "cpu_s": 3.8000000000000114
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.168,
+     "total_s": 5.923,
+     "ms_per_token": 97.02,
+     "output_tokens": 50,
+     "cpu_s": 4.650000000000034
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.958,
+     "total_s": 14.116,
+     "ms_per_token": 103.61,
+     "output_tokens": 128,
+     "cpu_s": 8.339999999999975
+    }
+   ]
+  },
+  {
+   "boot": 12,
+   "configuration": "latency+prefill+draft",
+   "ready_s": 125.6,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.354,
+     "total_s": 17.002,
+     "ms_per_token": 98.81,
+     "output_tokens": 129,
+     "cpu_s": 17.939999999999998,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.283,
+     "total_s": 16.893,
+     "ms_per_token": 98.51,
+     "output_tokens": 129,
+     "cpu_s": 17.99000000000001,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.293,
+     "total_s": 16.901,
+     "ms_per_token": 98.5,
+     "output_tokens": 129,
+     "cpu_s": 17.939999999999998,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.843,
+     "total_s": 15.342,
+     "ms_per_token": 115.98,
+     "output_tokens": 126,
+     "cpu_s": 9.169999999999959
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.945,
+     "total_s": 18.973,
+     "ms_per_token": 118.32,
+     "output_tokens": 128,
+     "cpu_s": 17.980000000000018
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.114,
+     "total_s": 17.763,
+     "ms_per_token": 115.34,
+     "output_tokens": 128,
+     "cpu_s": 16.160000000000025
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.88,
+     "total_s": 4.72,
+     "ms_per_token": 112.9,
+     "output_tokens": 35,
+     "cpu_s": 3.589999999999975
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.046,
+     "total_s": 5.82,
+     "ms_per_token": 97.42,
+     "output_tokens": 50,
+     "cpu_s": 4.439999999999998
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.85,
+     "total_s": 14.1,
+     "ms_per_token": 104.33,
+     "output_tokens": 128,
+     "cpu_s": 8.310000000000002
+    }
+   ]
+  },
+  {
+   "boot": 13,
+   "configuration": "latency+prefill+draft",
+   "ready_s": 125.3,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.282,
+     "total_s": 16.843,
+     "ms_per_token": 98.13,
+     "output_tokens": 129,
+     "cpu_s": 17.619999999999976,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.231,
+     "total_s": 16.769,
+     "ms_per_token": 97.95,
+     "output_tokens": 129,
+     "cpu_s": 17.650000000000006,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 4.252,
+     "total_s": 17.708,
+     "ms_per_token": 105.12,
+     "output_tokens": 129,
+     "cpu_s": 17.649999999999977,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.846,
+     "total_s": 15.22,
+     "ms_per_token": 114.99,
+     "output_tokens": 126,
+     "cpu_s": 8.910000000000025
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.875,
+     "total_s": 18.788,
+     "ms_per_token": 117.42,
+     "output_tokens": 128,
+     "cpu_s": 17.629999999999995
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 3.086,
+     "total_s": 17.577,
+     "ms_per_token": 114.09,
+     "output_tokens": 128,
+     "cpu_s": 15.759999999999991
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.859,
+     "total_s": 4.676,
+     "ms_per_token": 112.24,
+     "output_tokens": 35,
+     "cpu_s": 3.490000000000009
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 1.964,
+     "total_s": 6.727,
+     "ms_per_token": 97.21,
+     "output_tokens": 50,
+     "cpu_s": 4.340000000000032
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.835,
+     "total_s": 14.028,
+     "ms_per_token": 103.87,
+     "output_tokens": 128,
+     "cpu_s": 8.079999999999984
+    }
+   ]
+  },
+  {
+   "boot": 14,
+   "configuration": "latency+prefill, recalibrated weights",
+   "ready_s": 118.8,
+   "requests": [
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.977,
+     "total_s": 19.971,
+     "ms_per_token": 124.94,
+     "output_tokens": 129,
+     "cpu_s": 18.789999999999992,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.975,
+     "total_s": 19.882,
+     "ms_per_token": 124.27,
+     "output_tokens": 129,
+     "cpu_s": 18.860000000000014,
+     "reference_ids_match": true
+    },
+    {
+     "request": "fixed 512+129",
+     "first_text_s": 3.964,
+     "total_s": 19.898,
+     "ms_per_token": 124.48,
+     "output_tokens": 129,
+     "cpu_s": 18.819999999999993,
+     "reference_ids_match": true
+    },
+    {
+     "request": "short question, Italian",
+     "first_text_s": 0.771,
+     "total_s": 15.674,
+     "ms_per_token": 121.14,
+     "output_tokens": 123,
+     "cpu_s": 8.159999999999968
+    },
+    {
+     "request": "summary, Italian",
+     "first_text_s": 3.592,
+     "total_s": 19.309,
+     "ms_per_token": 123.76,
+     "output_tokens": 128,
+     "cpu_s": 16.840000000000032
+    },
+    {
+     "request": "summary, English",
+     "first_text_s": 2.886,
+     "total_s": 18.586,
+     "ms_per_token": 123.61,
+     "output_tokens": 128,
+     "cpu_s": 15.349999999999966
+    },
+    {
+     "request": "shell command",
+     "first_text_s": 0.791,
+     "total_s": 3.209,
+     "ms_per_token": 120.94,
+     "output_tokens": 20,
+     "cpu_s": 2.6200000000000045
+    },
+    {
+     "request": "JSON extraction",
+     "first_text_s": 0.99,
+     "total_s": 7.528,
+     "ms_per_token": 120.97,
+     "output_tokens": 54,
+     "cpu_s": 5.060000000000002
+    },
+    {
+     "request": "Python function",
+     "first_text_s": 0.793,
+     "total_s": 16.482,
+     "ms_per_token": 123.53,
+     "output_tokens": 128,
+     "cpu_s": 8.410000000000025
+    }
+   ]
+  }
+ ]
+}

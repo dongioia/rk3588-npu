@@ -1,10 +1,35 @@
-# Rocket upstream review · 21 December 2026
+# Rocket upstream review
 
 Before each mainline assessment, refresh the upstream trees, patch discussions,
 Collabora branches and GitHub pull requests below. Record the date, revisions,
 overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
+
+## 24 December 2026 · Linux 7.4 released
+
+Linux 7.4 is out. Its Rocket driver directory and `rockchip-iommu.c` have
+the same Git object IDs as in v7.4-rc4, so the source this series changes
+there is the same. I have not built or booted the series on the release tag yet.
+
+- **Security fixes.** CVE-2026-157542, 157543, 157559 and 157560 concern
+  Rocket. Their fixes ([9bca2b5](https://github.com/torvalds/linux/commit/9bca2b5f1a4fa93ed628d47e66d1d8df86937131),
+  [d341ef0](https://github.com/torvalds/linux/commit/d341ef030f3ceb8bf25e462b23c0b4addc5d7380),
+  [dce0eba](https://github.com/torvalds/linux/commit/dce0eba182f2e18c5b5312d6ca18eb23dce73531)
+  among them) are already in v7.4-rc4, my base.
+- **Patches 09 and 14.** Midgy Balon posted [v13 of the RK3568 driver series](https://lore.kernel.org/all/20261222134433.120031-1-midgy971@gmail.com/)
+  on 22 December. Its 05/08 keeps the IOMMU domain attached and its 04/08
+  resets the NPU before detaching. They replace my two backports once merged.
+- **Patch 17.** Jiaxing Hu's [v19 for RK3576](https://lore.kernel.org/all/cover.1797916149.git.gahing@gahingwoo.com/)
+  adds `GET_PARAM` as ioctl 0x04. My private core-pinning ioctl uses the
+  same number and has to move or go.
+- **Patch 12.** Lucas Tanure's fix is not in 7.4. It is in the tree for
+  the next release. The overlap below still applies.
+- **Patches 10 and 11.** The extensible submission and the batches were
+  never sent to a list. Without them the engine does not start, so they
+  are what stands between this project and an unmodified kernel.
+- **Clock.** Released Linux has no frequency control for the NPU and it
+  stays at 200 MHz.
 
 ## 22 December 2026 · Rockchip IOMMU overlap
 
