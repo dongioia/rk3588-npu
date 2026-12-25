@@ -32,22 +32,107 @@ formats. See ../results/service-cpu-loopback.txt for the tested build.
 
 ## Rocket
 
-I run the accelerator under a separate, time-limited hardware supervisor.
-The user unit above cannot configure clocks, bind a driver or authorize
-an accelerator session. If the device is accessible, the launcher with
-CPU fallback requires the supervised Rocket environment and fails closed
-without it. A deadline must come from the supervisor's monotonic clock.
+The NPU needs a prepared board: the patched driver, fixed clocks and a
+limit on time, heat and memory. `rocket_session.py` does this and runs the
+launcher as a normal user. It must start as root.
+
+```sh
+sudo python3 service/rocket_session.py --user "$USER" \
+  --binary engine/build/target/release/open_rknpu2_lm_infer \
+  --model models/qwen35-w4a8 --tune-cache service/plans/published
+```
+
+It does these steps in order:
+
+1. Loads Rocket, turns on `rocket_batch_submit` and checks that the driver has
+   batched submission and a 1 GHz operating point.
+2. Sets the CPU governors to performance, the three NPU interrupts to core 7
+   and the NPU clock to 1 GHz.
+3. Opens `/dev/cpu_dma_latency` and starts the server on 127.0.0.1 as the
+   user you name.
+4. Checks every second for 80 °C, less than 2 GiB of available memory or a
+   new kernel message about an NPU fault. It then stops the server.
+5. At the end, on Ctrl-C, when the terminal closes or after `--hours` (8 by
+   default), it stops the server, sets the NPU to 200 MHz and restores the
+   governors and interrupts.
+
+Only one session can run at a time. Your user needs access to
+`/dev/accel/accel0`, usually through the `render` group. `sudo` removes
+`OPEN_RKNPU_API_KEY` from the environment, so the server would start without
+a key. Pass it with `sudo --preserve-env=OPEN_RKNPU_API_KEY`.
+
+After an NPU fault, reboot before the next session. If the tool prints
+`Not restored`, reboot too. The driver stays loaded after a session. Other
+programs must not use the NPU meanwhile.
+
+`plans/published` holds the execution plans for the published checkpoint
+and `plans/recalibrated` those for my [recalibrated weights](../conversion/w4a8/README.md).
+A plan belongs to one set of weights. The server does not start with the
+wrong folder.
+
+The systemd user unit above does not prepare the board. If the accelerator
+is accessible, the launcher refuses to start without the settings that the
+session tool passes.
 
 I use the adapter backend, chunk 128, context 4096, one prefill microbatch,
-four CPU threads, CPU mask 0xf0, three NPU cores and no draft. The worker
-takes the board lock before opening Rocket and releases it after unloading
-the model. The tuning cache must already exist. Keep RK_VALIDATE_IDS unset
+four CPU threads, CPU mask 0xf0 and three NPU cores. Drafting is off by
+default. The worker takes the board lock before opening Rocket and releases
+it after unloading the model. Keep `--validate-ids` off
 for private prompts. It logs generated token IDs for reference checks.
+
+Before it starts listening, the worker runs a short warm-up. It creates
+every device plan that later requests use and checks the first target
+results against the CPU. The `ROCKET_WARMUP` lines on standard error report
+it. A failed check ends the process. After a device error the worker stays
+parked and never starts listening. End the session with Ctrl-C.
 
 The server handles one generation at a time. Send the conversation history
 with each chat request. To reuse live state, request cache_prompt explicitly.
 A partial match triggers a fresh prefill. Cancellation invalidates the
 saved prefix. The launcher does not replay a failed request on CPU.
+
+## CPU wakeup latency
+
+When a CPU core sleeps deeply, it takes longer to notice that an NPU job
+has finished. During a request the worker asks the kernel for a wakeup
+latency of at most 100 us, and withdraws the request at the end. Set
+`RK_CPU_LATENCY_US=off` to keep the normal idle policy.
+
+The kernel interface is `/dev/cpu_dma_latency`, which only root can open by
+default. The session tool opens it and passes the descriptor on, so the
+device permissions stay as they are. A system unit can do the same:
+
+    [Service]
+    User=inference
+    OpenFile=/dev/cpu_dma_latency:cpu-latency
+    Environment=RK_CPU_LATENCY_FD=3
+
+If the worker has no access, it prints `ROCKET_CPU_LATENCY unavailable`
+and continues at the normal speed. [Measurements](../results/service-latency.md)
+
+## Time to first token
+
+The launcher reads the table of token embeddings once before it starts the
+engine. The engine maps this table, and from a microSD card the first long
+prompt would wait about 2 s for it.
+
+The launcher turns on three prefill settings. `R05_PARTIAL_VIEWS=1` and
+`R05_FINAL_VIEWS=1` let the CPU read finished NPU results in place instead
+of copying them first. `R05_W8_RESIDENT=rocket` runs the W8 layers of a
+128-token block on the NPU instead of the CPU. The warm-up compares the
+first reads in place with copied results, and the first W8 results with an
+exact CPU calculation. Set a variable to `0` to turn it off.
+
+## One draft token
+
+`--draft 1` lets the model's own MTP block propose one token per step. The
+target model then checks two tokens together. The option needs a checkpoint
+with the MTP weights and a kernel with patches 0017 and 0018. The launcher
+sets the engine variables that this path needs. The CPU fallback ignores
+the option.
+
+The gain depends on how often the proposals are accepted. A rejected
+proposal costs time and yields nothing.
 
 ## Short prompts
 

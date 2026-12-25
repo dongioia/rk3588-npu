@@ -26,7 +26,8 @@ extern "C" int rk_npu_v8_12_shadow_open(const char* device,uint64_t deadline,int
     if (shadow.enabled) return -1;
     shadow.fixture=!device;
     const auto now=call_profile::now();
-    if (!shadow.fixture && (deadline<=now || deadline-now>1500ULL*1000000000)) return -1;
+    // Every NPU wait has its own timeout. This only bounds the whole session: at most seven days.
+    if (!shadow.fixture && (deadline<=now || deadline-now>7ULL*24*3600*1000000000)) return -1;
     sequence::configure(device,shadow.fixture?now+1800ULL*1000000000:deadline,shadow.fixture);
     sequence::gqa_quiet=quiet;
     sequence::gqa_submit_count=sequence::gqa_stage_count=0;
