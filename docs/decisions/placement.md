@@ -2,7 +2,7 @@
 
 My [generation plan](generation.md) supersedes the earlier [request priorities](performance.md) and the work order below.
 
-21 December 2026. I reviewed the [board results](../../README.md#models-and-performance)
+21 December 2026. I reviewed the [board results](../measurements.md)
 through f0b90b9 on one ROCK 5B+. I ran an integer check offline.
 All timings below come from earlier runs. I kept the service, kernel
 and model defaults unchanged.

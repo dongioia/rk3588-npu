@@ -85,11 +85,9 @@ Compare the digest with the record's `sha256=` line:
 
 The recorded digest identifies the recorded build. Whether a rebuild
 matches it byte for byte depends on the toolchain; the record lists the
-versions the recorded build used. The recipe above is the recorded one:
-since commit `c81cc3f` the engine sources, the cargo lockfile and the
-submodule pin are unchanged, and `engine/build.sh` only gained the
-optional `TARGET=server`, so the default `mtp_bench` build is the one
-the record covers.
+versions the recorded build used. The record covers the engine at commit
+`c81cc3f`. The engine has changed since then, so build that commit if you
+want to compare digests.
 
 ## Reproduced build, not a measurement
 

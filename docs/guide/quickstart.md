@@ -1,4 +1,7 @@
-# Build and run on a ROCK 5B+
+# Build and run GGUF models on a ROCK 5B+
+
+This guide covers the models that run on the CPU and Mali. For the NPU
+service follow [the steps in the README](../../README.md#reproduce-the-results).
 
 I use a 64-bit Linux host with Git, Bash, Python 3, GCC/G++, Clang, CMake, Ninja,
 binutils and Rust with Cargo (edition 2024). For Mali I also install OpenSSL
@@ -75,15 +78,13 @@ TARGET=bonsai bash engine/build.sh
 ## Download one model at a time
 
 I use the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli)
-and the links in the [model tables](../../README.md#models-and-performance).
-Check the publisher's terms and available storage first. These examples fetch
-one base GGUF or the complete native checkpoint directory.
+and the links in the [model tables](../measurements.md).
+Check the publisher's terms and available storage first. This example fetches
+one base GGUF.
 
 ```sh
 hf download prism-ml/Ternary-Bonsai-2-9B-gguf Ternary-Bonsai-2-9B-Q2_0.gguf \
   --revision 82265ccc78ddaac4700286a35e9badcc32376dd9 --local-dir "$work/models"
-hf download happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588 \
-  --revision 1c568f0f49451e950ee31c1f04b39e9d0c2957d5 --local-dir "$work/models/qwen"
 ```
 
 For another GGUF, take the repository, revision and file name from its link.
@@ -107,19 +108,5 @@ I use `cpu` in place of `auto` to force CPU placement. Auto checks prompt
 length and GPU availability. Decode defaults to CPU. The [joint option](../../engine/src/engine/native/bonsai/runtime/RECURRENT.md)
 targets the qualified 64-token workload. Keep the sibling bonsai-runtime
 directory with the executable. Other GGUF files need their [own backend](../../engine/src/engine/native/placement/graph/REQUESTS.md).
-
-For Qwen I use the [loopback service](../../service/README.md) with the
-native checkpoint. My guarded Rocket profile uses three NPU cores, a
-4,096-token context, chunks of 128, one microbatch, CPU mask 0xf0 and a
-pre-existing tuning cache. The supervisor supplies the lock and deadline.
-CPU fallback requires both a separate llama-server and its Q8_0 GGUF.
-With the service already running locally without authentication, I request
-a deterministic completion from another shell.
-
-```sh
-curl -fsS http://127.0.0.1:8080/v1/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"qwen","prompt":"Water freezes at","temperature":0,"max_tokens":12,"rocket_batch_tail":"auto"}'
-```
 
 I keep generated shell commands as text and review them before use.

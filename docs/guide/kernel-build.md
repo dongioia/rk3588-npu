@@ -3,7 +3,7 @@
 This guide reconstructs the kernel configuration that was verified for
 the recorded tree, checks it against the record, and then builds the
 Image, the NPU DTB and the modules from it, tying every artifact back
-to the record. Booting and performance are not covered here.
+to the record. The last part installs it next to your current kernel.
 
 ## What is recorded
 
@@ -92,6 +92,11 @@ It must print `7.4.0-rc4-npu-repo`, the `release=` line of
 
 If a check fails, stop: what you produced is not the recorded
 configuration.
+
+Another compiler version changes the digest, because the configuration
+records it. Compare the two files then: only lines about the toolchain, such as
+`CONFIG_CC_VERSION_TEXT`, `CONFIG_GCC_VERSION`, `CONFIG_AS_VERSION`,
+`CONFIG_LD_VERSION` and the `CONFIG_CC_HAS_...` probes, may differ.
 
 ## Build Image and modules
 
@@ -194,16 +199,68 @@ for the owner at the board and is decided there; trying the new slot once
 uses a single `grub-reboot`, only after the return path is verified. The
 record does not present a boot or a recovery as tested.
 
+## Install it next to your current kernel and boot it once
+
+Keep the kernel you use now as the default boot entry. On the board I give
+the test kernel its own directory and its own modules:
+
+    REL=7.4.0-rc4-npu-repo
+    sudo install -d /boot/k74-npu-repo
+    sudo install -m 644 "$OUT/arch/arm64/boot/Image" /boot/k74-npu-repo/
+    sudo install -m 644 "$OUT/arch/arm64/boot/dts/rockchip/rk3588-rock-5b-plus-npu.dtb" /boot/k74-npu-repo/
+    sudo cp -r --no-preserve=ownership "$STAGING/lib/modules/$REL" /usr/lib/modules/
+    sudo depmod "$REL"
+
+Create the initramfs with your distribution's tool, for example
+`mkinitcpio -k $REL -g /boot/k74-npu-repo/initramfs.img` on Arch or
+`dracut --kver $REL /boot/k74-npu-repo/initramfs.img` elsewhere. Add the
+menu entry as a file in `/etc/grub.d`, because `grub-mkconfig` overwrites
+everything else. Name it `/etc/grub.d/42_npu_test` and make it executable.
+A name that sorts before `10_linux` would make the test kernel the first and
+therefore the default entry.
+
+Take the `search` and `linux` lines from the working entry in
+`/boot/grub/grub.cfg`, keep the prefix of its paths and change only the rest.
+The prefix depends on your disk: `/k74-npu-repo/` with a separate boot
+partition, `/boot/k74-npu-repo/` without one, `/@/boot/k74-npu-repo/` on a
+Btrfs subvolume named `@`.
+
+    #!/bin/sh
+    cat <<'GRUB'
+    menuentry 'RK3588 NPU test' --id npu-test {
+      search --no-floppy --fs-uuid --set=root YOUR-BOOT-UUID
+      linux /boot/k74-npu-repo/Image YOUR-USUAL-ARGUMENTS
+      devicetree /boot/k74-npu-repo/rk3588-rock-5b-plus-npu.dtb
+      initrd /boot/k74-npu-repo/initramfs.img
+    }
+    GRUB
+
+Then regenerate the menu, check that your usual kernel is still the default
+and select the test entry for the next boot only:
+
+    grep '^GRUB_DEFAULT' /etc/default/grub
+    sudo grub-mkconfig -o /boot/grub/grub.cfg
+    sudo grub-reboot npu-test
+    sudo reboot
+
+`grub-reboot` needs `GRUB_DEFAULT=saved` and a boot partition that GRUB can
+write. GRUB cannot write to Btrfs. There the one-time choice is never
+cleared and every later boot starts the test kernel again. On such a system
+pick the entry by hand in the menu, or keep the GRUB environment file on
+the FAT boot partition as I do.
+
+This device tree turns the display off. Use SSH or the serial console. If
+GRUB could clear the one-time choice, a normal reboot or a power cycle
+returns to your default kernel. Check before you rely on it: after the test
+boot, `sudo grub-editenv list` must show an empty `next_entry`.
+
 ## Notes
 
 - The fragment applies to the recorded tree only. On another tree the
   merge result can differ.
 - The record lists the measured NPU, boot and storage symbols, for
   example `CONFIG_DRM_ACCEL_ROCKET=m`.
-- This guide stops at the built artifacts: the Image, the NPU DTB and
-  the modules, with the digests of the observed build. It says nothing
-  about booting or performance. The slot preflight record is separate
-  and performed no reboot.
+- The slot preflight record is separate and performed no reboot.
 - The engine binary is built separately, from `engine/`, not from this
   tree. The recipe for building `mtp_bench` from a clean clone on an
   aarch64 Linux host is [engine build](engine-build.md).

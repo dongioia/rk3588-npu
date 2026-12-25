@@ -92,7 +92,7 @@ the first request but added 590 MiB to mean peak RSS.
 
 I paired each candidate with a control in the same build. Build 4
 packs weights, 5 adds register packing and 6 adds activation packing.
-The [phase times, rates and peak RSS](../../../../../../README.md#gguf-requests)
+The [phase times, rates and peak RSS](../../../../../../docs/measurements.md#gguf-requests)
 use these same pairs. I kept the service settings unchanged.
 
 ### lxask

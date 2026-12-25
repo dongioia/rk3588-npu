@@ -46,10 +46,19 @@ engine:
 
 model:
   repository: happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588
-  revision: 1c568f0f4945
+  revision: 1c568f0f49451e950ee31c1f04b39e9d0c2957d5
   license: Apache-2.0
   format: safetensors (compressed-tensors)
-  converter: not available
+  execution_plans: service/plans/published
+  recalibrated:                      # 197 matrices with 4-bit weights computed again, 25 December 2026
+    scripts: conversion/w4a8
+    execution_plans: service/plans/recalibrated
+    results: results/w4a8-recalibration.md
+    sha256:
+      model-00001.safetensors: f323597661c6e6b9fea62de4f565c77c4a515b130f65d6263d4adcfc22181304
+      model-00002.safetensors: 6d9626f00755f48e59d0f2b79c835827a034ed16d11424abfcf79563ff9ee30c
+      model-00003.safetensors: b18de118f446a53b55635e8790463a005355480e60ad39a965df65c6f49dcd01
+      model-00004.safetensors: f921ac509afa985522adfeb75745001e34ec1485ab498d83dfb439f1d399a3e4
 
 mesa:
   repository: unverified             # separate track, outside the LLM path
