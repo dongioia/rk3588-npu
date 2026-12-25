@@ -13,7 +13,7 @@ This page describes the project as of **25 December 2026**. I have tested one bo
 | NPU service | Works. Qwen3.5 4B with 4-bit weights on three NPU cores, behind a local OpenAI-compatible HTTP server. 512 tokens read in 4.0 s, then about 8 tokens/s. |
 | Kernel | Linux 7.4-rc4 plus [18 patches](kernel/README.md). |
 | Unmodified mainline kernel | Does not work yet. The driver has no batched submission, so the engine does not start, and the NPU stays at 200 MHz. [What is missing](kernel/PENDING.md) |
-| Weights | I [recalibrated the 4-bit weights](results/w4a8-recalibration.md) with Italian, English and shell text. Same speed, and answers closer to the 8-bit model. |
+| Weights | I [recalibrated the 4-bit weights](results/w4a8-recalibration.md) of happyme531 with Italian, English and shell text. Same speed, and answers closer to the 8-bit model. [Download from Hugging Face](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN) |
 | CPU and Mali | Exact runs of Bonsai 9B and 27B, Inkling 2 Mini, Gemma 3, Qwen and small models. Mali helps Bonsai. On most other models the A76 cores are faster. [All measurements](docs/measurements.md) |
 | Unattended use | Not ready. I start each NPU session by hand, and recovery after an NPU fault is untested. |
 
@@ -47,7 +47,7 @@ Six everyday requests went from 99.4 to 82.2 s with identical tokens. The same m
 
 89 questions in Italian and English on the NPU, one answer each, verdicts read twice. [Exams, other models and method](results/quality-it-en.md)
 
-| Correct answers | Published weights | Recalibrated weights |
+| Correct answers | happyme531's weights | My recalibrated weights |
 | --- | ---: | ---: |
 | All (89) | 53 | **61** |
 | Italian (43) | 28 | 29 |
@@ -89,21 +89,26 @@ uname -r    # 7.4.0-rc4-npu-repo
 TARGET=server bash engine/build.sh
 ```
 
-**4. Get the weights.** Download the published checkpoint with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli). The execution plans for it are in `service/plans/published`.
+**4. Get the weights.** Download [my recalibrated weights](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN) with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), 4.7 GB. Their execution plans are in `service/plans/recalibrated`.
+
+```sh
+hf download dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN \
+  --revision 7eebba8174ba7fe4808b10695cd28a90141e3b87 --local-dir models/qwen35-it-en
+```
+
+For the comparison, or for Chinese, get the weights I started from, another 4.7 GB. Their plans are in `service/plans/published`. Weights and plans belong together.
 
 ```sh
 hf download happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588 \
   --revision 1c568f0f49451e950ee31c1f04b39e9d0c2957d5 --local-dir models/qwen35-w4a8
 ```
 
-For the recalibrated weights, follow [step 7](#recalibrate) and use `service/plans/recalibrated`. Weights and plans belong together.
-
 **5. Start the service.** The session tool loads the driver, sets the clocks, starts the server as your normal user and puts the board back when you press Ctrl-C. It stops the server on heat, low memory or a kernel fault. [What it does](service/README.md)
 
 ```sh
 sudo python3 service/rocket_session.py --user "$USER" \
   --binary engine/build/target/release/open_rknpu2_lm_infer \
-  --model models/qwen35-w4a8 --tune-cache service/plans/published
+  --model models/qwen35-it-en --tune-cache service/plans/recalibrated
 ```
 
 It listens on 127.0.0.1:8080 after two to three minutes. The server runs without root rights, so your user needs access to `/dev/accel/accel0`, usually through the `render` group. To ask clients for a key, export `OPEN_RKNPU_API_KEY` and add `--preserve-env=OPEN_RKNPU_API_KEY` after `sudo`.
@@ -122,9 +127,9 @@ docker build -t rk3588-npu-eval evaluation
 python3 evaluation/quality.py grade answers.json
 ```
 
-Compare with [service-latency.json](results/service-latency.json) and [quality-it-en.json](results/quality-it-en.json). With the published weights my board answered 29 of the 48 questions of exam 1. The table above adds 41 short questions from exam 2, and [these commands](evaluation/README.md#reproduce-the-published-comparison) run both. The speed test says whether the answer to the fixed request is the reference text. It must be.
+Compare with [service-latency.json](results/service-latency.json) and [quality-it-en.json](results/quality-it-en.json). With automatic verdicts my board answered 33 of the 48 questions of exam 1 with the recalibrated weights and 29 with happyme531's. The table above adds 41 short questions from exam 2, and [these commands](evaluation/README.md#reproduce-the-published-comparison) run both. The speed test says whether the answer to the fixed request is the reference text. It must be.
 
-<a id="recalibrate"></a>**7. Recalibrate the weights (optional).** This needs a GPU with 32 GB on another machine and takes about 75 minutes on a Tesla V100. [Method and commands](conversion/w4a8/README.md)
+<a id="recalibrate"></a>**7. Recalibrate the weights yourself (optional).** You do not need this to use them. It needs another machine with a 32 GB GPU and about 34 GiB of free memory, and takes about 75 minutes on a Tesla V100. My second run gave the same 4-bit codes and tile geometry. The scales differ by 0.34% on average, because the last training step is not deterministic on the GPU. [Method and commands](conversion/w4a8/README.md)
 
 **8. Go back.** Stop the session and reboot. If you set up the one-time boot as in the kernel guide, the board starts your usual kernel.
 
@@ -160,6 +165,6 @@ For the CPU and Mali models you can skip the kernel. [Build and run GGUF models]
 
 ## Credits and licenses
 
-The engine derives from [happyme531's open_rknpu2_lm_infer](https://github.com/happyme531/open_rknpu2_lm_infer) and uses [gregordinary's rocket-userspace](https://github.com/gregordinary/rocket-userspace). The 4-bit checkpoint is by [happyme531](https://huggingface.co/happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588), from [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B). The register map comes from Tomeu Vizoso's Mesa Rocket driver. Kernel patches are by Igor Paunovic, Midgy Balon, gregordinary and me. [Who wrote which patch](kernel/README.md)
+The engine derives from [happyme531's open_rknpu2_lm_infer](https://github.com/happyme531/open_rknpu2_lm_infer) and uses [gregordinary's rocket-userspace](https://github.com/gregordinary/rocket-userspace). My weights start from the 4-bit checkpoint by [happyme531](https://huggingface.co/happyme531/Qwen3.5-4B-W4A8-Mixed-QQQ-Rot-RK3588), from [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B). The register map comes from Tomeu Vizoso's Mesa Rocket driver. Kernel patches are by Igor Paunovic, Midgy Balon, gregordinary and me. [Who wrote which patch](kernel/README.md)
 
 [MIT](LICENSE) covers the top-level documents and the service, evaluation and conversion code. The kernel patches use GPL-2.0 and the engine uses [AGPL-3.0](engine/LICENSE). Models keep their publishers' terms. [Pinned components](components.yaml)

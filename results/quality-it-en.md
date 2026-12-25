@@ -8,7 +8,7 @@ The questions were written for this project: shell commands, text work, tool cal
 
 Exam 1, 48 graded questions on the same board. The CPU models are Q4_K_M files on llama.cpp and four A76 cores.
 
-| | Gemma 4 E4B, CPU | Qwen3.5 4B, CPU | Qwen3.5 4B, NPU, published weights | Granite 4.2 3B, CPU |
+| | Gemma 4 E4B, CPU | Qwen3.5 4B, CPU | Qwen3.5 4B, NPU, happyme531's weights | Granite 4.2 3B, CPU |
 | --- | ---: | ---: | ---: | ---: |
 | **Correct (48)** | **41** | **39** | **29** | **25** |
 | Italian (24) | 19 | 19 | 16 | 13 |
@@ -25,13 +25,13 @@ A difference of one to three questions means nothing here.
 
 The Q4_K_M file on the CPU was partly lucky: in emulation the Q8_0 model, close to full precision, answers 37 of 48. The NPU still loses answers against that.
 
-The prompt text is the same. The loss comes from the 4-bit weights: the CPU with the NPU's weights loses answers too, and a PyTorch emulation of the NPU arithmetic gives the same verdict as the board in 162 of 178 cases. The published weights were calibrated on Chinese, English and mathematics. I [calibrated them again](w4a8-recalibration.md) with Italian, English and shell text.
+The prompt text is the same. The loss comes from the 4-bit weights: the CPU with the NPU's weights loses answers too, and a PyTorch emulation of the NPU arithmetic gives the same verdict as the board in 162 of 178 cases. happyme531's weights were calibrated on Chinese, English and mathematics. I [calibrated them again](w4a8-recalibration.md) with Italian, English and shell text.
 
 ## Recalibrated weights on the NPU
 
 Both weight sets ran on the board with the same service. The 89 questions are exam 1 plus 41 short questions from exam 2, which were not used for calibration. I read all answers a second time without knowing which weights wrote them and corrected 7 of 178 automatic verdicts. This is why exam 1 shows 28 here and 29 above.
 
-| | Published weights | Recalibrated weights |
+| | happyme531's weights | [Recalibrated weights](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN) |
 | --- | ---: | ---: |
 | **Correct (89)** | **53** | **61** |
 | Italian (43) | 28 | 29 |

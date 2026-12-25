@@ -54,7 +54,7 @@ Tool calls are checked by the function name and arguments. Where a tool result i
 python3 evaluation/speed.py --base-url http://127.0.0.1:8080 --out speed.json
 ```
 
-It first sends a fixed prompt of 512 token IDs three times and asks for 129 output tokens. It says whether the answer is the text that Qwen3.5 4B W4A8 gives on the NPU, the same for the published and the recalibrated weights. Other models answer differently. A server that does not take token IDs is reported as skipped. `--no-prompt512` leaves this part out.
+It first sends a fixed prompt of 512 token IDs three times and asks for 129 output tokens. It says whether the answer is the text that Qwen3.5 4B W4A8 gives on the NPU, the same with happyme531's weights and with mine. Other models answer differently. A server that does not take token IDs is reported as skipped. `--no-prompt512` leaves this part out.
 
 Then it sends the six chat requests in [requests.json](requests.json), with seed 42 and at most 128 output tokens.
 
@@ -73,8 +73,8 @@ The token count comes from `stream_options.include_usage`. Without it, ms per to
 The [published comparison](../results/quality-it-en.md) uses exam 1 and 41 short questions from exam 2. Start the service with one weight set, then run:
 
 ```sh
-python3 evaluation/quality.py run --base-url http://127.0.0.1:8080 --out published.json --exam 1
-python3 evaluation/quality.py run --base-url http://127.0.0.1:8080 --out published.json --only \
+python3 evaluation/quality.py run --base-url http://127.0.0.1:8080 --out happyme531.json --exam 1
+python3 evaluation/quality.py run --base-url http://127.0.0.1:8080 --out happyme531.json --only \
   contact.en contact.it end.en fx.en fx.it hidden.en json-staff.en leave.it light.en light.it \
   mdlines.it noaddress.en nocall.en nocall.it noorigin.en avoid.en avoid.it books.en books.it \
   bullets.en bullets.it deldebug.en deldebug.it gzip.en gzip.it header.en joincomma.it \
@@ -85,7 +85,7 @@ python3 evaluation/quality.py run --base-url http://127.0.0.1:8080 --out publish
 Restart the service with the other weight set and repeat with `--out recalibrated.json`. Then:
 
 ```sh
-python3 evaluation/quality.py grade published.json recalibrated.json
+python3 evaluation/quality.py grade happyme531.json recalibrated.json
 ```
 
 On the answers I saved, this code gives the same automatic verdict as my first grading for all 178. New runs can differ if the engine, the weights or the tools in the container change.

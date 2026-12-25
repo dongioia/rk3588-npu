@@ -171,7 +171,7 @@
    "tar.it": true
   }
  },
- "note": "Greedy decoding, thinking disabled. CPU models: Q4_K_M GGUF, llama.cpp on four A76 cores, automatic verdicts. NPU rows: verdicts after a blind second reading; automatic keeps the seven that changed.",
+ "note": "Greedy decoding, thinking disabled. CPU models: Q4_K_M GGUF, llama.cpp on four A76 cores, automatic verdicts. NPU rows: verdicts after a blind second reading; automatic keeps the seven that changed. published weights: the checkpoint of happyme531.",
  "npu": {
   "published weights": {
    "automatic": {

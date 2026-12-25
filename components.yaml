@@ -51,6 +51,9 @@ model:
   format: safetensors (compressed-tensors)
   execution_plans: service/plans/published
   recalibrated:                      # 197 matrices with 4-bit weights computed again, 25 December 2026
+    repository: dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN
+    revision: 7eebba8174ba7fe4808b10695cd28a90141e3b87
+    license: Apache-2.0
     scripts: conversion/w4a8
     execution_plans: service/plans/recalibrated
     results: results/w4a8-recalibration.md

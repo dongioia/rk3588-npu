@@ -1,6 +1,6 @@
 # Converting weight matrices
 
-The service uses a published 4-bit checkpoint, or the one I [recalibrated for Italian and English](w4a8/README.md). This page covers my earlier direct converter, which I use to check formats.
+The service uses 4-bit weights that I [recalibrated for Italian and English](w4a8/README.md), or the checkpoint they come from. This page covers my earlier direct converter, which I use to check formats.
 
 I started from Qwen/Qwen3.5-4B revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a.
 For the first text block only the second safetensors shard is required.

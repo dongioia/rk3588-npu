@@ -39,7 +39,7 @@ On 25 December I followed the README from the session tool on, with a server bui
 
 | Weights | Fixed 512 + 129 request, s | First text, first request | First text, later requests |
 | --- | ---: | ---: | ---: |
-| Published | 19.69 | 3.90 | 3.90 |
+| happyme531 | 19.69 | 3.90 | 3.90 |
 | Recalibrated, before the launcher read the token table | 19.72–21.75 | 6.02 | 3.95 |
 
 I also started a second session while the first one ran, and dropped the SSH connection during loading. The tool refused the second start, and after the dropped connection it restored the board within two seconds.

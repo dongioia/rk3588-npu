@@ -39,7 +39,7 @@ launcher as a normal user. It must start as root.
 ```sh
 sudo python3 service/rocket_session.py --user "$USER" \
   --binary engine/build/target/release/open_rknpu2_lm_infer \
-  --model models/qwen35-w4a8 --tune-cache service/plans/published
+  --model models/qwen35-it-en --tune-cache service/plans/recalibrated
 ```
 
 It does these steps in order:
@@ -65,8 +65,9 @@ After an NPU fault, reboot before the next session. If the tool prints
 `Not restored`, reboot too. The driver stays loaded after a session. Other
 programs must not use the NPU meanwhile.
 
-`plans/published` holds the execution plans for the published checkpoint
-and `plans/recalibrated` those for my [recalibrated weights](../conversion/w4a8/README.md).
+`plans/recalibrated` holds the execution plans for my
+[recalibrated weights](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN)
+and `plans/published` those for the checkpoint of happyme531.
 A plan belongs to one set of weights. The server does not start with the
 wrong folder.
 
