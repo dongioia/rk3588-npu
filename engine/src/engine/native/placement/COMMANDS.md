@@ -24,7 +24,7 @@ packed CPU path. No inference performance figures change here.
 I checked Mesa at 9232a22c366f. Its [task splitter](https://gitlab.freedesktop.org/mesa/mesa/-/blob/9232a22c366f483f35239a3284b7daaa4e63b2d6/src/gallium/drivers/rocket/rkt_task.c#L162-185)
 chooses when to reuse weights. Its [submit loop](https://gitlab.freedesktop.org/mesa/mesa/-/blob/9232a22c366f483f35239a3284b7daaa4e63b2d6/src/gallium/drivers/rocket/rkt_ml.c#L451-525)
 does not request the local batched flag. The [upstream job path](https://github.com/torvalds/linux/blob/64d0b2eb8742862beb59c400a33fafcf924f1165/drivers/accel/rocket/rocket_job.c#L155-L175)
-starts one task at a time. My [local patch 11](../../../../../kernel/README.md)
+starts one task at a time. My [local patch 12](../../../../../kernel/README.md)
 can start a whole chain. Counting ioctls alone misses that distinction.
 
 Mesa [checks the add inputs](https://gitlab.freedesktop.org/mesa/mesa/-/blob/9232a22c366f483f35239a3284b7daaa4e63b2d6/src/gallium/drivers/rocket/rkt_ml.c#L269-285)

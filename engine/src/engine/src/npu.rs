@@ -463,7 +463,7 @@ impl Backend {
             let cfg = rk_npu_i4_weight_config {
                 K: matrix.k as i32,
                 N: matrix.n as i32,
-                k_tile: 0,
+                k_tile: if two_pass_head::selected(matrix.n, matrix.k) { two_pass_head::K_TILE as i32 } else { 0 },
             };
             let handle = Handle::new(
                 unsafe {
@@ -998,6 +998,20 @@ impl BackendInner {
         }
         let (_, k, n, kt) = key;
         let mut fastest = rk_npu_w4a8_strategy_ex::default();
+        if two_pass_head::selected(n, k) {
+            // Same plan as `two_pass` in g1_shadow.inc. It is fixed, so it needs no tuning file.
+            unsafe {
+                rk_npu_w4a8_config_init(&mut fastest.base.config, m as i32, n as i32, k as i32);
+                rk_npu_w4a8_options_init(&mut fastest.execution);
+            }
+            let plan = &mut fastest.base.config;
+            (plan.m_tile, plan.k_tile, plan.n_tile) = (1, kt as i32, 4096);
+            (plan.npu_core_mask, plan.timeout_ms, plan.cpu_threads) = (7, 500, 4);
+            plan.pipeline = RK_NPU_W4A8_CHAIN as i32;
+            fastest.base.cpu_core_mask = 0xf0;
+            self.w4_strategies.insert((key, m), fastest);
+            return Ok(fastest);
+        }
         let mut found = false;
         if self.options.tune {
             let material = self
@@ -1903,6 +1917,7 @@ mod tests {
 }
 
 mod v812_cpu_linear;
+pub(crate) mod two_pass_head;
 pub mod v812_linear_binding;
 const V812_CPU_REFERENCE_ONLY: bool = false;
 

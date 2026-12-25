@@ -3,6 +3,13 @@
 I use four Cortex-A76 cores for interactive requests. The hybrid
 paths are experiments. The resident Qwen service runs separately.
 
+## 25 December · Guesses checked by the model
+
+The [program in draft/](draft/README.md) guesses tokens from example
+commands and checks up to eight in one pass, with new four-row kernels
+for the A76. An answer takes 0.89 s instead of 1.33 s on average, over
+125 questions. This is the program I recommend.
+
 ## T5.28 · Scaled pairs during decode
 
 I verified exact scaled pair sums inside Rocket during both prefill
@@ -34,6 +41,7 @@ from the bitwise comparison.
 
 | Tests | Evidence |
 | --- | --- |
+| 25 December | [Checked guesses and four-row A76 kernels](draft/README.md) |
 | T5.28 | [K512 paired accumulation and decode](PAIRED.md) |
 | T5.27 | [K32 and K64](PLANES32.md) and [raw measurements](planes32/measurements.json) |
 | T5.25–26 | [CPU and Mali remainders](COLUMNS.md) and [per-block placement](TEAM.md) |

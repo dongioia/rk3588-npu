@@ -16,7 +16,7 @@ I kept [contiguous Q8_0 records](../engine/src/engine/native/placement/graph/TRA
 
 | Path | What I verified | Open question |
 | --- | --- | --- |
-| [Kernel](../kernel/STATUS.md) | ROCK 5B+ running v7.4-rc4 plus 18 patches | Standard kernel and second board |
+| [Kernel](../kernel/STATUS.md) | ROCK 5B+ running v7.4 plus 21 patches | Standard kernel and second board |
 | [Qwen service](../results/resident-http.md) | Two resident services and output checks | Recovery and broader workloads |
 | [Bonsai 9B and 27B](../engine/src/engine/native/bonsai/runtime/LAYOUT.md) | Joint Mali decode and interleaved weights | Repeat with balanced order and measure CPU cost |
 | [Gemma 3](../engine/GEMMA3.md) | Dense loader and weight checks. I also ran a separate [Q8_0 GGUF graph](../engine/src/engine/native/placement/graph/STREAM.md) | Full dense engine qualification |
@@ -66,10 +66,10 @@ I kept [contiguous Q8_0 records](../engine/src/engine/native/placement/graph/TRA
 
 - Native offline AArch64 server build on ROCK 5B+ from the pinned export. See results/service-native.txt.
 
-- The 18 patches on `v7.4-rc4`, the kernel base and NPU branch commits: `results/kernel-series.txt`, `kernel/patches/`, `results/kernel-base.txt`.
-- The kernel config, reconstructed and verified (`results/kernel-config.txt`), and the kernel build, Image, NPU DTB and modules (`results/kernel-build.txt`); steps in `docs/guide/kernel-build.md`.
+- The 18 patches on `v7.4-rc4`, the kernel base and NPU branch commits: `results/v7.4-rc4/kernel-series.txt`, [the patches at ea04c74](https://github.com/dongioia/rk3588-npu/tree/ea04c74/kernel/patches), `results/v7.4-rc4/kernel-base.txt`.
+- The kernel config, reconstructed and verified (`results/v7.4-rc4/kernel-config.txt`), and the kernel build, Image, NPU DTB and modules (`results/v7.4-rc4/kernel-build.txt`); steps in [the guide at ea04c74](https://github.com/dongioia/rk3588-npu/blob/ea04c74/docs/guide/kernel-build.md).
 - The engine builds: `results/engine-build.txt` (mtp_bench verified on the board in results/g1-board.txt); the server build (`TARGET=server`) is recorded too, covering the AArch64 build and `serve --help` in the container: `results/service-engine-build.txt`. The clean-clone rebuild recipe is `docs/guide/engine-build.md`, linked from the kernel build guide.
-- Static lifetime review of patch 17: `results/kernel-lifetime-review.txt`; slot preflight and return plan: `results/kernel-slot-preflight.txt` (historical preflight). The candidate booted and returned to the original default after G1.
+- Static lifetime review of patch 17: `results/v7.4-rc4/kernel-lifetime-review.txt`; slot preflight and return plan: `results/v7.4-rc4/kernel-slot-preflight.txt` (historical preflight). The candidate booted and returned to the original default after G1.
 - KittenTTS 2 Pico voice provenance (metadata only) and static graph verification: `results/voice-source.txt`, `results/voice-conversion.txt`. The onnx2tf frontend is absent from the dev container, read-only; the binary dependency resolution of onnx2tf 2.6.9 for the container Python is blocked; nothing installed: `results/voice-frontend.txt`, `results/voice-resolver.txt`. The read-only board CPU synthesis probe blocked at the first prerequisite (official `kittentts` not importable from the board interpreter): `results/voice-cpu-probe.txt`. I created a Python 3.11 virtual environment on the board and ran its pip offline. See `results/voice-python311.txt`. The runtime checker `engine/check_voice_runtime.py` reads a pyproject.toml manifest and compares the base dependencies with the distributions installed in the interpreter that runs it, without importing the checked packages (PEP 508 markers, PEP 440 constraints, extras separated); it prints a JSON report with the checker and manifest hashes and one row per dependency (satisfied, missing, incompatible, excluded). Local tests in `engine/test_check_voice_runtime.py`. It has not been run against the voice manifest yet.
 - I verified eight English voice files in the build container. Their SHA-256 hashes are in `results/voice-assets.sha256`. The first CPU synthesis on the board is still pending.
 - I tested lxask v1.5.18 with its GGUF on the CPU. It returned `date` for “show the current date”. I captured the answer without running it. See [the request and checksums](../results/lxask-cpu-request.txt).

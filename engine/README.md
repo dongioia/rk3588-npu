@@ -77,8 +77,8 @@ container and [ran them on the board](../results/service-latency.md#check-of-the
 `results/service-engine-build.txt` records an earlier build that I only
 checked in the container.
 
-To run it you need a kernel with all 18 patches in `kernel/patches/`:
-the engine uses the extended submit uAPI (patches 10 and 11) and the
+To run it you need a kernel with all 21 patches in `kernel/patches/`:
+the engine uses the extended submit uAPI (patches 11 and 12) and the
 two private ioctls (17 and 18).
 
 ## License

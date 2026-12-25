@@ -5,7 +5,7 @@ use super::{
     checkpoint::{QuantLoader, Tensor},
     cpu::Cpu,
 };
-use crate::npu::{Backend, Linear};
+use crate::npu::{Backend, Linear, two_pass_head::{self, ExactRows}};
 use anyhow::{Result, ensure};
 use std::sync::Arc;
 
@@ -14,6 +14,7 @@ enum Weights {
         backend: Backend,
         linear: Linear,
         bits: u32,
+        exact: Option<ExactRows>,
     },
     Floating(Tensor),
 }
@@ -34,8 +35,17 @@ impl OutputHead {
         width: usize,
     ) -> Result<Self> {
         let backend = Backend::new(options, domain)?;
+        two_pass_head::check()?;
         let matrix = cpu.pool.install(|| loader.load("lm_head", vocab, width))?;
         let bits = matrix.bits;
+        let (exact, matrix) = if bits == 8 && two_pass_head::selected(vocab, width) {
+            let start = std::time::Instant::now();
+            let (rows, matrix) = cpu.pool.install(|| ExactRows::split(matrix))?;
+            eprintln!("HEAD_TWO_PASS candidates={} seconds={:.2}", two_pass_head::candidates(), start.elapsed().as_secs_f64());
+            (Some(rows), matrix)
+        } else {
+            (None, matrix)
+        };
         let reload = loader.clone();
         let pool = cpu.pool.clone();
         let linear = backend.load(
@@ -49,6 +59,7 @@ impl OutputHead {
                 backend,
                 linear,
                 bits,
+                exact,
             },
             width,
             vocab,
@@ -79,6 +90,11 @@ impl OutputHead {
         }
     }
 
+    /// Only the best tokens have exact scores.
+    pub fn two_pass(&self) -> bool {
+        matches!(&self.weights, Weights::Quantized { exact: Some(_), .. })
+    }
+
     pub fn prepare(&self, rows: usize) -> Result<()> {
         if let Some(backend) = self.backend() {
             backend.prepare(rows)?;
@@ -93,9 +109,14 @@ impl OutputHead {
         );
         match &self.weights {
             Weights::Quantized {
-                backend, linear, ..
+                backend, linear, exact, ..
             } => {
                 linear.run(input, output, rows)?;
+                if let Some(exact) = exact {
+                    for (x, y) in input.chunks_exact(self.width).zip(output.chunks_exact_mut(self.vocab)) {
+                        exact.refine(x, y)?;
+                    }
+                }
                 if linear.compression_enabled() {
                     crate::npu::release_compression_scratch(std::iter::once(backend));
                 }

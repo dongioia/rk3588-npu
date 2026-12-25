@@ -1,4 +1,33 @@
-# Qwen3.5 4B service: CPU latency and prefill settings
+# Qwen3.5 4B service: speed
+
+## 25 December 2026: Linux 7.4 and the two-pass output head
+
+ROCK 5B+ 24 GB · Linux 7.4 with [patches 1 to 20](../kernel/README.md) · NPU 1 GHz · recalibrated weights · server and session tool from this repository · one boot, one session per column · [raw numbers](service-7.4.json)
+
+The output head multiplies each hidden state by 636 MB of 8-bit weights, once per token. The service now lets the NPU rank the vocabulary with a 4-bit copy of half the size, and the CPU computes the exact 8-bit score of the best 256 tokens. [How it works](../service/README.md#output-head-in-two-passes)
+
+| Total time, s | Output tokens | 8-bit head | Two passes (default) | Default + one draft token |
+| --- | ---: | ---: | ---: | ---: |
+| Short question, Italian | 124 | 15.76 | 14.50 | 13.52 |
+| Summary, Italian | 128 | 19.39 | 18.14 | 16.72 |
+| Summary, English | 128 | 18.63 | 17.40 | 16.48 |
+| Shell command | 21 | 3.25 | 3.03 | 2.94 |
+| JSON extraction | 55 | 7.53 | 7.03 | 5.92 |
+| Python function | 128 | 16.20 | 14.97 | 12.19 |
+| **Six requests** | | **80.8** | **75.1** | **67.8** |
+| Fixed 512 + 129, median of three | 129 | 19.89 | 18.76 | 15.89 |
+| First text of the fixed request | | 3.88 | 3.97 | 4.33 |
+| Milliseconds per token after it | | 125.1 | 115.5 | 90.4 |
+
+All sessions gave the same text for all nine requests, and the fixed request matches the reference. Over 973 tokens the token the model chose was never deeper than third in the 4-bit ranking, and the best 20 never deeper than 36th, out of 256 candidates. With the draft token it was fifth and 46th over 1,575 tokens. The draft layer leaves 2.7 GiB less free memory.
+
+**After an NPU fault.** I then submitted four jobs that never finish, with [this program](../kernel/diagnostics/force-timeout.c). Rocket gave up on each after 0.5 s, printed the registers, reset the core and powered it down. The next session, without a reboot, produced the same text at the same speed: 18.68 s for the fixed request, 74.9 s for the six. This covers a job that never completes. I have not provoked a bus error or a page fault.
+
+**With patch 21.** I added the last patch after these sessions and ran the default session once more on another boot: same text, 18.35 s for the fixed request, 74.0 s for the six.
+
+The tables below are older. They use Linux 7.4-rc4, the 8-bit head and happyme531's weights, so some answers have another length.
+
+## 24 December 2026: CPU latency and prefill settings
 
 24–25 December 2026 · ROCK 5B+ 24 GB · Linux 7.4-rc4 with the 18 patches · NPU 1 GHz · A76 cores 2.4 GHz · Qwen3.5 4B W4A8 · [raw numbers](service-latency.json)
 
@@ -6,7 +35,7 @@ The service was waiting for sleeping CPU cores. An NPU job ends, an interrupt fi
 
 I sent six everyday requests and one fixed request (512 input tokens, 129 output tokens) through the HTTP service, one configuration per boot. Total time in seconds, median across boots:
 
-| Request | Output tokens | Before | Latency | Latency + prefill (default) | Default + one draft token |
+| Request | Output tokens | Before | Latency | Latency + prefill | Latency + prefill + one draft token |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Short question, Italian | 126 | 19.16 | 16.15 | 16.03 | 15.28 |
 | Summary, Italian | 128 | 23.71 | 20.30 | 19.36 | 18.88 |
@@ -18,7 +47,7 @@ I sent six everyday requests and one fixed request (512 input tokens, 129 output
 | Fixed 512 + 129 | 129 | 24.48 | 21.01 | 19.88 | 16.90 |
 | Boots | | 2 | 3 | 4 | 2 |
 
-| Fixed 512 + 129 | Before | Latency | Default | Default + draft |
+| Fixed 512 + 129 | Before | Latency | Latency + prefill | The same + draft |
 | --- | ---: | ---: | ---: | ---: |
 | First text, s | 5.61 | 5.06 | 3.97 | 4.28 |
 | Milliseconds per token after it | 147.2 | 124.5 | 124.3 | 98.5 |

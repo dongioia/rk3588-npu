@@ -503,6 +503,7 @@ impl LanguageModel for Qwen35 {
         Ok(&self.logits)
     }
     fn token_nll(&mut self, tokens: &[u32], targets: &[u32]) -> Result<Vec<f64>> {
+        ensure!(!self.head.two_pass(), "perplexity needs the 8-bit head: unset RK_HEAD_CANDIDATES");
         let result = self.score(tokens, targets);
         if result.is_err() {
             self.reset()?;

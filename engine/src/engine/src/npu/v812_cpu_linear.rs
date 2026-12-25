@@ -113,6 +113,14 @@ impl ColumnMatrix {
         });
         Self{resident:Mutex::new(None),bits:matrix.bits,k,n,columns,scales:matrix.scales.clone()}
     }
+    /// Weights of one output, contiguous.
+    pub(super) fn row(&self,output:usize)->&[i8] {&self.columns[output*self.k..(output+1)*self.k]}
+    /// Exact 8-bit result of selected outputs for one input row, with the rounding of the full product.
+    pub(super) fn scores(&self,input:&[f32],outputs:&[u32])->Result<Vec<f32>> {
+        let mut codes=vec![0i8;self.k];
+        let scale=quantize(input,&mut codes)?;
+        Ok(outputs.iter().map(|&o|(reference_accum(&codes,self.row(o as usize)) as f32*scale)*self.scales[o as usize]).collect())
+    }
 }
 
 fn quantize(input: &[f32], quant: &mut [i8]) -> Result<f32> {

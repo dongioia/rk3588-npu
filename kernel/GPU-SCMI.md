@@ -19,10 +19,9 @@ the device tree to SCMI. The original commit IDs on Kwiboo's
 - b8b495f63977f7acae0045a3a3e12646abb793a0
 - 6ac2bb3d2a6bec79cc7bc0736d7bff51f986e7f8
 
-The [tree check](check_gpu_series.sh) uses the four local backport
-IDs in order and verifies both tree hashes. Run it from a Linux git
-repository with those objects. The 18-patch base is unchanged.
-The experimental tree is ccdb35a34697e1f3699f56b94387d466e8cdfced.
+I applied them on top of the older 18-patch series for v7.4-rc4. The
+[tree check of that time](https://github.com/dongioia/rk3588-npu/blob/ea04c74/kernel/check_gpu_series.sh)
+gives the tree ccdb35a34697e1f3699f56b94387d466e8cdfced.
 I checked the seven changed files against the sources on the board.
 The [pending review](PENDING.md) records upstream coverage and gaps.
 

@@ -1,7 +1,8 @@
-From 6899d2498dc3b7a89d481de1a30239b1a230de1b Mon Sep 17 00:00:00 2001
+From 851386671831b0060a5868479ea01913e81ddfcd Mon Sep 17 00:00:00 2001
 From: Francesco Saverio Pavone <pavone.lawyer@gmail.com>
 Date: Fri, 18 Sep 2026 15:45:58 +0000
-Subject: [PATCH 13/18] accel/rocket: dump the NPU registers when a job times out
+Subject: [PATCH 13/21] accel/rocket: dump the NPU registers when a job times
+ out
 
 A job that times out leaves no trace of why: the driver masks only DPU_0|DPU_1, so a
 DMA error raises no interrupt at all and the job expires in silence. Read the
@@ -55,7 +56,3 @@ index be6af07034a65..dfd4851ab6f91 100644
  	atomic_set(&core->reset.pending, 1);
  	rocket_reset(core, sched_job);
  
--- 
-2.54.0
-
-

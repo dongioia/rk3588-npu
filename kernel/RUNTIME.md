@@ -53,7 +53,7 @@ block loses information. I test the exact accumulator first.
 
 ## Decide whether Linux needs a change
 
-[Patch 11](README.md) already supports a chain of tasks with a single
+[Patch 12](README.md) already supports a chain of tasks with a single
 hardware start in the local series. The pinned INT8 provider groups
 tasks into a submission but disables chaining. Its ordinary path
 expects one interrupt per task. The Bonsai slice used 192 submissions

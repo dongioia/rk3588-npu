@@ -53,7 +53,7 @@ ledger that accepts exactly eight tasks and checks the requested flag.
 
 The grouped path issues one ioctl for eight hardware starts. In the
 chain path I use the same ioctl count and link the eight programs
-for a single start under [patch 11](../../../../../kernel/README.md).
+for a single start under [patch 12](../../../../../kernel/README.md).
 I require the batch parameter to be enabled in the board guard.
 I read the three device interrupt counters around each projection,
 outside the timer, and check the totals against the independent

@@ -29,7 +29,7 @@ LOCK = Path("/run/rk3588-npu-session.lock")
 CORES = ("fdab0000.npu", "fdac0000.npu", "fdad0000.npu")
 FULL, PARKED = 1_000_000_000, 200_000_000
 FAULT = re.compile(r"(rocket|iommu|npu).*(fault|timed out|timeout|failed)|Oops|SError|BUG:", re.I)
-# The settings I used for every published measurement of the service.
+# The settings I used for every published measurement of the service. The output head has its own option.
 ENGINE = dict(
     RK_NPU_S02_BACKEND="adapter", RK_NPU_ROCKET_MODE="T1", RK_NPU_ROCKET_PROFILE="0",
     V10_GQA_FAST="1", V10_GQA_FAST_ROWS="1", V10_PREFILL_ROCKET="1", V10_N2_MASTER="1", V10_N4_PROBE="0",
@@ -72,7 +72,7 @@ def load_driver():
         subprocess.run(["modprobe", "rocket", "rocket_batch_submit=1"], check=True, timeout=30)
     switch = MODULE / "parameters/rocket_batch_submit"
     if not switch.exists():
-        raise Stop("this Rocket driver has no batch submission: boot a kernel with the 18 patches")
+        raise Stop("this Rocket driver has no batch submission: boot a kernel with the patches in kernel/patches")
     write(switch, 1)  # the driver may have been loaded at boot without the option
     for path in (DEVICE, DEVFREQ / "max_freq"):
         if not path.exists():
@@ -118,6 +118,7 @@ def kernel_faults(log):
 def environment(args, account, latency):
     env = {k: os.environ[k] for k in ("PATH", "LANG", "OPEN_RKNPU_API_KEY", "RUST_LOG") if k in os.environ}
     env.update(ENGINE, HOME=account.pw_dir, USER=account.pw_name, RK_CPU_LATENCY_FD=str(latency),
+               RK_HEAD_CANDIDATES=str(args.head_candidates),
                ROCK_USEFUL_DEADLINE_NS=str(time.monotonic_ns() + int(args.hours * 3600e9)))
     if not args.draft:
         env.update(N4O_FP16_FRAME="0", N4P_W4_PIN="0")
@@ -204,6 +205,9 @@ def main():
     parser.add_argument("--tune-cache", required=True, type=Path)
     parser.add_argument("--port", default=8080, type=int)
     parser.add_argument("--draft", default=0, type=int, choices=(0, 1))
+    parser.add_argument("--head-candidates", default=256, type=int, metavar="N",
+                        help="rank the vocabulary with 4-bit weights and rescore the best N tokens in 8 bits; "
+                             "64 to 2048, or 0 for the 8-bit head on the NPU (default: 256)")
     parser.add_argument("--hours", default=8, type=float, help="session length (default: 8)")
     parser.add_argument("--max-celsius", default=80, type=float)
     parser.add_argument("--min-mib", default=2048, type=int, help="stop below this much available memory")
@@ -216,6 +220,8 @@ def main():
         parser.error("unknown user")
     if os.geteuid() != 0 or account.pw_uid == 0:
         parser.error("run this as root and name an unprivileged user")
+    if args.head_candidates and not 64 <= args.head_candidates <= 2048:
+        parser.error("head candidates must be 0 or 64 to 2048")
     if not 0 < args.hours <= 168:
         parser.error("hours must be above 0 and at most 168")
     args.binary, args.model, args.tune_cache = (p.absolute() for p in (args.binary, args.model, args.tune_cache))

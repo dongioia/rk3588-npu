@@ -6,8 +6,7 @@ service follow [the steps in the README](../../README.md#reproduce-the-results).
 I use a 64-bit Linux host with Git, Bash, Python 3, GCC/G++, Clang, CMake, Ninja,
 binutils and Rust with Cargo (edition 2024). For Mali I also install OpenSSL
 development files, Vulkan headers and loader, glslang and SPIR-V Tools. I use
-a Vulkan ICD that exposes the Mali device. The kernel build needs the usual
-[Linux build tools](https://docs.kernel.org/process/changes.html). I run the
+a Vulkan ICD that exposes the Mali device. I run the
 shell blocks in the same shell from a fresh checkout.
 
 ```sh
@@ -18,35 +17,9 @@ work=$(mktemp -d)
 mkdir -p "$work/models"
 ```
 
-## Apply the NPU series only if building a kernel
+## Kernel
 
-CPU and Mali inference can skip this step. I start with a clean upstream
-tag, a configured Git identity and an empty output directory. The series
-targets this tag. I stop on the first failed patch or tree mismatch.
-
-```sh
-(
-  set -eu
-  git clone --depth=1 -b v7.4-rc4 https://github.com/torvalds/linux.git "$work/linux"
-  cd "$work/linux"
-  test "$(git rev-parse HEAD)" = b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f
-  git am "$repo"/kernel/patches/00*.patch
-  test "$(git rev-parse 'HEAD^{tree}')" = e4fb13924f1d768c4736117bd1b5ed33966814c1
-  export ARCH=arm64 LOCALVERSION=
-  out="$work/kernel"
-  mkdir "$out"
-  make O="$out" defconfig
-  scripts/kconfig/merge_config.sh -m -O "$out" "$out/.config" "$repo/kernel/config/rock-5b-plus.fragment"
-  make O="$out" olddefconfig
-  make O="$out" -j4 Image modules rockchip/rk3588-rock-5b-plus.dtb
-)
-```
-
-This builds artifacts only. It leaves the bootloader, modules and running kernel
-untouched. Check [source pins](kernel-source.md), [configuration, DTB and module
-staging](kernel-build.md) and [board limits](../../kernel/STATUS.md) before
-considering a separate test boot. The four [GPU clock changes](../../kernel/GPU-SCMI.md)
-are separate from these 18 patches.
+CPU and Mali inference works with your usual kernel. The NPU needs a [patched one](kernel-build.md).
 
 ## Build the local engine
 

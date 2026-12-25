@@ -51,7 +51,7 @@ does not configure clocks, load modules or enforce hardware limits.
 I excluded an earlier attempt because my check assumed one interrupt
 per submission. The W8 ledger rejects nonzero flags. In this unchained
 mode each task completes separately, as described in gregordinary's
-[kernel patch 0011](../../../../../kernel/patches/0011-rocket-per-job-batched-submit-run-a-job-s-tasks-in-o.patch).
+[kernel patch 0012](../../../../../kernel/patches/0012-rocket-per-job-batched-submit-run-a-job-s-tasks-in-o.patch).
 I required 18 submissions per projection (three workers and six calls),
 one interrupt per task on the assigned CPU and no change on other CPUs.
 I counted 54 W8 interrupts on top of 141,054 qualification interrupts.

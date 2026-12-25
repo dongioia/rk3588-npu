@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")" && pwd -P)
 case "${1:-}:$#" in
   kernel:4)
-    receipt="$root/results/kernel-build.txt"
+    receipt="$root/results/v7.4-rc4/kernel-build.txt"
     release=$(sed -n 's/^release=//p' "$receipt")
     [[ "$release" == 7.4.0-rc4-npu-repo ]]
     python3 -B "$root/kernel/check_module_closure.py" "$3/modules-full.dep" \

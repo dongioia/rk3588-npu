@@ -67,7 +67,7 @@ class SessionTest(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         self.args = argparse.Namespace(binary=Path("/engine"), model=Path("/model"), tune_cache=Path("/cache"), port=8080,
-                                       draft=0, hours=1, max_celsius=80, min_mib=2048, validate_ids=False)
+                                       draft=0, head_candidates=256, hours=1, max_celsius=80, min_mib=2048, validate_ids=False)
         self.account = pwd.getpwuid(os.getuid())
 
     def run_session(self, during=None, returncode=0):
@@ -116,6 +116,7 @@ class SessionTest(unittest.TestCase):
         self.assertEqual((options["user"], options["group"]), (self.account.pw_uid, self.account.pw_gid))
         self.assertEqual(options["env"]["RK_CPU_LATENCY_FD"], str(options["pass_fds"][0]))
         self.assertEqual(options["env"]["N4O_FP16_FRAME"], "0")
+        self.assertEqual(options["env"]["RK_HEAD_CANDIDATES"], "256")
         self.assertNotIn("RK_VALIDATE_IDS", options["env"])
         self.assertEqual(self.seen["command"][-2:], ["--draft", "0"])
         self.assert_restored()
@@ -191,7 +192,7 @@ class SessionTest(unittest.TestCase):
         with self.assertRaisesRegex(rs.Stop, "1 GHz"):
             self.run_session()
         (self.board.root / "module/parameters/rocket_batch_submit").unlink()
-        with self.assertRaisesRegex(rs.Stop, "18 patches"):
+        with self.assertRaisesRegex(rs.Stop, "kernel/patches"):
             self.run_session()
 
     def test_reads_kernel_faults_after_the_cursor(self):

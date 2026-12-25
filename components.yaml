@@ -7,18 +7,16 @@
 
 kernel:
   base:
-    repository: unverified           # branch 7.4-beryllium, local only
-    branch: 7.4-beryllium
-    commit: de58dc5fc7ef0b1fd9d98c809d852cb5dfc8237f
-    base_tag: v7.4-rc4               # commit b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f
-    commits_from_tag: 42             # rev-list --count v7.4-rc4..7.4-beryllium
+    repository: https://github.com/torvalds/linux
+    tag: v7.4
+    commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
     license: GPL-2.0
   npu:
-    patches: kernel/patches          # 18 patches plus one board-debug patch
-    branch: 7.4-npu-n4k-s104p
-    commit: 2b4535655f52662826231caa32b743c60d89b8f3
+    patches: kernel/patches          # 21 patches, results/kernel-7.4.txt
+    tree: 11c05babe912efb1858f36909a47c919118e06f5
+    config: kernel/config/rock-5b-plus.config
     license: GPL-2.0
-    notes: needs an out-of-tree uAPI; original authors must be kept
+    notes: needs a uAPI that upstream does not have; original authors must be kept
 
 engine:
   name: G1

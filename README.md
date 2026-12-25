@@ -10,38 +10,41 @@ This page describes the project as of **25 December 2026**. I have tested one bo
 
 | Part | State |
 | --- | --- |
-| NPU service | Works. Qwen3.5 4B with 4-bit weights on three NPU cores, behind a local OpenAI-compatible HTTP server. 512 tokens read in 4.0 s, then about 8 tokens/s. |
-| Kernel | Linux 7.4-rc4 plus [18 patches](kernel/README.md). |
+| NPU service | Works. Qwen3.5 4B with 4-bit weights on three NPU cores, behind a local OpenAI-compatible HTTP server. 512 tokens read in 4.0 s, then about 8.7 tokens/s. |
+| Kernel | Linux 7.4 plus [21 patches](kernel/README.md). |
 | Unmodified mainline kernel | Does not work yet. The driver has no batched submission, so the engine does not start, and the NPU stays at 200 MHz. [What is missing](kernel/PENDING.md) |
 | Weights | I [recalibrated the 4-bit weights](results/w4a8-recalibration.md) of happyme531 with Italian, English and shell text. Same speed, and answers closer to the 8-bit model. [Download from Hugging Face](https://huggingface.co/dongioia/Qwen3.5-4B-W4A8-RK3588-IT-EN) |
 | CPU and Mali | Exact runs of Bonsai 9B and 27B, Inkling 2 Mini, Gemma 3, Qwen and small models. Mali helps Bonsai. On most other models the A76 cores are faster. [All measurements](docs/measurements.md) |
-| Unattended use | Not ready. I start each NPU session by hand, and recovery after an NPU fault is untested. |
+| Unattended use | Not ready. I start each NPU session by hand. The driver [recovers from a job that never ends](kernel/diagnostics/README.md#force-a-job-timeout), but I have not tested other NPU faults. |
 
 ## What to use it for
 
 | Task | Model | Runs on | What I measured |
 | --- | --- | --- | --- |
 | Summaries, extraction, questions, tool calls | Qwen3.5 4B W4A8 | NPU | 42–45 of 58 tasks correct, 12 s per request on average |
-| Shell commands | lxask Round 4 | CPU | 16 of 16 correct. Read each command before you run it. |
+| Shell commands | lxask Round 4 | CPU | 16 of 16 correct with [the first program](results/quality-it-en.md). [A faster one](engine/src/engine/native/lxask/draft/README.md) answers in 0.9 s and is as close to the unrounded model; I have not repeated the 16 questions with it. Read each command before you run it. |
 | Longer or more delicate text, when time matters less | Gemma 4 E4B Q4_K_M | CPU | 41 of 48 correct, 21 s per request |
 
 A 4B model at 4 bits makes mistakes. Check what it writes.
 
 ## Speed
 
-Qwen3.5 4B service, one request at a time, median values. [Details and other requests](results/service-latency.md)
+Qwen3.5 4B service on Linux 7.4, one request at a time. [Details, older numbers and other settings](results/service-latency.md)
 
-| Request | Output tokens | First text s | Total s | Before December 24 s |
+| Request | Output tokens | First text s | Total s | Total s with `--draft 1` |
 | --- | ---: | ---: | ---: | ---: |
-| Short question in Italian | 126 | 0.80 | 16.0 | 19.2 |
-| Summary in Italian | 128 | 3.63 | 19.4 | 23.7 |
-| Shell command | 35 | 0.80 | 5.0 | 6.1 |
-| JSON extraction | 50 | 0.98 | 7.0 | 8.5 |
-| Fixed 512 + 129 tokens | 129 | 3.97 | 19.9 | 24.5 |
+| Short question in Italian | 124 | 0.76 | 14.5 | 13.5 |
+| Summary in Italian | 128 | 3.59 | 18.1 | 16.7 |
+| Shell command | 21 | 0.80 | 3.0 | 2.9 |
+| JSON extraction | 55 | 0.97 | 7.0 | 5.9 |
+| Python function | 128 | 0.78 | 15.0 | 12.2 |
+| Fixed 512 + 129 tokens | 129 | 3.97 | 18.8 | 15.9 |
 
-Six everyday requests went from 99.4 to 82.2 s with identical tokens. The same model on the CPU takes 22.6 s per request where the NPU takes 12.4 s, and it reads long prompts much more slowly.
+The fixed request took 24.5 s before 24 December and gives the same text. These changes account for the difference: CPU cores that wake up faster, less copying and more 8-bit work on the NPU while the prompt is read, and an output head that reads half as much memory.
 
-`--draft 1` lets the model propose one extra token per step. It saves another 7% and needs 3 GiB more memory, so it is off by default.
+`--draft 1` lets the model propose one extra token per step. It saves another 10% on six everyday requests and gave the same text in all nine test requests, but the first text comes up to 0.4 s later and the service needs 2.7 GiB more memory, so it is off by default.
+
+In the quality test the same model took 22.6 s per request on the CPU and 12.4 s on the NPU, before the new output head. The CPU also reads long prompts much more slowly.
 
 ## Quality
 
@@ -68,7 +71,7 @@ I tested splits between NPU, Mali and CPU on many projections and keep a split o
 
 ## Reproduce the results
 
-You need a ROCK 5B+, a 64-bit Linux system on it, root access, about 12 GB of free storage and SSH from another machine, because the test device tree turns the display off. My board has 24 GB of memory and I have not tried smaller ones. The commands run on the board unless noted. Each step links to a page with the details.
+You need a ROCK 5B+, a 64-bit Linux system on it, root access, about 12 GB of free storage (about 20 if you also build the kernel on it) and SSH from another machine. I run the NPU with nothing connected to HDMI and have not tested it while the board drives a monitor. My board has 24 GB of memory and I have not tried smaller ones. The commands run on the board unless noted. Each step links to a page with the details.
 
 **1. Get the source.**
 
@@ -77,10 +80,10 @@ git clone --recurse-submodules https://github.com/dongioia/rk3588-npu.git
 cd rk3588-npu
 ```
 
-**2. Build and boot the kernel.** Apply the 18 patches to v7.4-rc4, use [my configuration](kernel/config/rock-5b-plus.fragment) and check the tree against the recorded one. Install it next to your current kernel and boot it once. [Kernel guide](docs/guide/kernel-build.md)
+**2. Build and boot the kernel.** Apply the 21 patches to v7.4, use [my configuration](kernel/config/rock-5b-plus.config) and check the tree against the recorded one. Install it next to your current kernel and boot it once. [Kernel guide](docs/guide/kernel-build.md)
 
 ```sh
-uname -r    # 7.4.0-rc4-npu-repo
+uname -r    # 7.4.0-npu-repo
 ```
 
 **3. Build the engine.** [Tools and versions](docs/guide/engine-build.md)
@@ -127,7 +130,7 @@ docker build -t rk3588-npu-eval evaluation
 python3 evaluation/quality.py grade answers.json
 ```
 
-Compare with [service-latency.json](results/service-latency.json) and [quality-it-en.json](results/quality-it-en.json). With automatic verdicts my board answered 33 of the 48 questions of exam 1 with the recalibrated weights and 29 with happyme531's. The table above adds 41 short questions from exam 2, and [these commands](evaluation/README.md#reproduce-the-published-comparison) run both. The speed test says whether the answer to the fixed request is the reference text. It must be.
+Compare with [service-7.4.json](results/service-7.4.json) and [quality-it-en.json](results/quality-it-en.json). With automatic verdicts my board answered 33 of the 48 questions of exam 1 with the recalibrated weights and 29 with happyme531's. The table above adds 41 short questions from exam 2, and [these commands](evaluation/README.md#reproduce-the-published-comparison) run both. The speed test says whether the answer to the fixed request is the reference text. It must be.
 
 <a id="recalibrate"></a>**7. Recalibrate the weights yourself (optional).** You do not need this to use them. It needs another machine with a 32 GB GPU and about 34 GiB of free memory, and takes about 75 minutes on a Tesla V100. My second run gave the same 4-bit codes and tile geometry. The scales differ by 0.34% on average, because the last training step is not deterministic on the GPU. [Method and commands](conversion/w4a8/README.md)
 
@@ -141,14 +144,14 @@ For the CPU and Mali models you can skip the kernel. [Build and run GGUF models]
 - The quality tests have one answer per question. Differences of one to three questions mean nothing.
 - A few requests pause for up to several seconds. The answers are the same and I have not found the cause.
 - The engine depends on two private ioctls and on a submission interface that was never proposed upstream.
-- I have not repeated the measurements on Linux 7.4 final.
+- The quality exams ran on 7.4-rc4 with the 8-bit output head. I have not repeated them on Linux 7.4 with the two-pass head. The nine requests of the speed test give the same text with both heads.
 - I do not claim that Rocket is faster than Rockchip's own driver.
 
 ## Next steps
 
-1. Move the 18 patches to Linux 7.4 and drop those that [upstream work](kernel/PENDING.md) replaces.
+1. Drop patches as [upstream work](kernel/PENDING.md) replaces them.
 2. Propose the batched submission interface upstream, or show that the engine can do without it.
-3. Test recovery after an NPU fault, then run the service unattended.
+3. Test recovery from a page fault and a bus error, then run the service unattended.
 4. Try a mixture-of-experts model on the A76 cores before writing a general NPU backend for it.
 
 ## Repository map

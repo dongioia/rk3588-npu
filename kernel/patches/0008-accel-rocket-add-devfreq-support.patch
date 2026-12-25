@@ -1,7 +1,7 @@
-From 3e4734770c8a764789fdb41e1b043694e48cc00a Mon Sep 17 00:00:00 2001
+From 5d67e0c7d8ca5798016a3cd32fecb6916e59b5c5 Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:12 +0200
-Subject: [PATCH 07/18] accel/rocket: add devfreq support
+Subject: [PATCH 08/21] accel/rocket: add devfreq support
 
 The NPU has run at whatever rate the devicetree pinned it to since the
 driver was merged, which on the RK3588 is 200 MHz. The hardware reaches
@@ -923,7 +923,3 @@ index c5c4c5b2c70ff..b39f4a1e0061c 100644
  
  		iommu_detach_group(NULL, core->iommu_group);
  
--- 
-2.54.0
-
-

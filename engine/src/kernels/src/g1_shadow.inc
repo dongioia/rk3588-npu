@@ -19,7 +19,15 @@ thread_local struct {
     sequence::Check check{&partial,true};
 } shadow;
 size_t shadow_count(){return shadow.action==3?1:(shadow.prefill?152:153);}
-const sequence::Strategy& shadow_strategy(){return shadow.linear?shadow.active:(shadow.prefill?prefill_order[shadow.next]:frozen_order[shadow.action==3?152:shadow.next]);}
+// Output head with 4-bit weights when RK_HEAD_CANDIDATES selects the two-pass head (engine: npu/two_pass_head.rs).
+constexpr sequence::Strategy two_pass={152, 4, 2560, 248320, 1280, 4096, 7, 13, 2, 4, 240, 0, 500, 1, 0};
+bool two_pass_head(){static const bool on=[]{const char* v=std::getenv("RK_HEAD_CANDIDATES");return v&&std::atoi(v)>0;}();return on;}
+const sequence::Strategy& shadow_strategy(){
+    if(shadow.linear)return shadow.active;
+    if(shadow.prefill)return prefill_order[shadow.next];
+    const size_t at=shadow.action==3?152:shadow.next;
+    return at==152&&two_pass_head()?two_pass:frozen_order[at];
+}
 }
 
 extern "C" int rk_npu_v8_12_shadow_open(const char* device,uint64_t deadline,int quiet) {

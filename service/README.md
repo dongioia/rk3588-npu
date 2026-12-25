@@ -124,6 +124,27 @@ of copying them first. `R05_W8_RESIDENT=rocket` runs the W8 layers of a
 first reads in place with copied results, and the first W8 results with an
 exact CPU calculation. Set a variable to `0` to turn it off.
 
+## Output head in two passes
+
+Every token ends with a product between the last hidden state and 248,320
+rows of 8-bit weights, 636 MB to read from memory. The session tool sets
+`RK_HEAD_CANDIDATES=256`: the NPU ranks the whole vocabulary with a 4-bit
+copy of those weights, half the size, and the CPU then computes the exact
+8-bit score of the best 256 tokens. The engine derives the 4-bit copy while
+it loads, in about 3 s. It keeps the 8-bit rows too, but free memory
+hardly changed on my board: 8,204 MiB available instead of 8,229.
+
+The best 256 tokens get the same scores as with the 8-bit head, bit for
+bit. All other tokens keep a 4-bit score below them. Greedy and top-k
+requests therefore give the same text, as long as their tokens are among
+the 256. At the end of a session the engine prints how deep in the 4-bit
+ranking it found them (`HEAD_TWO_PASS`). Sampling without `top_k` sees
+slightly different odds for unlikely tokens. Perplexity needs the 8-bit
+head, and the engine refuses to compute it with this one.
+
+`--head-candidates 0` goes back to the 8-bit head on the NPU.
+[Measurements](../results/service-latency.md)
+
 ## One draft token
 
 `--draft 1` lets the model's own MTP block propose one token per step. The

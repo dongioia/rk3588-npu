@@ -3,7 +3,7 @@
 I found the same DPU and RDMA register values at the completion
 of one product chain and the start of the next in all 15 same-core
 pairs. I used [this optional patch](banks.patch) on one ROCK 5B+.
-It stays outside my [18 regular patches](../README.md).
+It stays outside my [regular patches](../README.md).
 
 This narrows the [second submission investigation](../../engine/src/engine/native/placement/ISOLATION.md).
 In a separate [mixed test](MIXED.md), I observed a bank split on
@@ -35,9 +35,9 @@ and fence delivery. I would not use this build for timing.
 
 ## Reproduce the offline checks
 
-I used the [recorded kernel build](../../docs/guide/kernel-build.md)
+I used the [recorded v7.4-rc4 build](../../results/v7.4-rc4/kernel-build.txt)
 and its matching Module.symvers. From a clean copy of the
-[patched tree](../../results/kernel-series.txt), with PATCH pointing
+[patched tree](../../results/v7.4-rc4/kernel-series.txt), with PATCH pointing
 to banks.patch and OUT to the absolute kernel object directory, I ran
 the equivalent of the following commands.
 
@@ -133,3 +133,14 @@ cases and print the 60 per-unit comparisons from the board.
 
 The [decoder](banks.py) rejects missing edges, extra starts,
 overlapping samples and generation changes. See the [odd-chain test](PARITY.md) for the separate run with known intervening kicks.
+
+## Force a job timeout
+
+[force-timeout.c](force-timeout.c) submits jobs that enable no unit, so no completion interrupt comes. Use it to see what the driver does with a stuck job. Stop every other NPU user first.
+
+```sh
+gcc -O2 -Wall -D__user= -I /path/to/linux/include/uapi/drm kernel/diagnostics/force-timeout.c -o force-timeout
+sudo modprobe rocket && ./force-timeout 4 && sudo dmesg | grep rocket
+```
+
+On 25 December, on Linux 7.4 with patches 1 to 20, each of four jobs ended after 0.5 s. The kernel log had the register dump of each and nothing else, and all three cores were powered down two seconds later. The next [service session](../../results/service-latency.md) gave the reference text. The wait on the buffer returns without an error even though the job failed. That is how the mainline interface works; patch 18 adds a wait that reports the failure.

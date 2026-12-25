@@ -1,7 +1,8 @@
-From 4a8fb2218ed6a4c819a4d2f657a6560cc6aa324d Mon Sep 17 00:00:00 2001
+From ac796051691e67727ec681276bfb8a879fd214bb Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:07 +0200
-Subject: [PATCH 05/18] accel/rocket: keep core slots stable across unbind and rebind
+Subject: [PATCH 06/21] accel/rocket: keep core slots stable across unbind and
+ rebind
 
 rocket_probe() inserts a new core at slot num_cores, and
 rocket_remove() only decrements that counter without clearing the
@@ -227,7 +228,3 @@ index 454d465a39e37..c5c4c5b2c70ff 100644
  	if (ret)
  		kfree(scheds);
  	else
--- 
-2.54.0
-
-

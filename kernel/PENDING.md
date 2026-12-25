@@ -6,6 +6,28 @@ overlap with the local series, withdrawn proposals and gaps in coverage.
 A posted patch, a maintainer commit and a released kernel are different states.
 Check the actual source before applying a backport.
 
+## 25 December 2026 · The series on Linux 7.4
+
+I moved the series to the v7.4 tag. It is now [21 patches](README.md). The sections below this one use the numbers of
+the older series for v7.4-rc4, where the IOMMU guard was patch 12 and the patches in between came one place earlier.
+
+- **Patch 01** is Lucas Tanure's upstream fix. It replaces my page-table guard and will drop out with the next release.
+- **Patches 10 and 14** drop out when Midgy Balon's RK3568 series is merged. v13 is the latest version I know.
+- **Patches 02–04 and 06–09** wait for Igor Paunovic's DVFS series. Without it the NPU stays at 200 MHz.
+- **Patches 11, 12, 17 and 18** have no upstream counterpart. They are what stands between this project and an
+  unmodified kernel.
+- **Patches 19 and 20** fix two power problems in my own register dump and in the reset path of patch 14. I exercised
+  them with a [forced job timeout](diagnostics/README.md#force-a-job-timeout).
+- **Patch 21** corrects patch 15 for firmware built from TF-A v2.15 or later, which
+  [measures the NPU clock](https://github.com/ARM-software/arm-trusted-firmware/commit/d2d6928641ba). It belongs in
+  patch 15 once somebody with such firmware has tested it.
+- **Module unload.** Since [349a91a](https://github.com/torvalds/linux/commit/349a91af66d6a), `rocket_remove()` frees
+  the device structure with the last core, but the managed clocks and resets of that core point into it and are
+  released afterwards. On my board a reload then failed with "failed to get resets for core 0". The cause is my
+  reading of the code. I have not reported it yet.
+- **Fixes on the list.** Arun Iyengar's [teardown series, v4](https://lore.kernel.org/dri-devel/20261206-rocket-fixes-v4-4-75a6279bce98@gmail.com/T/)
+  overlaps with patches 06, 14 and 20. I have not tried it.
+
 ## 24 December 2026 · Linux 7.4 released
 
 Linux 7.4 is out. Its Rocket driver directory and `rockchip-iommu.c` have
@@ -38,7 +60,7 @@ with f045703. Of the seven files, rockchip-iommu.c changed. Linux now
 includes [Lucas Tanure's fix](https://github.com/torvalds/linux/commit/b62f4603b0d5415d92fec14200e46fdc8ad0c65c)
 for walking a disabled MMU during fault reporting. It serializes
 the handler against domain changes and checks the directory against
-the attached domain. [Local patch 12](patches/0012-iommu-rockchip-do-not-walk-a-page-table-that-is-not.patch)
+the attached domain. [Local patch 12](https://github.com/dongioia/rk3588-npu/blob/ea04c74/kernel/patches/0012-iommu-rockchip-do-not-walk-a-page-table-that-is-not.patch)
 checks the identity domain, zero directory and page validity. I will
 review the remaining checks before rebasing and avoid stacking both
 fixes unchanged. I kept the v7.4-rc4 test tree as built.
@@ -143,7 +165,7 @@ in the accessible sources. The same list and Collabora gaps remain.
 
 ## What I would port after the product test
 
-I ran `git apply --check` against the [18-patch tree](../results/kernel-series.txt)
+I ran `git apply --check` against the [18-patch tree](../results/v7.4-rc4/kernel-series.txt)
 without the optional diagnostic. Neither patch file from Armbian
 12004 applied cleanly. Of the nine v11 driver and IOMMU messages,
 only 01 and 09 applied individually. I also checked the combined

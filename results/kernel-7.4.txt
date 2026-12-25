@@ -1,0 +1,19 @@
+Linux 7.4 with the 21 patches of kernel/patches, built on 25 December 2026
+
+commit   87b69755cfd30f028f8f8822a7f1ea88036f7d88  tag v7.4
+tree     11c05babe912efb1858f36909a47c919118e06f5  after the 21 patches
+config   0e034256b3e21b2df94d727e074ff6402827737c6cc0b5b39deb9119c16eb9e9  kernel/config/rock-5b-plus.config
+release  7.4.0-npu-repo
+compiler GCC 16.1.1 20260430, binutils 2.46.0
+pahole   1.31
+
+modules  3563, all with BTF, 225 MB installed after --strip-debug --keep-section=.BTF
+
+The measurements of 25 December used patches 1 to 20 (tree cc6ef1ee6b327c5af2455ae88e1a7ba1279003a7).
+Patch 21 changes only rocket.ko. I rebuilt that module, booted it the same day and repeated one service session
+(last entry of service-7.4.json: same text, same speed).
+
+SHA-256 of what I booted. Your Image will differ: it contains the build date.
+e120027fee02815f9ac4d09b2adc66aa687254f53c27f56640c8ca8576e78671  Image
+c8951c091e6e1effd280da81290d883a95a1f7c1094b2892456e9b6045e9a2d0  rk3588-rock-5b-plus.dtb
+acf46c2f252b1a6891e6d69b804b0dcf4a17b096bba4510fb8e3ec93b2f4f03d  rk3588-rock-5b-plus-npu.dtb

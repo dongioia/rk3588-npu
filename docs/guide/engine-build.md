@@ -105,7 +105,7 @@ want to compare digests.
 The record is a build check. The binary it describes has not been run on
 the board, and it is not the binary behind the numbers in
 `engine/README.md`; physical measurement on the RK3588 is a separate
-step. Running the binary needs a kernel with all 18 patches in
-`kernel/patches/`: the engine uses the extended submit uAPI (patches 10
-and 11) and the two private ioctls (17 and 18), as `engine/README.md`
+step. Running the binary needs a kernel with all 21 patches in
+`kernel/patches/`: the engine uses the extended submit uAPI (patches 11
+and 12) and the two private ioctls (17 and 18), as `engine/README.md`
 states. This guide claims nothing about running or measuring.

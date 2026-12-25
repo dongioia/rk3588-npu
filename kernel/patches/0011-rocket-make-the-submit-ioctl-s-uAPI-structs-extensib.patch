@@ -1,7 +1,7 @@
-From 81e0e274f87735cc24b0dedd8f64ba94234e7373 Mon Sep 17 00:00:00 2001
+From 1ae6c8f6a3dd545f59fb1a9a6be6028e8e47b58a Mon Sep 17 00:00:00 2001
 From: gregordinary <33880035+gregordinary@users.noreply.github.com>
 Date: Tue, 14 Jul 2026 12:00:00 +0000
-Subject: [PATCH 10/18] rocket: make the submit ioctl's uAPI structs extensible
+Subject: [PATCH 11/21] rocket: make the submit ioctl's uAPI structs extensible
 
 drm_rocket_submit carries @job_struct_size and drm_rocket_job carries
 @task_struct_size so that the descriptors can grow: userspace declares the size
@@ -180,7 +180,3 @@ index dd3ef63e355c8..869688d3a5b5d 100644
  
  exit:
  	kvfree(jobs);
--- 
-2.54.0
-
-
