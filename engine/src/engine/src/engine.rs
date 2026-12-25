@@ -24,6 +24,9 @@ use context::{PrefixCache, validate_request_tokens};
 mod types;
 pub use types::*;
 
+/// Any ordinary text works. It only has to reach the device shapes.
+const WARM_UP_TEXT: &str = "The library opens at nine. La biblioteca apre alle nove. ";
+
 struct Job {
     preserve_tool_markers: bool,
     input: crate::input::PreparedInput,
@@ -101,7 +104,6 @@ impl Engine {
                         return;
                     }
                 };
-                let mut qualify = true;
                 let loaded = (|| -> Result<_> {
                     let chunk = options.chunk;
                     let mut options = options;
@@ -109,6 +111,10 @@ impl Engine {
                     let tune_cache = options.tune.then(|| options.tune_cache.clone());
                     let mut model = model::load(options)?;
                     model.prepare(chunk)?;
+                    if let Some(session) = &rocket {
+                        let text = worker_codec.encode(&Prompt::Text(WARM_UP_TEXT.into()))?;
+                        session.warm_up(model.as_mut(), &text)?;
+                    }
                     if let Some(path) = tune_cache {
                         let stats = model.stats();
                         eprintln!(
@@ -140,6 +146,7 @@ impl Engine {
                 }
                 let mut cache = PrefixCache::default();
                 let mut evaluation = std::env::var_os("RK_G1_PPL_DIR");
+                let mut served = false;
                 while let Some(job) = receiver.blocking_recv() {
                     if worker_shutdown.load(Ordering::Relaxed) || job.cancel.load(Ordering::Relaxed)
                     {
@@ -148,9 +155,9 @@ impl Engine {
                     if let Ok(mut running) = worker_active.lock() {
                         *running = Some(job.cancel.clone());
                     }
-                    let request = rocket.as_ref().map(|_| rocket::Request::begin(qualify));
+                    let request = rocket.as_ref().map(|session| session.request());
                     let outcome = (|| -> Result<()> {
-                        if rocket.is_some() && !qualify {
+                        if rocket.is_some() && served {
                             if let Some(dir) = evaluation.take() {
                                 ensure!(job.request.max_tokens == 129
                                     && job.request.cache_prompt == Some(false)
@@ -168,7 +175,7 @@ impl Engine {
                     }
                     drop(request);
                     if outcome.is_ok() && !job.cancel.load(Ordering::Relaxed) {
-                        qualify = false;
+                        served = true;
                     }
                     if let Err(error) = outcome {
                         progress.phase(if job.cancel.load(Ordering::Relaxed) {

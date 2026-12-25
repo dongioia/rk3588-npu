@@ -47,6 +47,16 @@ pub(super) struct Predictor {
     pub max_draft: usize,
     pub elapsed_ms: f64,
 }
+/// Rows submitted for one catch-up. Rocket qualified these FP16 shapes only,
+/// so a partial prompt block runs as a full one and its padding is discarded.
+fn physical_rows(rows: usize, rocket: bool) -> usize {
+    match rows {
+        1 | 2 | 3 | 127 | 128 => rows,
+        _ if rocket && rows < 128 => 128,
+        _ => rows,
+    }
+}
+
 impl Predictor {
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
@@ -86,14 +96,23 @@ impl Predictor {
         self.recursive.clear();
         Ok(())
     }
-    fn fuse(&mut self, c: &Config, hidden: &[f32], embedding: &[f32], rows: usize) -> Result<()> {
+    /// Padding rows are zero and leave the first `rows` outputs unchanged.
+    fn fuse(
+        &mut self,
+        c: &Config,
+        hidden: &[f32],
+        embedding: &[f32],
+        rows: usize,
+        physical: usize,
+    ) -> Result<()> {
         let h = c.hidden_size;
         ensure!(
             rows > 0 && hidden.len() == rows * h && embedding.len() == rows * h,
             "MTP shifted hidden/embedding shape mismatch"
         );
         self.input.resize(rows * h, 0.);
-        self.concat.resize(rows * 2 * h, 0.);
+        self.concat.resize(physical * 2 * h, 0.);
+        self.concat[rows * 2 * h..].fill(0.);
         norm::rms_norm(hidden, &self.hidden_norm, c.epsilon, true, &mut self.input)?;
         norm::rms_norm(
             embedding,
@@ -166,7 +185,7 @@ impl Predictor {
             anyhow::bail!("N4I end isolated mtp.fc gate");
         }
         self.fc
-            .run(&self.concat, &mut self.work.hidden[..rows * h], rows)?;
+            .run(&self.concat, &mut self.work.hidden[..physical * h], physical)?;
         Ok(())
     }
     /// A teacher-forced one-layer MTP prefix only needs its keys and values.
@@ -181,7 +200,8 @@ impl Predictor {
         let start = (!crate::npu::n4g_timing()).then(std::time::Instant::now);
         let rows = positions.len();
         let h = c.hidden_size;
-        self.fuse(c, hidden, embedding, rows)?;
+        let physical = physical_rows(rows, crate::npu::n4g_rocket());
+        self.fuse(c, hidden, embedding, rows, physical)?;
         norm::rms_norm(
             &self.work.hidden[..rows * h],
             &self.layer.input_norm,
@@ -189,12 +209,13 @@ impl Predictor {
             true,
             &mut self.work.normalized[..rows * h],
         )?;
+        self.work.normalized[rows * h..physical * h].fill(0.);
         let kv = c.num_key_value_heads * c.head_dim;
         self.layer.inputs.run_from(
             1,
-            &self.work.normalized[..rows * h],
-            &mut self.work.mixed[..rows * 2 * kv],
-            rows,
+            &self.work.normalized[..physical * h],
+            &mut self.work.mixed[..physical * 2 * kv],
+            physical,
             &mut self.work.scatter,
         )?;
         for (r, row) in self.work.mixed[..rows * 2 * kv]
@@ -243,7 +264,7 @@ impl Predictor {
         let start = (!crate::npu::n4g_timing()).then(std::time::Instant::now);
         let h = c.hidden_size;
         let rows = positions.len();
-        self.fuse(c, hidden, embedding, rows)?;
+        self.fuse(c, hidden, embedding, rows, rows)?;
         self.layer.forward(
             &mut self.work,
             &Execution {

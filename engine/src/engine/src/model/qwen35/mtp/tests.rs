@@ -139,3 +139,14 @@ fn official_fp32_mtp_and_coordinate_adapter() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn partial_catch_up_uses_a_qualified_rocket_shape() {
+    use super::physical_rows;
+    for rows in 1..=128 {
+        let physical = physical_rows(rows, true);
+        assert!(physical >= rows && matches!(physical, 1 | 2 | 3 | 127 | 128), "{rows}");
+        assert_eq!(physical_rows(rows, false), rows);
+    }
+    assert_eq!([4, 29, 126].map(|rows| physical_rows(rows, true)), [128; 3]);
+}
