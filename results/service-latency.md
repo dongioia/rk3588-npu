@@ -33,6 +33,19 @@ The first text of the Italian summary went from 5.10 to 3.63 s.
 
 **Token table.** The engine maps the 1.3 GB table of token embeddings from disk. In my boots it was already in memory. On a cold start from a microSD card, the first 512-token prompt waited about 2 s for it: first text after 6.0 s instead of 4.0. The launcher now reads the table once before it starts the engine. With that, the first request after a cold start showed its first text after 3.9 s.
 
-**Limits.** One board, one ambient temperature, each everyday request once per boot. The service listens after about two minutes, or two and a half on a cold start: it loads the model and then checks the first NPU results against the CPU.
+## Check of the public guide
+
+On 25 December I followed the README from the session tool on, with a server built from the published sources, one session per weight set. I did not repeat the kernel build or the download. Both sessions gave the reference text on the fixed request and left the board at 200 MHz with its usual CPU settings. [Raw numbers](service-guide-check.json)
+
+| Weights | Fixed 512 + 129 request, s | First text, first request | First text, later requests |
+| --- | ---: | ---: | ---: |
+| Published | 19.69 | 3.90 | 3.90 |
+| Recalibrated, before the launcher read the token table | 19.72–21.75 | 6.02 | 3.95 |
+
+I also started a second session while the first one ran, and dropped the SSH connection during loading. The tool refused the second start, and after the dropped connection it restored the board within two seconds.
+
+## Limits
+
+One board, one ambient temperature, each everyday request once per boot. The service listens after about two minutes, or two and a half on a cold start: it loads the model and then checks the first NPU results against the CPU.
 
 The [recalibrated weights](w4a8-recalibration.md) run at the same speed. In their one timing boot the fixed request took 19.90 s, with the same 129 token IDs.

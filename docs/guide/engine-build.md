@@ -1,12 +1,21 @@
 # Engine build
 
+**For the NPU service** run this at the root of the clone. The server is
+`engine/build/target/release/open_rknpu2_lm_infer`. I built it this way and
+[ran it on the board](../../results/service-latency.md#check-of-the-public-guide).
+
+    git submodule update --init
+    TARGET=server bash engine/build.sh
+
+The [prerequisites](#prerequisites) are the same for both binaries. The rest
+of this page is about the benchmark binary.
+
 This guide rebuilds `mtp_bench` from a clean clone of this repository on
 an aarch64 Linux host. `mtp_bench` is the benchmark binary of the engine
 in `engine/` (a cargo example,
 `src/engine/tests/tools/mtp_bench.rs` under `engine/`); what it measures
 and the license are described in `engine/README.md`, not here. The guide
-stops at the built binary: running it on the RK3588 is a separate step
-that has not happened yet.
+stops at the built binary. I have not run this one on the RK3588.
 
 ## What is recorded
 
@@ -33,6 +42,8 @@ cargo cache was reused.
 - An aarch64 Linux host.
 - The tools `engine/build.sh` names in its header: cc, clang++, cmake,
   ninja, cargo and binutils (the script uses `nm` and `objcopy`).
+- libclang, which bindgen loads (`libclang-dev` on Debian, part of `clang` on
+  Arch), and Rust 1.95.0. With rustup, `rust-toolchain.toml` selects it.
 - Network access for the two fetches a clean build makes: the
   `rocket-userspace` submodule, cloned from GitHub, and the Rust crates
   cargo downloads. A build without network access needs both already in

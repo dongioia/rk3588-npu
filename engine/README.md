@@ -5,8 +5,10 @@ The inference engine I run on the RK3588 NPU through the mainline
 quantized to W4A8.
 
 This is a snapshot of the source as I last built and measured it, not a
-tidy project. It works for one workload I qualified (512 prompt tokens
-in, 129 out, greedy). Treat it as experimental.
+tidy project. The server runs [everyday requests in Italian and
+English](../results/service-latency.md), and I check every change on one
+fixed request (512 prompt tokens in, 129 out, greedy). Treat it as
+experimental.
 
 I also built a separate [Inkling 2 Mini CPU graph](src/engine/native/inkling/README.md)
 behind the optional `inkling-cpu` feature. Its numerical checks use
@@ -43,8 +45,8 @@ are in the upstream repositories.
 
 ## Building
 
-On an aarch64 Linux host with cc, clang++, cmake, ninja, cargo and
-binutils:
+On an aarch64 Linux host with cc, clang++, libclang (for bindgen), cmake,
+ninja, Rust 1.95.0 with cargo, and binutils:
 
 ```
 git submodule update --init
@@ -62,19 +64,18 @@ container without network access, with the crates already downloaded.
 I also rebuilt it from a clean checkout of this repository's public
 commit in an aarch64 Linux container; the source commit, the pinned
 rocket-userspace commit and the sha256 of the binary are recorded in
-`results/engine-build.txt`. I have not run that binary on the board,
-so the numbers I measured are still not from this build.
+`results/engine-build.txt`. I have not run that `mtp_bench` binary on
+the board.
 
 With `TARGET=server engine/build.sh` the same script builds
 `open_rknpu2_lm_infer`, the binary with the `serve` command, instead of
 `mtp_bench`; `TARGET` still defaults to `mtp_bench`. With the default
 `OUT` the binary lands in
-`engine/build/target/release/open_rknpu2_lm_infer`. I built it in an
-aarch64 Linux container; the record with the binary sha256 and the
-`serve --help` check is in `results/service-engine-build.txt`. That
-check covers the AArch64 build and the help output in the container. I
-have not run the binary on the board; serving a real request, the
-residency on the NPU and the CPU fallback are still to be verified.
+`engine/build/target/release/open_rknpu2_lm_infer`. This is the binary
+of the NPU service. I built the current sources in an aarch64 Linux
+container and [ran them on the board](../results/service-latency.md#check-of-the-public-guide).
+`results/service-engine-build.txt` records an earlier build that I only
+checked in the container.
 
 To run it you need a kernel with all 18 patches in `kernel/patches/`:
 the engine uses the extended submit uAPI (patches 10 and 11) and the
